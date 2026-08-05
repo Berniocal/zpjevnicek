@@ -407,28 +407,25 @@ async function load(){
   try{
     const res = await fetch('/zpjevnicek/data/songs.json', { cache: 'no-store' });
     songs = await res.json();
-
-
   }catch(e){ songs = []; }
-  // restore last book BEFORE rendering
-if (bookSel) {
-  const last = localStorage.getItem('zpj_lastBook');
-  if (last) bookSel.value = last;
-}
-renderMain();
+
   loadPlaylists();
   renderPlaylistList();
-  buildBookSelect();          // naplň select se zpěvníky
-  // vždy po načtení nastav „Všechny“
-  if (bookSel) {
-    bookSel.value = '';
-    bookSel.addEventListener('change', () => {
-  localStorage.setItem('zpj_lastBook', bookSel.value);
-  renderMain();
-});
+  buildBookSelect();
+
+  const savedSort = localStorage.getItem('zpj_sort');
+  if (savedSort && ['number', 'title', 'author'].includes(savedSort)) {
+    sort.value = savedSort;
   }
 
+  if (bookSel) {
+    const savedBook = localStorage.getItem('zpj_lastBook') || '';
+    const hasSavedBook = Array.from(bookSel.options).some(option => option.value === savedBook);
+    bookSel.value = hasSavedBook ? savedBook : '';
+    if (savedBook && !hasSavedBook) localStorage.removeItem('zpj_lastBook');
+  }
 
+  renderMain();
 
   // 1) import přes odkaz
   if (tryImportFromHash()) return;
@@ -681,7 +678,14 @@ document.getElementById('backToPlaylists').onclick = ()=> history.back();   // d
 
 /* ------- filtry ------- */
 q.addEventListener('input', renderMain);
-sort.addEventListener('change', renderMain);
+sort.addEventListener('change', () => {
+  localStorage.setItem('zpj_sort', sort.value);
+  renderMain();
+});
+bookSel?.addEventListener('change', () => {
+  localStorage.setItem('zpj_lastBook', bookSel.value);
+  renderMain();
+});
 
 /* ------- SW + auto-update ------- */
 if ('serviceWorker' in navigator) {
@@ -1202,7 +1206,7 @@ btnShare?.addEventListener('click', ()=>{
 dlgShareClose?.addEventListener('click', ()=> dlgShare?.close());
 
 shareJoin?.addEventListener('click', async ()=>{
-  try {
+  try{
     if (!HAS_CONFIG) { setMsg('Chybí FIREBASE_CONFIG (databaseURL).', 'err'); paintShare('err'); return; }
     const code = normCode(shareCode?.value);
     const nick = (shareNick?.value || '').trim() || 'Host';
