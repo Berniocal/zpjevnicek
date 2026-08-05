@@ -1206,7 +1206,7 @@ btnShare?.addEventListener('click', ()=>{
 dlgShareClose?.addEventListener('click', ()=> dlgShare?.close());
 
 shareJoin?.addEventListener('click', async ()=>{
-  try{
+  try {
     if (!HAS_CONFIG) { setMsg('Chybí FIREBASE_CONFIG (databaseURL).', 'err'); paintShare('err'); return; }
     const code = normCode(shareCode?.value);
     const nick = (shareNick?.value || '').trim() || 'Host';
