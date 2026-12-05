@@ -153,6 +153,7 @@
     border-radius:0 10px 10px 0; background:transparent; color:inherit; font:inherit; font-size:1.55rem; }
   .search-field button:not([hidden]){ display:grid; place-items:center; }
   .search-field button:hover{ background:rgba(127,149,187,.18); }
+  .search-fallback{ margin:8px 0; font-size:.9rem; opacity:.85; }
   .search-field button:focus-visible{ outline:2px solid currentColor; outline-offset:-4px; }
 
   /* Views */
@@ -256,6 +257,7 @@
 
     <!-- view: hlavní seznam -->
     <div id="vMain" class="view active">
+      <p class="search-fallback" id="searchFallback" role="status" hidden>Nejbližší tipy podle názvu</p>
       <ul id="list"></ul>
       <div id="empty" class="empty" style="display:none">Zatím tu nic není. Nahraj soubory do složky <code>/songs</code>.</div>
     </div>
@@ -296,6 +298,7 @@
     <input id="addQuery" type="search" aria-label="Najít píseň do playlistu" placeholder="Hledat píseň nebo část textu…" />
     <button id="addQueryClear" type="button" aria-label="Smazat hledání" title="Smazat hledání" hidden>×</button>
   </div>
+  <p class="search-fallback" id="addSearchFallback" role="status" hidden>Nejbližší tipy podle názvu</p>
   <ul id="addResults" style="list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto"></ul>
 </dialog>
 
@@ -342,7 +345,7 @@
 </dialog>
 
 <script type="module">
-import { asLyricsIndex, bindSearchClear, rankSongs } from '/zpjevnicek/assets/song-search.js';
+import { asLyricsIndex, bindSearchClear, searchSongs } from '/zpjevnicek/assets/song-search.js';
 /* ------- data + stav ------- */
 const list = document.getElementById('list');
 const q = document.getElementById('q');
@@ -370,7 +373,7 @@ function findSongs(term,options={}){
         if(dlgAdd.open&&addQuery.value.trim())renderAddResults(addQuery.value);
       }).catch(()=>{});
   }
-  return rankSongs(songs,term,{lyrics,...options});
+  return searchSongs(songs,term,{lyrics,...options});
 }
 window.addEventListener('online',()=>{
   if(lyricsReady)return;
@@ -499,7 +502,8 @@ function renderMain(){
     if(sort.value==='author') return (a.author||'').localeCompare(b.author||'','cs')||a.title.localeCompare(b.title,'cs');
     return a.title.localeCompare(b.title,'cs');
   };
-  const data=findSongs(term,{book:selectedBook,compare});
+  const {songs:data,fallback}=findSongs(term,{book:selectedBook,compare});
+  document.getElementById('searchFallback').hidden=!fallback;
   list.innerHTML = data.map(s => {
       const badgeNum = selectedBook
     ? (s.books?.[selectedBook] ?? '–')
@@ -615,7 +619,9 @@ document.getElementById('dlgAddClose').onclick = ()=> dlgAdd.close();
 
 function renderAddResults(term){
   const ul = document.getElementById('addResults');
-  const data = findSongs(term || '').slice(0,50);
+  const {songs:found,fallback}=findSongs(term || '');
+  document.getElementById('addSearchFallback').hidden=!fallback;
+  const data = fallback?found:found.slice(0,50);
 
   ul.innerHTML = data.map(s => {
     const already = (CUR_PL?.items || []).includes(s.id);
