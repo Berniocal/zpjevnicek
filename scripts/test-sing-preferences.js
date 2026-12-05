@@ -1,0 +1,110 @@
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from '../assets/sing-preferences.js';
+import * as guitar from '../assets/sing-guitar.js';
+import * as windowing from '../assets/sing-window.js';
+import {words} from '../assets/sing-match.js';
+
+const cache=new Map();
+globalThis.localStorage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false});
+assert.deepEqual(saveSingPreferences({enabled:false,microphone:true}),{enabled:false,microphone:false});
+cache.clear();
+
+const list=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+assert.doesNotMatch(list,/sing-controls\.js|sing-list\.js|getUserMedia|AudioContext/,'lists and playlists do not start capture');
+const controls=readFileSync(new URL('../assets/sing-controls.js',import.meta.url),'utf8').replace(/^import.*\n/gm,'').replaceAll('import.meta.url','location.href');
+const connections={started:0,stopped:0,live:0};
+let permissionState='granted',permissionWait=null;
+const flush=()=>new Promise(resolve=>setImmediate(resolve));
+
+function emitter(){
+ const handlers=new Map();
+ return {addEventListener(name,fn){handlers.set(name,[...(handlers.get(name)??[]),fn]);},
+  dispatchEvent(e){for(const fn of handlers.get(e.type)??[])fn(e);}};
+}
+function element(){
+ const classes=new Set(),attrs=new Map();
+ return {...emitter(),classList:{add:x=>classes.add(x),remove:(...a)=>a.forEach(x=>classes.delete(x)),contains:x=>classes.has(x)},
+  setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),hasAttribute:k=>attrs.has(k),
+  toggleAttribute:(k,v)=>v?attrs.set(k,''):attrs.delete(k),getBoundingClientRect:()=>({bottom:48})};
+}
+function open(id,extra=''){
+ const ids=new Map();
+ const get=id=>{if(!ids.has(id))ids.set(id,element());return ids.get(id);};
+ const view=get('view');
+ const lines=['G','F'].map((chord,i)=>({...element(),textContent:'Řádek '+i,dataset:{singRow:String(i),singChords:chord},querySelectorAll:()=>[]}));
+ view.firstElementChild={};
+ view.querySelectorAll=s=>s==='.cp .line'?lines:lines.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
+ const document={...emitter(),hidden:false,getElementById:get,body:element()};
+ const audioNode=()=>({...emitter(),connect(node){return node;},disconnect(){}});
+ class AudioContext{
+  constructor(){this.state='running';this.sampleRate=48000;this.audioWorklet={addModule:async()=>{}};}
+  resume(){return Promise.resolve();}
+  close(){this.state='closed';return Promise.resolve();}
+  createMediaStreamSource(){return audioNode();}
+  createGain(){return {...audioNode(),gain:{value:1}};}
+  addEventListener(){}
+ }
+ const window={...emitter(),isSecureContext:true,Worker:true,AudioContext,AudioWorkletNode:true,zpjSongLoaded:true};
+ const sandbox=vm.createContext({
+  ...guitar,...windowing,words,document,window,URL,URLSearchParams,setTimeout,clearTimeout,
+  location:new URL('https://bernio.cz/zpjevnicek/song.html?id='+id+extra),
+  SING_PREF_KEY,readSingPreferences,saveSingPreferences,
+  savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,
+  anchorTarget:()=>({}),lyricScroller:()=>({to(){},stop(){},moving:()=>false}),
+  navigator:{
+   permissions:{query:async()=>permissionWait??{state:permissionState}},
+   mediaDevices:{getUserMedia:async()=>{
+    assert.equal(document.hidden,false);
+    connections.started++;connections.live++;
+    let live=true;
+    const track={...emitter(),stop(){if(live){live=false;connections.stopped++;connections.live--;}}};
+    return {getTracks:()=>[track],getAudioTracks:()=>[track]};
+   }}
+  },
+  Worker:class{postMessage(){}terminate(){}},AudioWorkletNode:class{constructor(){Object.assign(this,audioNode());this.port={};}},
+  MutationObserver:class{observe(){}},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}}
+ });
+ vm.runInContext(controls,sandbox);
+ return {get,document,window,state:()=>vm.runInContext('({active,phase})',sandbox),
+  leave:()=>window.dispatchEvent({type:'pagehide'}),
+  visible(value){document.hidden=!value;document.dispatchEvent({type:'visibilitychange'});}
+ };
+}
+const a=open('a');await flush();
+assert.equal(a.state().active,false);
+assert.equal(connections.started,0,'fresh user does not listen');
+a.get('sing-toggle').onclick();await flush();
+assert.equal(a.state().phase,'on');
+a.leave();assert.equal(connections.live,0,'audio tracks close before the list');
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true});
+const b=open('b','&pl=band');await flush();
+assert.equal(b.state().phase,'on','direct playlist song reopens microphone after consent');
+b.get('sing-mic').onclick();assert.equal(connections.live,0);
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:false});
+b.leave();
+const c=open('c');await flush();
+assert.equal(c.state().active,true);assert.equal(c.state().phase,'idle','mic off persists independently of posuv');
+c.get('sing-mic').onclick();await flush();
+assert.equal(connections.live,1);
+c.visible(false);assert.equal(connections.live,0);
+c.visible(true);await flush();
+assert.equal(connections.live,1,'returning to the visible song restores previous choice');
+c.leave();assert.equal(connections.live,0);
+c.window.dispatchEvent({type:'pageshow',persisted:true});await flush();
+assert.equal(connections.live,1,'browser back/forward restores capture only on the song');
+c.get('sing-toggle').onclick();assert.equal(connections.live,0);
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false});
+c.leave();
+
+saveSingPreferences({enabled:true,microphone:true});
+permissionState='prompt';const d=open('d');await flush();
+assert.equal(d.state().active,true);
+assert.equal(connections.live,0,'opening a song never prompts by itself');
+d.leave();
+let grant;permissionWait=new Promise(resolve=>grant=resolve);
+const e=open('e');await flush();e.leave();grant({state:'granted'});await flush();
+assert.equal(connections.live,0,'late permissions cannot start capture after the song closes');
+console.log('Real lifecycle controls: playlist navigation, microphone off/on, page hide, back/forward and permission race: OK');
