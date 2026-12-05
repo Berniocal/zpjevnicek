@@ -2599,6 +2599,17 @@
     }
   },
   {
+    "id": "237-nahrobni-kamen-petr-novak",
+    "number": 237,
+    "title": "Náhrobní kámen",
+    "author": "Petr Novák",
+    "file": "songs/237-nahrobni-kamen-petr-novak.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 86
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
