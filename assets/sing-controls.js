@@ -64,7 +64,8 @@ function rows(){
   for(const piece of pieces){
    if(piece.marker){entries.push({marker:piece.marker,node,previous});continue;}
    const text=piece.raw,tokens=words(text),chords=piece.chords.filter(x=>x.trim()).map(chordId);
-   const labeledSection=/^\s*(?:r\.|r(?=:)|ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(text);
+   const shortRepeatLabel=parsed&&pieces[0]===piece&&pieces[1]?.marker==='/:'&&/^\s*r[.:]\s*$/i.test(text);
+   const labeledSection=shortRepeatLabel||/^\s*(?:ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(text);
    const heading=/^\s*\{|^\s*(?:intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(text);
    const instrumental=!text.trim()&&chords.length>0;
    if(labeledSection&&!chords.length){sectionStart=true;continue;}
@@ -128,7 +129,10 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
 function scrollToLine(which,lyrics){
  const chrome=document.getElementById('chrome');
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:chrome?.offsetHeight??chrome?.getBoundingClientRect().bottom??0;
- if(lyrics[which])scroller.to(anchorTarget(view,lyrics[which].node,chromeBottom,lyrics[which].previous,lyrics[which].pin));
+ const line=lyrics[which],prior=lyrics[which-1]?.node;
+ if(!line)return;
+ const context=line.pin||prior===line.node?line.previous:prior;
+ scroller.to(anchorTarget(view,line.node,chromeBottom,context,line.pin));
 }
 function overdue(lyrics,now=written/RATE){
  const mark=guitar.confirmed;
