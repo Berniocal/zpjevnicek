@@ -301,12 +301,14 @@
           <button id="hostStop">Zrušit sdílení (odpojit všechny)</button>
           <button id="hostRefresh">Obnovit seznam</button>
         </div>
+        <label style="display:block;margin:10px 0"><input type="checkbox" id="hostShareLyrics"> Sdílet i posuv textu</label>
         <div style="font-weight:600;margin:6px 0">Připojení</div>
         <ul id="hostMembers" style="list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto"></ul>
       </div>
 
       <div id="clientPanel" style="display:none">
         <div id="clientState" class="badge" style="margin-bottom:10px"></div>
+        <label id="clientFollowLyricsLabel" hidden style="margin:10px 0"><input type="checkbox" id="clientFollowLyrics"> Posouvat text podle hlavního</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button id="clientLeave" style="background:#b91c1c;color:#fff;border-color:rgba(255,255,255,0.25)">Odpojit se</button>
         </div>
@@ -518,9 +520,11 @@ function lineChords(raw,transposeSemi){
 function renderChordPro(text, transposeSemi=0){
   const {lines} = parseChordPro(text);
   const cont=document.createElement('div'); cont.className='cp';
+  let sourceRow=0;
   for(const raw of lines){
     if(!raw.trim()){ cont.appendChild(document.createElement('br')); continue; }
     const line=document.createElement('div'); line.className='line';
+    line.dataset.singRow=String(sourceRow++);
     line.dataset.singChords=lineChords(raw,transposeSemi);
     let i=0, pending=null;
     while(i<raw.length){
@@ -594,6 +598,7 @@ function renderChordProPlain(text,transposeSemi=0){
   const cont = document.createElement('div');
   cont.className = 'cp nochords'; // nochords kvůli CSS (padding apod.)
 
+  let sourceRow=0;
   for (const raw of lines){
     if(!raw.trim()){
       cont.appendChild(document.createElement('br'));
@@ -605,6 +610,7 @@ function renderChordProPlain(text,transposeSemi=0){
 
     const line = document.createElement('div');
     line.className = 'line';
+    line.dataset.singRow=String(sourceRow++);
     line.dataset.singChords=lineChords(raw,transposeSemi);
 
     // Tady už je to jeden textový uzel => slova se nikdy nerozseknou “zatáčk y”
@@ -1063,6 +1069,8 @@ import {
   getDatabase, ref, set, update, onValue, onDisconnect, off, get, remove, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
 
+import {lyricMessage,receivedLyric,sharePath} from './assets/sing-share.js';
+
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
   apiKey: "AIzaSyCwukp1IylOurKvEsKc7uCnyUJLoCtWI2o",
   authDomain: "zpjevnicek.firebaseapp.com",
@@ -1092,6 +1100,9 @@ const hostPanel     = document.getElementById('hostPanel');
 const hostMembers   = document.getElementById('hostMembers');
 const hostStop      = document.getElementById('hostStop');
 const hostRefresh   = document.getElementById('hostRefresh');
+const hostShareLyrics = document.getElementById('hostShareLyrics');
+const clientFollowLyrics = document.getElementById('clientFollowLyrics');
+const clientFollowLyricsLabel = document.getElementById('clientFollowLyricsLabel');
 
 const clientPanel   = document.getElementById('clientPanel');
 const clientState   = document.getElementById('clientState');
@@ -1107,6 +1118,7 @@ let state = {
   nick: null,
   clientId: null,
   isHost: false,
+  hostId: null,
   meStatus: 'off',
   stopMe: null,
   stopMembers: null,
@@ -1159,6 +1171,7 @@ function ensureShareParamInUrl(code){
 function broadcastPath(code){
   const u = new URL(location.href);
   u.searchParams.set('share', code);
+  u.searchParams.delete('kytara'); // lokální volba rozpoznávání, nepřenáší se účastníkům
   return u.pathname + '?' + u.searchParams.toString(); // bez hash, držíme se původního formátu
 }
 
@@ -1222,6 +1235,51 @@ function currentRef(code){ return ref(db, `rooms/${code}/current`); }
 function membersRef(code){ return ref(db, `rooms/${code}/members`); }
 function memberRef(code, clientId){ return ref(db, `rooms/${code}/members/${clientId}`); }
 
+const shareSong=new URLSearchParams(location.search).get('id');
+let latestLocalLyric=null,latestRemoteCurrent=null,renderedLyricKey='';
+function shareOptionKey(kind,code){return 'zpj-share-lyrics-'+kind+'-'+code;}
+function storeShareOption(kind,code,value){
+ if(!code)return;
+ try{if(value)sessionStorage.setItem(shareOptionKey(kind,code),'1');else sessionStorage.removeItem(shareOptionKey(kind,code));}catch{}
+}
+function readShareOption(kind,code){
+ try{return sessionStorage.getItem(shareOptionKey(kind,code))==='1';}catch{return false;}
+}
+function listenToHostLyrics(){
+ const mark=receivedLyric(latestRemoteCurrent,{
+  following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong
+ });
+ const key=mark?mark.row+':'+Number(mark.estimated):'';
+ if(key===renderedLyricKey)return;
+ renderedLyricKey=key;
+ window.dispatchEvent(new CustomEvent('zpj-share-lyric',{detail:mark}));
+}
+function clearHostLyrics(){
+ latestRemoteCurrent=null;
+ clientFollowLyricsLabel.hidden=true;
+ listenToHostLyrics();
+}
+function publishLyric(forceClear=false){
+ if(!db||!state.attached||!state.isHost||!state.code||(!forceClear&&!hostShareLyrics.checked))return;
+ const mark=!forceClear&&latestLocalLyric;
+ const lyric=mark?lyricMessage(shareSong,mark.row,mark.estimated,state.clientId,serverTimestamp()):null;
+ update(currentRef(state.code),{lyric}).catch(err=>console.warn('Sdílení posuvu není dostupné.',err));
+}
+window.addEventListener('zpj-local-lyric',e=>{
+ latestLocalLyric=e.detail;
+ publishLyric();
+});
+hostShareLyrics.addEventListener('change',()=>{
+ if(!state.attached||!state.isHost)return;
+ storeShareOption('host',state.code,hostShareLyrics.checked);
+ publishLyric(!hostShareLyrics.checked);
+});
+clientFollowLyrics.addEventListener('change',()=>{
+ if(state.isHost||state.meStatus!=='active')return;
+ storeShareOption('client',state.code,clientFollowLyrics.checked);
+ listenToHostLyrics();
+});
+
 function stopAllListeners(){
   for (const k of ['stopMe','stopMembers','stopCurrent','stopRoom']) {
     if (state[k]) { try{ state[k](); }catch(_e){} state[k]=null; }
@@ -1229,6 +1287,10 @@ function stopAllListeners(){
 }
 
 async function detach(alsoRemoveRoom=false){
+ if(state.isHost&&!alsoRemoveRoom)publishLyric(true);
+ storeShareOption('host',state.code,false);
+ storeShareOption('client',state.code,false);
+ clearHostLyrics();
   if (!db || !state.attached || !state.code) {
     stopAllListeners();
     state = {...state, code:null, isHost:false, attached:false, meStatus:'off'};
@@ -1281,6 +1343,8 @@ function listenMe(code, cid){
       clientPanel && (clientPanel.style.display='');
       hostPanel && (hostPanel.style.display='none');
       state.meStatus = 'paused';
+      if(state.stopCurrent){state.stopCurrent();state.stopCurrent=null;}
+      clearHostLyrics();
       return;
     }
     const me = snap.val() || {};
@@ -1292,6 +1356,7 @@ function listenMe(code, cid){
       hostPanel && (hostPanel.style.display='none');
 
       if (st === 'pending') {
+        clearHostLyrics();
         paintShare('paused');
         clientState && (clientState.textContent = 'Čekám na potvrzení od hlavního telefonu…');
         setMsg('Čeká se na potvrzení hosta.', 'info');
@@ -1302,10 +1367,12 @@ function listenMe(code, cid){
         paintShare('client');
         clientState && (clientState.textContent = 'Připojeno (ovládá tě hlavní telefon).');
         setMsg('Připojeno.', 'ok');
+        clientFollowLyricsLabel.hidden=false;
         if (!state.stopCurrent) state.stopCurrent = listenCurrent(code);
         return;
       }
       if (st === 'rejected') {
+        clearHostLyrics();
         paintShare('paused');
         clientState && (clientState.textContent = 'Host tě odmítl.');
         setMsg('Host tě odmítl.', 'err');
@@ -1335,20 +1402,32 @@ function setLastAppliedTs(ts){
 function listenCurrent(code){
   const c = currentRef(code);
   const cb = (snap)=>{
+    if(state.isHost||state.meStatus!=='active'||state.code!==code)return;
     const cur = snap.val();
     if (!cur || !cur.path) return;
 
-    const want = cur.path;
+    const want = sharePath(cur.path,location.href,code);
+    if(!want){clearHostLyrics();return;}
     const ts = (typeof cur.ts === 'number') ? cur.ts : 0;
 
-    // Reaguj jen na novou změnu od hosta.
+    const here = new URL(location.href);
+    here.searchParams.set('share',code);
+    const samePage=sharePath(here.href,location.href,code)===want;
+    if(samePage){
+      latestRemoteCurrent=cur;
+      clientFollowLyricsLabel.hidden=false;
+      listenToHostLyrics();
+    }else{
+      clearHostLyrics();
+      clientFollowLyricsLabel.hidden=false;
+    }
+
+    // Přepnutí písně zůstává stejné i s vypnutým posuvem.
     const last = getLastAppliedTs();
     if (ts && ts <= last) return;
     if (ts) setLastAppliedTs(ts);
+    if (!samePage) replaceInSongbook(want);
 
-    const here = location.pathname + location.search;
-    // Nepřidávej do historie další písně – aby HW "Zpět" i "Zpět na seznam" neprocházely minulými písněmi.
-    if (want !== here) replaceInSongbook(want);
   };
   onValue(c, cb);
   return ()=> off(c, 'value', cb);
@@ -1438,6 +1517,9 @@ async function ensureRoomAndJoin(code, nick){
   // 2) room neexistuje -> vytvoř host
   if (!rSnap.exists()){
     state.isHost = true;
+    state.hostId=cid;
+    storeShareOption('host',code,false);
+    hostShareLyrics.checked=false;
     await set(roomRef(code), {
       hostId: cid,
       createdAt: serverTimestamp(),
@@ -1462,6 +1544,9 @@ async function ensureRoomAndJoin(code, nick){
   // 3) room existuje
   const room = rSnap.val() || {};
   const hostId = room.hostId || null;
+  state.hostId=hostId||cid;
+  hostShareLyrics.checked=hostId===cid&&readShareOption('host',code);
+  clientFollowLyrics.checked=hostId!==cid&&readShareOption('client',code);
 
   // Pokud room nemá hostId, vezmeme si ho (první kdo přijde)
   if (!hostId){
@@ -1475,7 +1560,7 @@ async function ensureRoomAndJoin(code, nick){
     // Já jsem host (už dříve)
     state.isHost = true;
     await update(memberRef(code, cid), { nick, role:'host', status:'active', lastSeen: serverTimestamp() });
-    await update(currentRef(code), { path: broadcastPath(code), ts: serverTimestamp() });
+    await update(currentRef(code), { path: broadcastPath(code), ts: serverTimestamp(), lyric:null });
   } else {
     // Jsem klient
     state.isHost = false;
@@ -1509,7 +1594,7 @@ async function ensureRoomAndJoin(code, nick){
 
 async function broadcastCurrentIfHost(){
   if (!db || !state.attached || !state.isHost || !state.code) return;
-  try { await update(currentRef(state.code), { path: broadcastPath(state.code), ts: serverTimestamp() }); }
+  try { await update(currentRef(state.code), { path: broadcastPath(state.code), ts: serverTimestamp(), lyric:null }); publishLyric(); }
   catch(e){ console.warn('broadcastCurrent failed', e); }
 }
 

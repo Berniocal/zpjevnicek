@@ -40,3 +40,8 @@ Soubor v `songs/` může obsahovat pouze značky `{title: …}`, `{artist: …}`
 
 
 V nastavení posunu u skladby **Srdce jako kníže Rohan** lze vyzkoušet také samostatný **posun jen podle akordů** (`kytara=akordy`). Nepoužívá ani nestahuje řečový model. Zapni mikrofon a začni od prvního napsaného akordu; případně klepni na řádek a nastav začátek ručně. Hraj ve stejné tónině, v jaké se akordy zobrazují. Posuv se orientuje podle pořadí stabilně rozpoznaných změn, ne podle samotného opakování téhož akordu. Nepokračuje naslepo přes delší úsek bez odlišného akordu nebo přes mezihru. Místní rozpoznávač poslouchá základní durové a mollové akordy a zvuk nikam neposílá.
+
+
+### Sdílení posuvu s dalšími zařízeními
+
+V dialogu **Sdílení** na stránce písně může hlavní zařízení zapnout **Sdílet i posuv textu**. Každý schválený účastník se může nezávisle rozhodnout volbou **Posouvat text podle hlavního**. Bez zaškrtnutí se dál přepínají písničky, ale text si účastník posouvá sám. Sdílí se číslo aktuálního řádku, ne zvuk, přepis ani poloha v pixelech. To funguje pro zpěv i zkušební posun podle akordů; účastník nepotřebuje mikrofon ani stažený model.
