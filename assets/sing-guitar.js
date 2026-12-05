@@ -1,3 +1,4 @@
+import {GUITAR_TEMPLATES} from './sing-guitar-templates.js';
 /* Local chord evidence. No recording or extra model. */
 export const CHORD_SAMPLES=4096, CHORD_HOP=1024, RATE=16000;
 const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:10,H:11};
@@ -44,7 +45,7 @@ export class ChordSequence {
   this.row=at.row;this.offset=at.offset;this.current=at.id;this.synchronized=true;this.pending=null;
   return moved?at.row:null;
  }
- hear(chord,lines,time=0){
+ hear(chord,lines,time=0,confirmedChange=false){
   if(chord==null||chord===this.last||!lines[this.row])return null;
   this.last=chord;
   if(chord===this.current){
@@ -63,6 +64,10 @@ export class ChordSequence {
   // Recover at most two skipped markers. Two distinct matching chords
   // are required; never jump across headings or unknown chord symbols.
   const matches=next.filter(at=>at.id===chord&&(this.offset>=0||at.row===this.row));
+  // A confident acoustic change can recover one missed marker nearby.
+  // Never infer a change from waiting, or jump beyond the next line.
+  if(confirmedChange&&this.offset>=0&&matches.length===1&&next.indexOf(matches[0])<=1&&matches[0].row<=this.row+1)
+   return this.lock(matches[0]);
   this.pending=matches.length?{time,matches}:null;
   this.synchronized=false;
   return null;
@@ -107,6 +112,7 @@ export class RowTempo {
 export function voiceCanSupport(mark,shown,time,synced,lastHarmony,late=false){
  if(!mark||mark.index<=(shown?.index??-1)||mark.time<(shown?.time??-Infinity)-.24||time-mark.time>3.5)return false;
  if(mark.fragment&&!late)return false;
+ if(mark.strong&&mark.time-(shown?.time??-Infinity)>=.35)return true;
  return !synced||time-lastHarmony>1.3;
 }
 const size=CHORD_SAMPLES, bits=Math.log2(size);
@@ -130,12 +136,12 @@ const spectra=({real,imag,power},input)=>{
  return true;
 };
 export class ChordDetector {
- constructor(){
+ constructor(templates=GUITAR_TEMPLATES){
   this.buffers={real:new Float32Array(size),imag:new Float32Array(size),power:new Float32Array(400)};
-  this.reset();
+  this.templates=templates;this.reset();
  }
- reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;}
- classify(input){
+ reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;}
+ features(input){
   if(input.length!==size||!spectra(this.buffers,input))return null;
   const p=this.buffers.power, notes=new Float32Array(12), bass=new Float32Array(12);
   let peak=0;for(let i=19;i<342;i++)peak=Math.max(peak,p[i]);
@@ -152,6 +158,13 @@ export class ChordDetector {
    if(hz<255){bass[pc]+=weight;bassSum+=weight;}
   }
   if(!sum)return null;
+  const profile=Array.from(notes,x=>Math.sqrt(x/sum)).concat(Array.from(bass,x=>Math.sqrt(x/(bassSum||1))));
+  return {notes,bass,sum,bassSum,profile};
+ }
+ classify(input){
+  this.confident=false;
+  const features=this.features(input);if(!features)return null;
+  const {notes,bass,sum,bassSum,profile}=features;
   let best=-1,score=-Infinity,runner=-Infinity;
   for(let id=0;id<24;id++){
    const root=id%12,third=(root+(id<12?4:3))%12,fifth=(root+7)%12;
@@ -164,7 +177,23 @@ export class ChordDetector {
    if(s>score){runner=score;score=s;best=id;}
    else runner=Math.max(runner,s);
   }
-  return best>=0&&score-runner>=.076?best:null;
+  if(best>=0&&score-runner>=.076){this.confident=score>=.78&&score-runner>=.115;return best;}
+  // Reference spectra from real acoustic guitar recordings only break
+  // near-ties; we still require independent evidence of a major/minor triad.
+  let match=null,similarity=0,other=0;
+  const byChord=new Map();
+  for(const [id,reference] of this.templates){
+   const root=id%12,third=(root+(id<12?4:3))%12,fifth=(root+7)%12;
+   const r=notes[root]/sum,t=notes[third]/sum,f=notes[fifth]/sum;
+   if(r<.09||t<.08||f<.07||r+t+f<.64)continue;
+   const resemblance=reference.reduce((v,x,i)=>v+x*profile[i]*(i<12?.79:.21),0);
+   byChord.set(id,Math.max(resemblance,byChord.get(id)??0));
+  }
+  for(const [id,value] of byChord){
+   if(value>similarity){other=similarity;similarity=value;match=id;}
+   else other=Math.max(other,value);
+  }
+  return similarity>=.91&&similarity-other>=.04?match:null;
  }
  push(input,time){
   const next=this.classify(input);
@@ -175,15 +204,16 @@ export class ChordDetector {
   }
   this.last=time;
   if(next!==this.vote){
-   this.vote=next;this.votes=1;
+   this.vote=next;this.votes=1;this.voteConfidence=Number(this.confident);
    // At the 64 ms hop, fast changes need two windows. After a
    // held chord, a brief change of voicing or a sung note is not enough.
    // Observe chord duration, not row length (one row can contain several).
    this.required=this.since!==null&&time-this.since>=.52?3:2;
    return null;
   }
+  this.voteConfidence+=Number(this.confident);
   if(++this.votes<this.required||next===this.stable)return null;
   const from=this.stable;this.stable=next;this.since=time;
-  return from!==null?{from,to:next,time}:null;
+  return from!==null?{from,to:next,time,confirmed:this.voteConfidence>=2}:null;
  }
 }

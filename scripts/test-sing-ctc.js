@@ -75,3 +75,5 @@ const mid=Float32Array.from([2,0,2,1,2].flatMap(id=>midLabels.map((_,j)=>j===id?
 const middle=['Nevím kudy dál','Na kopci hřmí','Přípravu už máme dávno za sebou'];
 assert.equal(stepFromCtc(mid,5,midLabels,middle,0,0,false,4,true)?.anchor,2,'a fragment can be part of a word');
 console.log('Tempo-gated, distinctive incomplete sung fragments: OK');
+assert.equal(step(second,[lines[0],lines[1]],0)?.strong,true,'a clear distinctive forward phrase can override the chord anchor');
+assert.equal(step(second,[lines[0],lines[1],lines[1]],0)?.strong,false,'a repeated phrase cannot override a known chord');

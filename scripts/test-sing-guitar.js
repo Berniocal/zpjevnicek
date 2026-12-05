@@ -201,3 +201,8 @@ for(let end=CHORD_SAMPLES;end<=sustained.length;end+=CHORD_HOP){
 }
 assert.deepEqual(changesDuringHold,[2],'repeated G strums and changing vocal note must wait for the real C');
 console.log('Four seconds of strumming the same G with simulated voice: no premature row advance: OK');
+riff.reset(0);riff.hear(0,tricky);riff.hear(7,tricky);
+assert.equal(riff.hear(9,tricky,2,true),1,'a spectrally certain chord can skip one missed marker within a nearby row');
+riff.reset(0);riff.hear(0,tricky);riff.hear(7,tricky);
+assert.equal(riff.hear(2,tricky,2,true),null,'a different chord alone cannot jump past multiple expected markers');
+assert.equal(voiceCanSupport({...heard,strong:true},shown,8.2,true,8.1,false),true,'strong distinctive voice advances while guitar continues');

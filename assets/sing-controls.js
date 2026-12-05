@@ -127,7 +127,7 @@ function guitarProbe(end=written){
  if(!guitar.enabled||end<CHORD_SAMPLES)return;
  for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(end-CHORD_SAMPLES+i)%ring.length];
  const time=(end-CHORD_SAMPLES/2)/RATE,d=guitar.detector,seq=guitar.sequence;
- d.push(guitar.sample,time);
+ const change=d.push(guitar.sample,time);
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
   if(guitar.support)applyVoiceSupport(rows());
@@ -139,7 +139,7 @@ function guitarProbe(end=written){
   if(guitar.observed!==null)guitar.changeAt=time;
   guitar.observed=d.stable;
  }
- const index=seq.hear(d.stable,lyrics,time);
+ const index=seq.hear(d.stable,lyrics,time,change?.confirmed===true);
  if(seq.synchronized&&seq.current===d.stable)guitar.harmonyAt=time;
  if(index!==null){
   lastConfirmedAt=time*RATE;
@@ -188,7 +188,7 @@ function initWorker(){
      const time=at/RATE;
      if(step.fragment&&!overdue(lyrics,time))return;
      if(guitar.enabled){
-      if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time,fragment:step.fragment===true,consumed:step.consumed};
+      if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time,fragment:step.fragment===true,strong:step.strong===true,consumed:step.consumed};
       applyVoiceSupport(lyrics);
      }else{
       if(step.fragment&&Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
@@ -249,8 +249,8 @@ function chunk(buffer,rate,instance){
  lastSent=written;signalInRequest=lastSignal;busy=true;
  const lyrics=rows();
  const late=overdue(lyrics);
- const cursor=guitar.enabled?Math.max(focus,guitar.sequence.row-(late?0:2)):focus;
- worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late,lookahead:Math.max(late?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
+ const cursor=guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
+ worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late,lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }
 async function start(){
  if(!active||!preferences.microphone||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;
