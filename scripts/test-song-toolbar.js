@@ -27,3 +27,17 @@ elem.fontDown.onclick();elem.fontDown.onclick();assert.equal(elem.fontValue.text
 for(let i=0;i<60;i++)elem.fontDown.onclick();assert.equal(elem.fontValue.textContent,'0.50');
 for(let i=0;i<60;i++)elem.fontUp.onclick();assert.equal(elem.fontValue.textContent,'3.00');
 console.log('Compact T-/T+ and A-/A+ labels, centered live values, arithmetic and final tuner position: OK');
+assert.match(html,/\.cp-group \+ \.cp-group\{[^}]*border-inline-start:1px solid/);
+assert.match(html,/#controls-cp :is\(\.cp-control,#sing-options>summary\)\{[^}]*border:0;[^}]*color:var\(--chordColor\)/);
+assert.match(html,/id="toggleChords"[^>]+aria-pressed="true"[^>]*>\s*<span class="cp-toggle-icon"/);
+assert.match(html,/id="sing-toggle"[^>]+aria-labelledby="sing-label"[^>]*>\s*<span class="cp-toggle-icon"/);
+assert.match(html,/class="cp-control" id="tuner-open"[\s\S]*?stroke-width="2\.6"/);
+const visibility=html.slice(html.indexOf('function applyChordVisibility()'),html.indexOf('/* --- resize/orientation'));
+const pressed=[];
+const chordControls=vm.createContext({HIDE_CHORDS:false,document:{
+ querySelector:()=>({classList:{add(){},remove(){}}}),
+ getElementById:()=>({setAttribute:(key,value)=>pressed.push([key,value])})
+}});
+vm.runInContext(visibility+'applyChordVisibility();HIDE_CHORDS=true;applyChordVisibility();',chordControls);
+assert.deepEqual(pressed,[['aria-pressed','true'],['aria-pressed','false']]);
+console.log('Flat control groups, divider, shared toggle indicators and chord visibility state: OK');

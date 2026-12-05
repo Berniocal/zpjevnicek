@@ -116,12 +116,21 @@
   .song-source{max-width:560px;margin:12px auto;padding:16px;border:1px solid #536781;border-radius:12px}
   .song-source a{font-weight:700}
   .song-source p{margin-bottom:0}
-  #controls-cp .cp-stepper{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
-  #controls-cp .cp-stepper button{min-width:34px;min-height:36px;padding:4px 6px;border-radius:8px;font-weight:650}
+  #controls-cp{gap:2px 0;color:#fff}
+  #controls-cp .cp-group{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none}
+  #controls-cp .cp-group + .cp-group{margin-inline-start:4px;padding-inline-start:5px;border-inline-start:1px solid #536781}
+  #controls-cp :is(.cp-control,#sing-options>summary){box-sizing:border-box;min-width:24px;min-height:34px;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--chordColor);font:inherit;font-weight:750}
+  #controls-cp :is(.cp-control,#sing-options>summary):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
+  #controls-cp .cp-control:disabled{cursor:default}
+  #controls-cp :is(#toggleChords,#sing-toggle){color:#ff858f}
+  #controls-cp :is(#toggleChords,#sing-toggle)[aria-pressed=true]{color:#70e1a3}
+  .cp-toggle-icon{display:inline-block;width:1em;text-align:center;font-size:1.16em;line-height:1}
+  .cp-toggle-icon::before{content:'×'}
+  [aria-pressed=true] > .cp-toggle-icon::before{content:'✓'}
   #controls-cp .cp-stepper output{min-width:3ch;text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums}
   #controls-cp #fontValue{min-width:4ch}
   .sing-controls{flex:1 0 100%;min-width:0;font-size:.88rem}
-  .sing-controls summary{cursor:pointer;line-height:1.55;width:max-content;max-width:100%}
+  #controls-cp #sing-options>summary{display:grid;place-items:center;width:max-content;max-width:100%;cursor:pointer;list-style:none}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
   .sing-note{margin:4px 0 0;opacity:.85}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
@@ -131,10 +140,8 @@
   .sing-active .line.sing-estimated{background:rgba(32,143,242,.15);box-shadow:inset 3px 0 #77a6cf;outline:1px dotted #77a6cf;outline-offset:-1px}
   #sing-floating{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:6}
   .sing-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  #sing-toggle[aria-pressed=true]{border-color:#62d89f;color:#a6f1c7}
-  #sing-options>summary{list-style:none;padding:7px;line-height:1;border:1px solid #536781;border-radius:6px}
   #sing-options>summary::-webkit-details-marker{display:none}
-  #sing-options[data-error]>summary{color:#ffb4ba;border-color:#fa8d95}
+  #controls-cp #sing-options[data-error]>summary{color:#ff858f}
   #sing-options[open]{flex-basis:100%}
   #sing-delete svg,#sing-mic svg{width:21px;height:21px;display:block}
   #sing-delete{min-width:42px;min-height:38px;display:grid;place-items:center}
@@ -143,7 +150,7 @@
   #sing-mic[aria-pressed=true]{background:#781b26;border-color:#fa8d95}
   #sing-mic[aria-pressed=true] .mic-slash{display:none}
   #sing-floating[hidden]{display:none}
-  #tuner-open{width:37px;height:37px;padding:0;display:grid;place-items:center}
+  #controls-cp #tuner-open{color:#70e1a3;display:grid;place-items:center}
   #tuner-open svg{width:20px;height:20px}
   #tuner-dialog{box-sizing:border-box;width:min(380px,calc(100vw - 24px));padding:16px}
   .tuner-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -245,39 +252,45 @@
         </div>
 
         <div id="controls-cp" class="player" style="display:none">
-          <span class="cp-stepper" role="group" aria-label="Transpozice">
-            <button id="down" type="button" title="Snížit transpozici o půltón" aria-label="Snížit transpozici o půltón">T−</button>
+          <span class="cp-group cp-stepper" role="group" aria-label="Transpozice">
+            <button class="cp-control" id="down" type="button" title="Snížit transpozici o půltón" aria-label="Snížit transpozici o půltón">T−</button>
             <output id="transposeValue" title="Transpozice v půltónech" aria-live="polite">0</output>
-            <button id="up" type="button" title="Zvýšit transpozici o půltón" aria-label="Zvýšit transpozici o půltón">T+</button>
+            <button class="cp-control" id="up" type="button" title="Zvýšit transpozici o půltón" aria-label="Zvýšit transpozici o půltón">T+</button>
           </span>
-          <span class="cp-stepper" role="group" aria-label="Velikost písma">
-            <button id="fontDown" type="button" title="Zmenšit písmo" aria-label="Zmenšit písmo">A−</button>
+          <span class="cp-group cp-stepper" role="group" aria-label="Velikost písma">
+            <button class="cp-control" id="fontDown" type="button" title="Zmenšit písmo" aria-label="Zmenšit písmo">A−</button>
             <output id="fontValue" title="Velikost písma" aria-live="polite">1.00</output>
-            <button id="fontUp" type="button" title="Zvětšit písmo" aria-label="Zvětšit písmo">A+</button>
+            <button class="cp-control" id="fontUp" type="button" title="Zvětšit písmo" aria-label="Zvětšit písmo">A+</button>
           </span>
-          <span class="kbd">Akordy:
-            <button id="toggleChords" type="button" aria-label="Přepnout akordy">
-              <span id="chordsIcon">✅</span>
+          <span class="cp-group">Akordy:
+            <button class="cp-control" id="toggleChords" type="button" aria-label="Akordy" aria-pressed="true">
+              <span class="cp-toggle-icon" aria-hidden="true"></span>
             </button>
           </span>
-          <span class="kbd">Sloupce:
-  <button id="toggleCols" type="button" aria-label="Přepnout počet sloupců" aria-pressed="false">
-    <span id="colsIcon">1</span>
-  </button>
-</span>
-          <span class="kbd">Režim:
-            <button id="settingsModeBtn" type="button" aria-label="Přepnout režim ukládání nastavení">
+          <span class="cp-group">Sloupce:
+            <button class="cp-control" id="toggleCols" type="button" aria-label="Přepnout počet sloupců" aria-pressed="false">
+              <span id="colsIcon">1</span>
+            </button>
+          </span>
+          <span class="cp-group">Režim:
+            <button class="cp-control" id="settingsModeBtn" type="button" aria-label="Přepnout režim ukládání nastavení">
               <span id="settingsModeLabel">Výchozí</span>
             </button>
           </span>
-
-          <button type="button" class="ghost" id="tuner-open" title="Kytarová ladička" aria-label="Kytarová ladička" aria-haspopup="dialog">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v6a4 4 0 0 0 8 0V3m-4 10v8M6 3h4m4 0h4"/></svg>
-          </button>
+          <span class="cp-group">
+            <button type="button" class="cp-control" id="tuner-open" title="Kytarová ladička" aria-label="Kytarová ladička" aria-haspopup="dialog">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M8 3v6a4 4 0 0 0 8 0V3m-4 10v8M6 3h4m4 0h4"/></svg>
+            </button>
+          </span>
 
           <div id="sing-controls" class="sing-controls">
             <div class="sing-main">
-              <button id="sing-toggle" type="button" aria-pressed="false" disabled>Automatický posuv</button>
+              <span class="cp-group">
+                <span id="sing-label">Automatický posuv</span>
+                <button class="cp-control" id="sing-toggle" type="button" aria-labelledby="sing-label" aria-pressed="false" disabled>
+                  <span class="cp-toggle-icon" aria-hidden="true"></span>
+                </button>
+              </span>
               <details id="sing-options">
                 <summary title="Nastavení posunu" aria-label="Nastavení posunu">⚙</summary>
                 <div class="sing-actions">
@@ -1063,7 +1076,7 @@ updateChromeHeight();
 function applyChordVisibility(){
   const cp=document.querySelector('#view .cp'); if(!cp) return;
   if (HIDE_CHORDS) cp.classList.add('nochords'); else cp.classList.remove('nochords');
-  const ico=document.getElementById('chordsIcon'); if(ico) ico.textContent = HIDE_CHORDS ? '❌' : '✅';
+  document.getElementById('toggleChords')?.setAttribute('aria-pressed',String(!HIDE_CHORDS));
 }
 
 /* --- resize/orientation --- */

@@ -4,7 +4,7 @@ import {words} from './sing-match.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
 import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from './sing-preferences.js';
-const button=document.getElementById('sing-toggle');
+const button=document.getElementById('sing-toggle'),labelText=document.getElementById('sing-label');
 const note=document.getElementById('sing-status'),view=document.getElementById('view');
 const floating=document.getElementById('sing-floating'),mic=document.getElementById('sing-mic');
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
@@ -29,7 +29,8 @@ function renderControls(){
  button.disabled=Boolean(remoteMark)||!supported||checking||deleting||(!active&&rows().length<2);
  button.setAttribute('aria-pressed',String(active||Boolean(remoteMark)));
  button.setAttribute('aria-busy',String(loading));
- button.textContent=remoteMark?'Posuv od hlavního':('Automatický posuv: '+(active?'zapnutý':'vypnutý'));
+ if(labelText)labelText.textContent=remoteMark?'Posuv od hlavního':'Automatický posuv';
+ else button.textContent=remoteMark?'Posuv od hlavního':'Automatický posuv: '+(active?'zapnutý':'vypnutý');
  floating.hidden=!active||rows().length<2;
  mic.disabled=deleting;
  mic.setAttribute('aria-pressed',String(phase!=='idle'));
