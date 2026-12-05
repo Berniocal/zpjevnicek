@@ -148,16 +148,56 @@ console.log('Real Vlajky chord chart: continuous 230 ms modeled strums, instrume
 
 const tricky=[{chords:[0,7]},{chords:[5,9,2]},{chords:[7,0]}];
 riff.reset(0);riff.hear(0,tricky);riff.hear(7,tricky);
-assert.equal(riff.hear(9,tricky,1.3,true),1,'while late, skip a missed F on a unique nearby A');
-assert.equal(riff.hear(2,tricky,1.5),null);
-assert.equal(riff.hear(7,tricky,1.8),2,'the next changes carry on normally');
-riff.reset(0);riff.hear(0,tricky);riff.hear(7,tricky);
-assert.equal(riff.hear(9,tricky,1.3,false),null,'when on time, wait for reliable confirmation');
-assert.equal(riff.hear(2,tricky,1.5),1);
-riff.reset(0);riff.hear(0,tricky);
-const unknown=[{chords:[0,null,5]},{chords:[9,7]}];
-assert.equal(riff.hear(5,unknown),null);
-assert.equal(riff.hear(9,unknown),1,'two distinct recognized chords rejoin past an unsupported chord');
+assert.equal(riff.hear(9,tricky,8),null,'waiting a long time is not evidence that the earlier chord was skipped');
+assert.equal(riff.hear(2,tricky,8.2),1,'two distinct matches still recover fast passages');
+assert.equal(riff.hear(7,tricky,8.4),2);
 assert.equal(voiceCanSupport({...heard,fragment:true},shown,8.2,false,8.1,false),false);
-assert.equal(voiceCanSupport({...heard,fragment:true},shown,8.2,true,8.1,true),true);
-console.log('Missed chord recovery and tempo-gated voice priority: OK');
+assert.equal(voiceCanSupport({...heard,fragment:true},shown,8.2,true,8.1,true),false,'even late, may not override a healthy held harmony');
+assert.equal(voiceCanSupport({...heard,fragment:true},shown,8.2,false,8.1,true),true);
+assert.equal(voiceCanSupport({...heard,fragment:true},shown,9.5,true,8.1,true),true);
+
+const adaptive=new ChordDetector();
+const empty=new Float32Array(CHORD_SAMPLES);
+let label=chordId('G'),time=0;
+adaptive.classify=()=>label;
+function frame(next=label){label=next;time+=CHORD_HOP/RATE;return adaptive.push(empty,time);}
+frame();frame();
+assert.equal(adaptive.stable,chordId('G'));
+for(let i=0;i<60;i++){
+ frame(chordId('G'));
+ if(i>=12&&i%11===9){
+  frame(chordId('C'));frame(chordId('C'));
+  assert.equal(adaptive.stable,chordId('G'),'brief wrong readings must not advance during a held chord');
+  frame(chordId('G'));
+ }
+}
+assert.equal(frame(chordId('C')),null);
+assert.equal(frame(chordId('C')),null,'real changes after a long hold wait for extra confirmation');
+assert.equal(frame(chordId('C'))?.to,chordId('C'));
+assert.equal(frame(chordId('F')),null);
+assert.equal(frame(chordId('F'))?.to,chordId('F'),'confirmed quick changes resume without switching modes');
+console.log('Slow sustained harmony, false fleeting alternate, and automatic return to fast chords: OK');
+const heldSeconds=4;
+const sustained=Float32Array.from({length:Math.round((heldSeconds+.6)*RATE)},(_,i)=>{
+ const t=i/RATE, voicing=t<heldSeconds?guitar.G:guitar.C;
+ const at=t<heldSeconds?t%(.67):t-heldSeconds;
+ return voicing.reduce((y,midi,j)=>{
+  const u=at-j*.007;if(u<0)return y;
+  const f=440*2**((midi-69)/12);
+  return y+Math.exp(-2.2*u)*(.042*Math.sin(2*Math.PI*f*u)+.011*Math.sin(4*Math.PI*f*u));
+ },0)+.025*Math.sin(2*Math.PI*(t<2?263:329.6)*t);
+});
+const heldDetector=new ChordDetector(),heldSequence=new ChordSequence();
+const heldChart=[{chords:[chordId('G')]},{chords:[chordId('G')]},{chords:[chordId('C')]}];
+heldSequence.reset(0);
+const changesDuringHold=[];
+for(let end=CHORD_SAMPLES;end<=sustained.length;end+=CHORD_HOP){
+ const at=(end-CHORD_SAMPLES/2)/RATE;
+ heldDetector.push(sustained.subarray(end-CHORD_SAMPLES,end),at);
+ if(heldDetector.stable!==null&&heldDetector.stable===heldDetector.vote){
+  const next=heldSequence.hear(heldDetector.stable,heldChart,at);
+  if(next!==null){assert.ok(at>=heldSeconds-.1);changesDuringHold.push(next);}
+ }
+}
+assert.deepEqual(changesDuringHold,[2],'repeated G strums and changing vocal note must wait for the real C');
+console.log('Four seconds of strumming the same G with simulated voice: no premature row advance: OK');
