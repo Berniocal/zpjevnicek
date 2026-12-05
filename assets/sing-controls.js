@@ -1,11 +1,17 @@
+import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,GuitarGuide} from './sing-guitar.js';
+import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {words,stepFromTranscript} from './sing-match.js';
-import {SING_LOOKAHEAD} from './sing-window.js';
+import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
 import {stashSing,takeSing} from './sing-session.js';
 const button=document.getElementById('sing-toggle');
 const language=document.getElementById('sing-language'),modelSelect=document.getElementById('sing-model'),note=document.getElementById('sing-status'),view=document.getElementById('view');
 const floating=document.getElementById('sing-floating'),mic=document.getElementById('sing-mic');
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
+const params=new URLSearchParams(location.search);
+const guitarPilot=params.get('kytara')==='1'&&params.get('id')==='songs/152-srdce-jako-knize-rohan-richard-muller.pro';
+const guitar=guitarPilot?{guide:new GuitarGuide(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:''}:null;
+const scroller=lyricScroller(view);
 const handoff=takeSing(),prefKey='zpj-sing-preferences';
 const allowed={czech:['ctc','base','tiny'],slovak:['base','tiny'],english:['base','tiny']};
 const suggested={ctc:'asi 32 MB',base:'asi 100 MB',tiny:'asi 65 MB'};
@@ -13,8 +19,8 @@ let active=false,checking=true,deleting=false,cacheState={stored:false,any:false
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0;
-let consumed=0,repeatPrimed=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;repeatPrimed=false;busy=false;};
+let consumed=0,lastConfirmedAt=0,repeatPrimed=false;
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.guide.reset();guitar.at=0;guitar.shape='';}};
 // Only model operations and problems are shown, inside the settings the user opens.
 const say=(message='',error=false)=>{
  note.hidden=!message;note.textContent=message;
@@ -49,37 +55,45 @@ async function inspect(){
  cacheState=next;checking=false;renderControls();
 }
 function rows(){
- return [...view.querySelectorAll('.cp .line')].map(node=>{
+ const result=[];let barrier=false;
+ for(const node of view.querySelectorAll('.cp .line')){
   const parts=node.querySelectorAll('.ly');
   const raw=parts.length?[...parts].map(p=>p.textContent).join(''):node.textContent;
-  return {node,raw,tokens:words(raw)};
- }).filter(x=>x.tokens.some(t=>/\p{L}/u.test(t))&&!/^\s*\{|^\s*(ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka|intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(x.raw));
+  const tokens=words(raw);
+  const chords=guitar?(node.dataset.singChords??'').split(/\s+/).map(chordId).filter(x=>x!==null):[];
+  if(!tokens.some(t=>/\p{L}/u.test(t))||/^\s*\{|^\s*(ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka|intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(raw)){
+   if(chords.length||raw.trim())barrier=true;
+   continue;
+  }
+  result.push({node,raw,tokens,chords,barrier});barrier=false;
+ }
+ return result;
 }
 function clearAnchors(){
  view.querySelectorAll('.sing-line,.sing-next').forEach(line=>{
-  line.classList.remove('sing-line','sing-next');line.removeAttribute('aria-current');
+  line.classList.remove('sing-line','sing-next','sing-estimated');line.removeAttribute('aria-current');
  });
 }
-function anchors(which,scroll=true){
- const lyrics=rows();clearAnchors();
+function anchors(which,scroll=true,{estimated=false,lyrics=rows()}={}){
  if(!lyrics[which])return;
- focus=which;
- const node=lyrics[focus].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
- const next=lyrics[focus+1]?.node;
- next?.classList.add('sing-next');
+ clearAnchors();
+ if(!estimated)focus=which;
+ const node=lyrics[which].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
+ if(estimated)node.classList.add('sing-estimated');
+ lyrics[which+1]?.node.classList.add('sing-next');
  if(!scroll)return;
- const viewport=view.getBoundingClientRect(),line=node.getBoundingClientRect();
- const chrome=document.getElementById('chrome')?.getBoundingClientRect();
- const top=document.body.classList.contains('chrome-hidden')?viewport.top:Math.max(viewport.top,chrome?.bottom??0);
- const desired=top+(viewport.bottom-top)*.34;
- let shift=line.top-desired;
- if(next){
-  const upcoming=next.getBoundingClientRect();
-  // Give the upcoming line room without pushing the confirmed line under the header.
-  const preferred=upcoming.top-(top+(viewport.bottom-top)*.59);
-  shift=Math.max(shift,Math.min(line.top-top-10,preferred));
- }
- view.scrollTo({top:Math.max(0,view.scrollTop+shift),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ const chromeBottom=document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome')?.getBoundingClientRect().bottom??0;
+ scroller.to(anchorTarget(view,node,chromeBottom));
+}
+function guitarProbe(){
+ if(!guitar||written<CHORD_SAMPLES||written-guitar.at<CHORD_HOP)return;
+ guitar.at=written;
+ for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(written-CHORD_SAMPLES+i)%ring.length];
+ const transition=guitar.detector.push(guitar.sample,(written-CHORD_SAMPLES/2)/RATE);
+ if(!transition||!guitar.guide.paces.length)return;
+ const lyrics=rows();
+ const index=guitar.guide.chord(transition,lyrics);
+ if(index!==null)anchors(index,true,{estimated:true,lyrics});
 }
 function initWorker(){
  if(worker)return;
@@ -103,15 +117,20 @@ function initWorker(){
    if(!aligned&&!words(data.text).length)return;
    const lyrics=rows();
    if(focus>=lyrics.length-1)return;
+   const lookahead=normalizeLookahead(data.lookahead);
    let step=aligned?data.step:null;
    if(!aligned&&focus>=0){
-    const matched=stepFromTranscript(lyrics.map(line=>line.tokens),data.text,focus,repeatPrimed);
+    const matched=stepFromTranscript(lyrics.map(line=>line.tokens),data.text,focus,repeatPrimed,lookahead);
     if(matched)step={...matched,consumed:data.windowEnd};
    }
-   if(step&&(step.anchor===null||(step.anchor>focus&&step.anchor<=focus+SING_LOOKAHEAD&&step.anchor<lyrics.length))){
+   if(step&&(step.anchor===null||(step.anchor>focus&&step.anchor<=focus+lookahead&&step.anchor<lyrics.length))){
     repeatPrimed=step.repeatPrimed;
     if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
-    if(step.anchor!==null)anchors(step.anchor);
+    if(step.anchor!==null){
+     lastConfirmedAt=written;
+     if(guitar&&Number.isFinite(step.consumed))guitar.guide.confirm(step.anchor,step.consumed/RATE,lyrics);
+     anchors(step.anchor,true,{lyrics});
+    }
    }
   }
  };
@@ -126,7 +145,7 @@ function release(audio){
  if(audio.ctx&&audio.ctx.state!=='closed')audio.ctx.close().catch(()=>{});
 }
 function stop(message='',error=Boolean(message)){
- ++run; phase='idle'; release(res);res=null;view.classList.remove('sing-active');resetAudio();
+ ++run; phase='idle'; scroller.stop();release(res);res=null;view.classList.remove('sing-active');resetAudio();
  clearAnchors();
  renderControls();say(message,error);
 }
@@ -150,6 +169,7 @@ function chunk(buffer,rate,instance){
   if(phaseFraction>=rate){ring[written++%ring.length]=acc/count;phaseFraction-=rate;count=0;acc=0;}
  }
  if(Math.sqrt(energy/buffer.length)>0.00125)lastSignal=written;
+ if(guitar)guitarProbe();
  const ctc=modelSelect.value==='ctc';
  if(busy||written<16000*(ctc?2.15:3.2)||written-lastSent<16000*(ctc?.95:1.55)||lastSignal<=signalInRequest)return;
  const start=Math.max(0,written-ring.length,ctc?0:consumed);
@@ -157,7 +177,7 @@ function chunk(buffer,rate,instance){
  const clip=new Float32Array(n);
  for(let i=0;i<n;i++)clip[i]=ring[(start+i)%ring.length];
  lastSent=written;signalInRequest=lastSignal;busy=true;
- worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip,lines:ctc?rows().map(l=>l.raw):undefined,cursor:focus,timing:{start,end:written,after:consumed,repeatPrimed}},[clip.buffer]);
+ worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip,lines:ctc?rows().map(l=>l.raw):undefined,cursor:focus,timing:{start,end:written,after:consumed,repeatPrimed,lookahead:lookaheadForStall((written-lastConfirmedAt)/RATE)}},[clip.buffer]);
 }
 async function start(){
  if(!active||document.hidden||phase!=='idle')return;
@@ -185,7 +205,9 @@ async function start(){
   audio.tap.port.onmessage=({data})=>chunk(data,audio.ctx.sampleRate,instance);
   for(const t of audio.stream.getAudioTracks())t.addEventListener('ended',()=>{if(res===audio)stop();});
   phase='on';resetAudio();view.classList.add('sing-active');
-  anchors(focus<0?0:focus);
+  const lyrics=rows();
+  if(guitar)guitar.shape=lyrics.map(l=>l.chords.join(',')).join('|');
+  anchors(focus<0?0:focus,true,{lyrics});
   renderControls();
   audio.ctx.addEventListener('statechange',()=>{if(res===audio&&phase==='on'&&audio.ctx.state!=='running')stop('Prohlížeč pozastavil zvuk. Zapni mikrofon znovu.');});
  }catch(e){
@@ -239,15 +261,27 @@ else window.addEventListener('zpj-song-loaded',initialize,{once:true});
 window.addEventListener('zpj-sing-navigate',e=>{
  if(active&&!document.hidden)stashSing(e.detail,{...currentPrefs(),listen:phase==='on'||phase==='starting'||(!rows().length&&handoff?.listen===true)});
 });
+view.addEventListener('wheel',()=>scroller.stop(),{passive:true});
+view.addEventListener('touchstart',()=>scroller.stop(),{passive:true});
 view.addEventListener('click',e=>{
  if(phase!=='on')return;
  const ix=rows().findIndex(l=>l.node===e.target.closest('.line'));
  if(ix<0)return;
- ++run; resetAudio();
+ ++run;scroller.stop();resetAudio();
  const audio=res,instance=run;
  if(audio?.tap)audio.tap.port.onmessage=({data})=>chunk(data,audio.ctx.sampleRate,instance);
  anchors(ix,false);
 });
-new MutationObserver(()=>{if(phase==='on'&&focus>=0)anchors(focus,false);}).observe(view,{childList:true});
+new MutationObserver(()=>{
+ if(phase!=='on'||focus<0)return;
+ const lyrics=rows();
+ if(guitar){
+  const shape=lyrics.map(l=>l.chords.join(',')).join('|');
+  if(guitar.shape&&guitar.shape!==shape){guitar.guide.reset();guitar.detector.reset();}
+  guitar.shape=shape;
+ }
+ const predicted=guitar?.guide.prediction?.index;
+ anchors(predicted??focus,scroller.moving(),{estimated:predicted!=null,lyrics});
+}).observe(view,{childList:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(phase!=='idle')stop();else ++run;}});
 window.addEventListener('pagehide',()=>deactivate());

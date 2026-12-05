@@ -121,9 +121,11 @@
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
   .sing-actions select{font:inherit;color:var(--ink);background:var(--card);border:1px solid #536781;border-radius:6px;padding:4px;}
   .sing-note{margin:4px 0 0;opacity:.85}
+  #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
   .sing-active .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
   .sing-active .line.sing-next{background:rgba(81,175,255,.09);outline:1px dashed rgba(131,195,255,.72);outline-offset:-1px;border-radius:4px}
+  .sing-active .line.sing-estimated{background:rgba(32,143,242,.15);box-shadow:inset 3px 0 #77a6cf;outline:1px dotted #77a6cf;outline-offset:-1px}
   #sing-floating{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:6}
   .sing-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   #sing-toggle[aria-pressed=true]{border-color:#62d89f;color:#a6f1c7}
@@ -521,12 +523,16 @@ function parseChordPro(text){
   for(const l of body){ const empty=!l.trim(); if(empty && prevEmpty) continue; lines.push(l); prevEmpty=empty; }
   return { meta, lines };
 }
+function lineChords(raw,transposeSemi){
+  return [...raw.matchAll(/\[([^\]]+)\]/g)].map(match=>transposeChord(match[1],transposeSemi)).join(' ');
+}
 function renderChordPro(text, transposeSemi=0){
   const {lines} = parseChordPro(text);
   const cont=document.createElement('div'); cont.className='cp';
   for(const raw of lines){
     if(!raw.trim()){ cont.appendChild(document.createElement('br')); continue; }
     const line=document.createElement('div'); line.className='line';
+    line.dataset.singChords=lineChords(raw,transposeSemi);
     let i=0, pending=null;
     while(i<raw.length){
       if(raw[i]=='['){
@@ -594,7 +600,7 @@ if(pending){
   }
   return cont;
 }
-function renderChordProPlain(text){
+function renderChordProPlain(text,transposeSemi=0){
   const { lines } = parseChordPro(text);
   const cont = document.createElement('div');
   cont.className = 'cp nochords'; // nochords kvůli CSS (padding apod.)
@@ -610,6 +616,7 @@ function renderChordProPlain(text){
 
     const line = document.createElement('div');
     line.className = 'line';
+    line.dataset.singChords=lineChords(raw,transposeSemi);
 
     // Tady už je to jeden textový uzel => slova se nikdy nerozseknou “zatáčk y”
     line.textContent = plain;
@@ -856,7 +863,7 @@ const render = ()=>{
 
   // Když jsou akordy skryté: renderuj čistý text bez segmentů => žádné “zatáčk y”
   if (HIDE_CHORDS){
-    const el = renderChordProPlain(text);
+    const el = renderChordProPlain(text,trans);
     view.innerHTML = '';
     view.appendChild(el);
     applyChordVisibility();
@@ -913,7 +920,7 @@ document.getElementById('toggleChords').onclick = ()=>{
   const view = document.getElementById('view');
   if (HIDE_CHORDS){
     view.innerHTML = '';
-    view.appendChild(renderChordProPlain(CP_TEXT));
+    view.appendChild(renderChordProPlain(CP_TEXT,CP_TRANS));
     applyChordVisibility();
     updateChromeHeight();
   } else {

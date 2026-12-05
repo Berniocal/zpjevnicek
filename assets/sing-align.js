@@ -1,4 +1,4 @@
-import {SING_LOOKAHEAD} from './sing-window.js';
+import {SING_LOOKAHEAD,normalizeLookahead} from './sing-window.js';
 /* Subsequence CTC alignment against known song lines. A token may cover
    multiple letters; their segmentation is decided from the acoustics. */
 const NEG=-1e9;
@@ -83,26 +83,28 @@ export function lineFromCtc(data,frameCount,rawLabels,lines,cursor=-1){
 
 // A nearby match can advance on a fragment. A recovery across a missed line
 // needs more distinct evidence and must not be a repetition of an earlier line.
-export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,repeatPrimed=false){
+export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,repeatPrimed=false,lookahead=SING_LOOKAHEAD){
  if(cursor<0||cursor>=lines.length-1||!frameCount||data.length!==frameCount*rawLabels.length)return null;
  const blank=rawLabels.indexOf('<blk>');if(blank<0)return null;
  const after=Math.max(0,Math.min(frameCount,Math.ceil(afterFrame)));
  const frames=candidates(data,frameCount,rawLabels.map(tokenValue),blank).slice(after);
- const neighborhood=lines.slice(cursor,cursor+1+SING_LOOKAHEAD).map(normalizedLine);
+ const neighborhood=lines.slice(cursor,cursor+1+normalizeLookahead(lookahead)).map(normalizedLine);
  const cleanRows=neighborhood.map(line=>line.replace(/ /g,''));
  const hits=neighborhood.map((line,i)=>align(line,frames,{fragment:true,fromStart:i===1&&line===neighborhood[0]}));
  const matches=[];
  for(let i=1;i<hits.length;i++){
   const h=hits[i];if(!h)continue;
   const repeatsCurrent=i===1&&neighborhood[0]===neighborhood[1];
+  const far=i>SING_LOOKAHEAD;
   if(i>1&&(h.letters<7||h.pieces<2||h.score<5.4||h.lag>20||cleanRows.slice(0,i).includes(cleanRows[i])))continue;
+  if(far&&(h.letters<12||h.pieces<3||h.score<8||h.lag>15))continue;
   if(!repeatsCurrent){
    const section=neighborhood[i].slice(h.begin).replace(/ /g,'').slice(0,h.letters);
    const rival=hits.slice(0,i).some(prior=>prior&&prior.edge>=h.edge-2&&prior.firstFrame<=h.edge&&prior.rank>=h.rank-(i===1?.5:.8));
-   const shared=cleanRows.slice(0,i).some(old=>section.length>=3&&old.includes(section)&&h.letters<(i===1?10:13));
+   const shared=cleanRows.slice(0,i).some(old=>section.length>=3&&old.includes(section)&&(far||h.letters<(i===1?10:13)));
    if(rival||shared)continue;
   }
-  matches.push({i,h,repeatsCurrent,rank:h.rank-(i-1)*1.05});
+  matches.push({i,h,repeatsCurrent,rank:h.rank-Math.min(i-1,6)*1.05});
  }
  matches.sort((a,b)=>b.rank-a.rank||a.i-b.i);
  const hit=matches[0];

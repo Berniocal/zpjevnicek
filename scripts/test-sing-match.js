@@ -34,3 +34,7 @@ const shared=['Ráno vyšlo slunce','modrý potok','modrý potok tiše běží']
 assert.equal(probe('modrý potok',shared),1);
 assert.equal(probe('modrý potok tiše běží',shared),2);
 console.log('Whisper three-line recovery and short-line ambiguity: OK');
+const farLines=['Ráno vyšlo slunce','Ó!','Hej!','Aj!','Bez shody','Tak všichni','To dáme','Další pokus','Modrý potok tiše běží'].map(words);
+assert.equal(stepFromTranscript(farLines,'Modrý potok tiše běží',0,false,6),null);
+assert.equal(stepFromTranscript(farLines,'Modrý potok tiše běží',0,false,9)?.anchor,8);
+assert.equal(stepFromTranscript(farLines,'Modrý potok',0,false,9),null);
