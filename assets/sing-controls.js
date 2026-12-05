@@ -2,6 +2,7 @@ import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,RowTemp
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {repeatParts,expandRepeats,repeatLimit,repeatWindow,RepeatChordSequence} from './sing-repeat.js';
 import {words} from './sing-match.js';
+import {asBpm,songTempoKey,tempoRecord,tapBpm,readOwnBpm,saveOwnBpm,hintFitsChordInterval} from './sing-tempo.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
 import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from './sing-preferences.js';
@@ -11,6 +12,43 @@ const floating=document.getElementById('sing-floating'),mic=document.getElementB
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
 const params=new URLSearchParams(location.search);
 const CONTEXT_ROWS=3;
+const bpmInput=document.getElementById('sing-bpm'),bpmInfo=document.getElementById('sing-bpm-info');
+const bpmTap=document.getElementById('sing-bpm-tap'),bpmReset=document.getElementById('sing-bpm-reset');
+const bpmSource=document.getElementById('sing-bpm-source'),songId=songTempoKey(params.get('id'));
+let ownBpm=readOwnBpm(songId),referenceBpm=null,taps=[];
+const bpm=()=>ownBpm??referenceBpm?.bpm??null;
+function showBpm(message=''){
+ if(!bpmInput)return;
+ bpmInput.value=bpm()??'';
+ if(bpmReset)bpmReset.hidden=ownBpm===null;
+ if(bpmInfo)bpmInfo.textContent=message||(ownBpm!==null?'Vlastní tempo pro tuto píseň.':referenceBpm
+  ?'Orientační tempo nahrávky. Posuv dál poslouchá tvoji hru.'
+  :'Bez údaje z nahrávky. Tempo můžeš zadat nebo naťukat.');
+ if(bpmSource){bpmSource.hidden=!referenceBpm;if(referenceBpm){bpmSource.href=referenceBpm.url;bpmSource.textContent=referenceBpm.recording;}}
+}
+async function loadTempo(){
+ showBpm();
+ if(!songId||!bpmInput)return;
+ try{
+  const response=await fetch(new URL('../data/song-tempos.json',import.meta.url));
+  if(response.ok)referenceBpm=tempoRecord(await response.json(),songId);
+ }catch{}
+ showBpm();
+}
+bpmInput?.addEventListener('change',()=>{
+ const next=asBpm(bpmInput.value);
+ if(next===null&&bpmInput.value.trim()){showBpm('Zadej tempo od 40 do 250 BPM.');return;}
+ ownBpm=saveOwnBpm(songId,next);taps=[];showBpm();
+});
+bpmReset?.addEventListener('click',()=>{ownBpm=saveOwnBpm(songId,null);taps=[];showBpm();});
+bpmTap?.addEventListener('click',()=>{
+ const now=performance.now();
+ if(taps.length&&now-taps.at(-1)>1700)taps=[];
+ taps.push(now);if(taps.length>7)taps.shift();
+ const tapped=tapBpm(taps);
+ if(tapped!==null){ownBpm=saveOwnBpm(songId,tapped);showBpm('Naťukáno: '+tapped+' BPM.');}
+ else showBpm(taps.length<4?'Ťukej rovnoměrně do rytmu ('+taps.length+'/4).':'Zkus pravidelně ťukat dál.');
+});
 const guitar={tempo:new RowTempo(),activity:new MusicActivity(),nextProbe:0,recoveryChord:null,observed:null,changeAt:-Infinity,confirmed:null,sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),enabled:false,at:0,shape:'',harmonyAt:-Infinity,support:null};
 const scroller=lyricScroller(view);
 let preferences=readSingPreferences(),leaving=false,tunerOpen=false,restoreTicket=0;
@@ -223,9 +261,10 @@ function guitarProbe(end=written){
  const lyrics=rows();
  // The shorter window improves timing only once the score is in sync.
  // It cannot promote a distant guess or resync an uncertain progression.
- const upcoming=d.rapidCount>=3&&seq.synchronized&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]:null;
+ const hint=bpm();
+ const upcoming=d.canUseRapid(hint)&&seq.synchronized&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]:null;
  const expected=upcoming&&upcoming.row<=seq.row+1?upcoming.id:null;
- const change=d.push(guitar.sample,time,expected);
+ const change=d.push(guitar.sample,time,expected,hint);
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
   if(guitar.support)applyVoiceSupport(lyrics);
@@ -350,9 +389,12 @@ function chunk(buffer,rate,instance){
  while(guitar.nextProbe+CHORD_HOP<=written){
   guitar.nextProbe+=CHORD_HOP;
   const at=guitar.nextProbe/RATE;
-  const playing=guitar.tempo.count>0&&guitar.activity.push(ring,guitar.nextProbe);
+  const detected=guitar.detector;
+  const hint=ownBpm??(detected.rapidCount>=1&&at-(detected.lastChange??-Infinity)<5&&
+   hintFitsChordInterval(referenceBpm?.bpm,detected.lastInterval)?referenceBpm.bpm:null);
+  const playing=(guitar.tempo.count>0||hint!==null&&hint!==undefined)&&guitar.activity.push(ring,guitar.nextProbe);
   const lyrics=rows();
-  const predicted=guitar.tempo.recover(at,lyrics,shown,playing);
+  const predicted=guitar.tempo.recover(at,lyrics,shown,playing,hint);
   if(predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time:at});
  }
  if(!ready||busy||written<RATE*2.15||written-lastSent<RATE*.95||lastSignal<=signalInRequest)return;
@@ -443,6 +485,7 @@ async function restorePreferences({autoMic=true}={}){
  }catch{} // Where a permission query is unavailable, the microphone button still works.
 }
 async function initialize(){
+ void loadTempo();
  await inspect();
  void restorePreferences();
 }

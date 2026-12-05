@@ -142,6 +142,9 @@
   #sing-options>summary::-webkit-details-marker{display:none}
   #controls-cp #sing-options[data-error]>summary{color:#ff858f}
   #sing-options[open]{flex-basis:100%}
+  .sing-tempo{flex-wrap:wrap;justify-content:flex-start;gap:.45rem}
+  #sing-bpm{width:5.2em;min-height:32px;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:0 .25em}
+  #sing-bpm-source:not([hidden]){color:inherit;text-decoration:underline}
   #sing-delete svg,#sing-mic svg{width:21px;height:21px;display:block}
   #sing-delete{min-width:42px;min-height:38px;display:grid;place-items:center}
   #sing-delete[hidden]{display:none}
@@ -298,6 +301,15 @@
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
                   </button>
                 </div>
+                <div class="sing-actions sing-tempo">
+                  <label for="sing-bpm">Tempo (BPM)</label>
+                  <input id="sing-bpm" inputmode="numeric" type="number" min="40" max="250" step="1"
+                         aria-describedby="sing-bpm-info" placeholder="Auto">
+                  <button type="button" class="cp-control" id="sing-bpm-tap">Naťukat</button>
+                  <button type="button" class="cp-control" id="sing-bpm-reset" hidden>Vrátit</button>
+                </div>
+                <p class="sing-note" id="sing-bpm-info" role="status"></p>
+                <p class="sing-note"><a id="sing-bpm-source" rel="noopener noreferrer" target="_blank" hidden></a></p>
                 <p class="sing-note" id="sing-storage"></p>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>

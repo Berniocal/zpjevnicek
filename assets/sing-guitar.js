@@ -1,3 +1,4 @@
+import {asBpm,hintFitsChordInterval} from './sing-tempo.js';
 import {GUITAR_TEMPLATES} from './sing-guitar-templates.js';
 /* Local chord evidence. No recording or extra model. */
 export const CHORD_SAMPLES=4096, CHORD_HOP=1024, RATE=16000;
@@ -126,8 +127,10 @@ export class RowTempo {
  }
  // This clock integrates only continuing, music-like audio. A pause does
  // not add time, and an estimate must never train the learned tempo.
- recover(now,lines,shown,playing){
-  if(this.count<1||this.seconds==null||!this.anchor||!shown||now<this.anchor.time)return null;
+ recover(now,lines,shown,playing,hint=null){
+  const learned=this.count>0&&this.seconds!=null;
+  const bpm=asBpm(hint),beat=bpm===null?null:60/bpm;
+  if((!learned&&beat===null)||!this.anchor||!shown||now<this.anchor.time)return null;
   const c=this.recovery??={at:now,active:false,pos:shown.index,age:0,elapsed:0,moving:false};
   const dt=playing&&c.active?Math.max(0,Math.min(.2,now-c.at)):0;
   c.at=now;c.active=playing;c.age+=dt;
@@ -135,9 +138,12 @@ export class RowTempo {
   c.elapsed+=dt;
   // Continuing audio alone cannot tell which lyric is being sung. Limit
   // the lead so the last confirmed row stays in the visible context.
-  if(!playing||!lines[shown.index+1]||shown.index>=this.anchor.index+2)return null;
-  const lineTime=index=>Math.max(.7,Math.min(14,this.seconds*rowUnits(lines[index])));
-  const threshold=Math.max(2.4,1.58*lineTime(this.anchor.index));
+  if(!playing||!lines[shown.index+1]||shown.index>=this.anchor.index+(learned?2:1))return null;
+  // Reference beats are only a rough prior for a single preview after an
+  // actual anchor. Measured pace overrides them as soon as it is available.
+  const unit=learned?this.seconds:beat*.42;
+  const lineTime=index=>Math.max(.7,Math.min(14,unit*rowUnits(lines[index])));
+  const threshold=Math.max(learned?2.4:Math.max(1.7,beat*2.7),1.58*lineTime(this.anchor.index));
   if(!c.moving&&c.age<threshold)return null;
   // A fast section preview may have already moved the visible row.
   if((shown.estimated||c.moving)&&c.elapsed<lineTime(shown.index))return null;
@@ -239,7 +245,7 @@ export class ChordDetector {
   this.buffers={real:new Float32Array(size),imag:new Float32Array(size),power:new Float32Array(400)};
   this.rapidSample=new Float32Array(size);this.templates=templates;this.reset();
  }
- reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;this.reliable=false;this.profile=null;this.reference=null;this.rapidCount=0;this.lastChange=null;}
+ reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;this.reliable=false;this.profile=null;this.reference=null;this.rapidCount=0;this.lastChange=null;this.lastInterval=null;}
  features(input){
   if(input.length!==size||!spectra(this.buffers,input))return null;
   const p=this.buffers.power, notes=new Float32Array(12), bass=new Float32Array(12);
@@ -295,9 +301,12 @@ export class ChordDetector {
   }
   return similarity>=.91&&similarity-other>=.04?match:null;
  }
- push(input,time,expected=null){
+ canUseRapid(bpm=null){
+  return this.rapidCount>=3||this.rapidCount>=1&&hintFitsChordInterval(bpm,this.lastInterval);
+ }
+ push(input,time,expected=null,bpm=null){
   let next=null;
-  if(expected!==null&&this.stable!==null&&this.rapidCount>=3&&time-this.since<.43&&input.length===size){
+  if(expected!==null&&this.stable!==null&&this.canUseRapid(bpm)&&time-this.since<.43&&input.length===size){
    const short=this.rapidSample;
    for(let i=0;i<rapidSize;i++)short[rapidOffset+i]=input[size-rapidSize+i]*rapidWindow[i];
    const recent=this.classify(short);
@@ -338,8 +347,8 @@ export class ChordDetector {
   if(this.reliable){
    const interval=this.lastChange===null?Infinity:time-this.lastChange;
    this.rapidCount=interval>=.10&&interval<=.39?Math.min(3,this.rapidCount+1):0;
-   this.lastChange=time;
-  }else{this.rapidCount=0;this.lastChange=null;}
+   this.lastChange=time;this.lastInterval=interval;
+  }else{this.rapidCount=0;this.lastChange=null;this.lastInterval=null;}
   return from!==null?{from,to:next,time,confirmed:this.reliable}:null;
  }
 }

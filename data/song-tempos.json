@@ -1,0 +1,117 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-05T17:18:34+00:00",
+  "songs": {
+    "005-1-signalni-chinaski": {
+      "bpm": 80,
+      "recording": "1. signální · Chinaski",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/34e92122-eeb1-4b12-ba6b-322cd8e38262/audio-features",
+      "track": "https://open.spotify.com/track/0L5sEazRjHlEK4iyRFqkA2",
+      "isrc": "CZA119904004"
+    },
+    "007-vinari-chinaski": {
+      "bpm": 130,
+      "recording": "Víno (Vinaři) · Chinaski, kytarový zápis",
+      "referenceOnly": true,
+      "source": "spísničkou.cz",
+      "url": "https://spisnickou.cz/vino"
+    },
+    "013-magdalena-jelen": {
+      "bpm": 136,
+      "recording": "Magdaléna · Jelen",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/f2dc2679-fb7b-42f8-b3ab-4cb14ba06ea6/audio-features",
+      "track": "https://open.spotify.com/track/6hKDuApoYiBp4igqeqQnu8",
+      "isrc": "CZW851300029"
+    },
+    "017-malovani-divokej-bill": {
+      "bpm": 105,
+      "recording": "Malování · Divokej Bill (Platinum Collection)",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/73df8ea0-68c6-48af-8eb1-5b7923eff54b/audio-features",
+      "track": "https://open.spotify.com/track/44zZ6EAK2XrK04sdXCF24f",
+      "isrc": "CZA230300129"
+    },
+    "021-hruska-cechomor": {
+      "bpm": 181,
+      "recording": "Hruška · Čechomor",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/912c29c5-a64e-4780-b513-f0327c2e81f8/audio-features",
+      "track": "https://open.spotify.com/track/0OkMNkZGYA0OH37JbQvUh0",
+      "isrc": "CZA099700614"
+    },
+    "023-nad-stadem-koni-buty": {
+      "bpm": 100,
+      "recording": "Nad Stadem Koni · Buty",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/e828df29-c5c4-4c2d-b852-e5acc72a6756/audio-features",
+      "track": "https://open.spotify.com/track/10WCQ3YwrPZORYgNzoD1Tt",
+      "isrc": "CZA219900335"
+    },
+    "032-promeny-cechomor": {
+      "bpm": 133,
+      "recording": "Proměny · Čechomor",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/bf5d2da3-2b7f-4f0c-8d7a-2fe61fd2aee5/audio-features",
+      "track": "https://open.spotify.com/track/4sRdfycmW4vBDEOPng34F6",
+      "isrc": "CZA120007022"
+    },
+    "048-dobre-rano-tomas-klus": {
+      "bpm": 124,
+      "recording": "Dobré Ráno · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/ec3e3b1a-e3ce-4509-81a0-ae869931547a/audio-features",
+      "track": "https://open.spotify.com/track/10Px2Dk9cpyKRz6oYyHYJm",
+      "isrc": "CZK481700125"
+    },
+    "084-u-vcelina-divokej-bill": {
+      "bpm": 91,
+      "recording": "Včelín · Čechomor (Mezi horami)",
+      "referenceOnly": true,
+      "source": "Chordify",
+      "url": "https://chordify.net/chords/ceskomoravska-hudebni-spolecnost-songs/vcelin-chords",
+      "track": "https://www.supraphonline.cz/album/3700-dovecnosti-mezi-horami?trackId=58110"
+    },
+    "093-na-sever-kabat": {
+      "bpm": 108,
+      "recording": "Na sever · Kabát",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/ed88055f-8092-4e5e-939f-e3cfd60c9548/audio-features",
+      "track": "https://open.spotify.com/track/0hWvdadT5gQqL9N1StfnTy",
+      "isrc": "CZA230000646"
+    },
+    "114-cmelak-divokej-bill": {
+      "bpm": 137,
+      "recording": "Čmelák · DIVOKEJ BILL",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/eaedd15b-7831-4dc9-8a05-5706338540b1/audio-features",
+      "track": "https://open.spotify.com/track/3ODgvygLo3KFi2VVTS5Lr1",
+      "isrc": "CZA230600078"
+    },
+    "127-dobre-rano-mila-david-stypka": {
+      "bpm": 147,
+      "recording": "Dobré ráno, milá · David Stypka, Bandjeez, Ewa Farna",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/fb908674-94be-4c81-bccf-453076d978d6/audio-features",
+      "track": "https://open.spotify.com/track/5CNQekrWagHJVvnvvyZ38m",
+      "isrc": "CZW851700017"
+    },
+    "152-srdce-jako-knize-rohan-richard-muller": {
+      "bpm": 123,
+      "recording": "Srdce jako kníže Rohan · Richard Muller, Ivan Tasler",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/9bbcdd10-f7ae-4e2a-bc99-d4e8b5a9f6c5/audio-features",
+      "track": "https://open.spotify.com/track/1OV4NOrnaDpeiATAAVHEqV",
+      "isrc": "CZA110003022"
+    },
+    "169-frantisek-buty": {
+      "bpm": 141,
+      "recording": "František · Buty",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/1455c82e-f0b8-4aa7-9d65-74d061d49412/audio-features",
+      "track": "https://open.spotify.com/track/4braXS6OgyWaqnROLsu5Jc",
+      "isrc": "CZA219500206"
+    }
+  }
+}
