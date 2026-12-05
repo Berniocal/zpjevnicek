@@ -47,6 +47,11 @@ export class ChordSequence {
    }
    return;
   }
+  // If words resolve the next repeat of the same chord, carry the known
+  // harmony across even when its note tails faded before inference finished.
+  const inherited=chord==null&&this.synchronized&&index===this.row+1&&!line.barrier&&
+   lines[this.row]?.chords.at(-1)===this.current&&line.chords[0]===this.current?this.current:null;
+  chord??=inherited;
   this.row=index;this.current=null;this.last=null;this.offset=-1;this.synchronized=false;this.guessed=null;
   this.enteredFromChord=false;
   this.entered=pace===null?time:time-span(line,pace)*Math.max(0,Math.min(.95,fraction));
