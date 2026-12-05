@@ -1,12 +1,14 @@
-/* Local chord evidence for the opt-in Rohan pilot. No recording or extra model. */
+/* Local chord evidence. No recording or extra model. */
 export const CHORD_SAMPLES=4096, CHORD_HOP=2560, RATE=16000;
-const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:11,H:11};
+const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:10,H:11};
 export function chordId(symbol){
  const m=/^([A-H])([#♯b♭]?)(m(?:i|in)?)?(?:maj7|7|6|add9)?(?:\/[A-H][#b]?)?$/.exec(String(symbol??'').trim());
  if(!m)return null;
  const accidental=m[2];
  const delta=!accidental?0:('#♯'.includes(accidental)?1:-1);
- return (pitch[m[1]]+delta+12)%12+(m[3]?12:0);
+ // Match the song renderer's Czech B/Bb (B-flat) and H (B-natural).
+ const root=m[1]==='B'?(delta>0?0:10):(pitch[m[1]]+delta+12)%12;
+ return root+(m[3]?12:0);
 }
 // Consecutive identical markers are one harmonic segment, even across lines.
 // Nothing moves the cursor until the next written distinct harmony is heard.
@@ -28,7 +30,7 @@ export class ChordSequence {
   if(chord==null||chord===this.last||!lines[this.row])return null;
   this.last=chord;
   if(this.offset<0){
-   const line=lines[this.row],start=line.chords[0]??(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
+   const line=lines[this.row],start=line.chords.length?line.chords[0]:(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
    if(chord===start){this.current=chord;this.offset=0;this.synchronized=true;}
    return null;
   }
@@ -39,7 +41,7 @@ export class ChordSequence {
    for(let j=row===this.row?this.offset+1:0;j<lines[row].chords.length;j++){
     const expected=lines[row].chords[j];
     if(expected===this.current)continue;
-    if(chord!==expected){this.synchronized=false;return null;}
+    if(expected===null||chord!==expected){this.synchronized=false;return null;}
     const moved=row!==this.row;
     this.row=row;this.offset=j;this.current=chord;
     return moved?row:null;

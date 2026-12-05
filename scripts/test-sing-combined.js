@@ -15,12 +15,15 @@ const lines=['První sloka','Písnička pokračuje','Přesně slova během akord
 const nodes=lines.map((raw,i)=>({...make(),textContent:raw,dataset:{singRow:String(i),singChords:['F C','Am G','G','F C','Am G','F C'][i]},querySelectorAll:()=>[]}));
 const view=get('view');view.firstElementChild={};view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
 const session={...guitar,...windowing,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){},stop(){},moving:()=>false}),
- URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=songs%2F152-srdce-jako-knize-rohan-richard-muller.pro&kytara=spolu'),
+ URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
  savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,stashSing(){},takeSing(){return null;},
  document:{getElementById:get,body:make(),addEventListener(){}},
  window:{isSecureContext:true,Worker:true,AudioContext:true,AudioWorkletNode:true,addEventListener:(k,cb)=>callbacks.set(k,cb),dispatchEvent:e=>ev.push(e.detail)},
  Worker:class {postMessage(){}},MutationObserver:class {observe(){}},
  CustomEvent:class {constructor(type,{detail}){Object.assign(this,{type,detail});}}};
+const html=readFileSync(new URL('../song.html',import.meta.url),'utf8');
+assert.match(html,/id="sing-toggle"[^>]*>Automatický posuv</);
+assert.doesNotMatch(html,/sing-guitar-mode|sing-combined-mode/,'there is no mode chooser');
 const load=readFileSync(new URL('../assets/sing-controls.js',import.meta.url),'utf8').replaceAll('import.meta.url','location.href').replace(/^import.*\n/gm,'');
 vm.createContext(session);
 vm.runInContext(load,session);
@@ -51,4 +54,8 @@ vm.runInContext(`push('Am',2.7);push('G',3.6);sung(2,3.8,3.7,1);`,session);
 assert.equal(line(),1,'guitar takes over as soon as its chord locks');
 vm.runInContext(`push(null,5.15);`,session);
 assert.equal(line(),2,'latest recognized words take over after guitar stops');
-console.log('Combined controls: chord-first, no repeated-chord timer, skipped chord recovery, voice only and shared row events: OK');
+nodes.forEach(n=>{n.dataset.singChords='G';});
+vm.runInContext(`run++;resetAudio();cachedRows=null;anchors(0,true,{source:'manual'});sung(1,2.4,2.1);`,session);
+assert.equal(vm.runInContext('guitar.enabled',session),false,'a chart with just one recognizable harmony relies on speech');
+assert.equal(line(),1,'one unchanging chord cannot block speech indefinitely');
+console.log('Default controls without a mode URL: chord-first, no repeated-chord timer, skipped chord recovery, voice only and shared row events: OK');
