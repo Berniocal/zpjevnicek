@@ -1,2 +1,11 @@
-Složka songs
-Sem nahrávej soubory Guitar Pro (.gp/.gp5/.gpx).
+# Písničky ve zpěvníčku
+
+Nové písničky s textem a akordy ukládáme do `songs/` ve formátu ChordPro (`.pro`). Tato složka podporuje i soubory Guitar Pro.
+
+## Pravidla pro přidávání písniček
+
+1. **Nejdřív ověř název, interpreta a verzi.** Zkontroluj, že písnička už v katalogu není, i pod alternativním názvem. Když není jasný interpret nebo verze, zeptej se a nevkládej ji naslepo.
+2. **Stačí dodat samotný text.** Odstraň z podkladu reklamy a navigaci, zachovej znění a členění písně. Pokud akordy chybějí, dohledáš nebo připravíš hratelný kytarový doprovod a zasadíš ho do textu. Pokud byly akordy dodané, zachovej je, pokud uživatel nechce opravu či zjednodušení. Když doprovod není ověřený, označ ho jako návrh, ne jako originál.
+3. **Nejvýš 40 znaků textu na řádek, včetně mezer a interpunkce.** Hranaté závorky a značky akordů se do délky textu nepočítají. Dlouhé řádky rozděluj mezi slovy a potom ověř, že každý akord pořád sedí u správného slova nebo slabiky. Zkontroluj i akordy na koncích řádků.
+4. **Dvě nezávislá čísla.** Celkové číslo je v katalogu jedinečné. Pokud ho uživatel určí, použij ho, je-li volné. Jinak pokračuj dalším volným číslem v příslušné celkové řadě; neřiď se nejvyšším číslem některé jiné řady. Ve zvoleném zpěvníčku použij další volné pořadové číslo za poslední položkou, pokud uživatel neřekne jinak. Číslo ve zpěvníčku patří do metadat `{songbook: Zpjěvníček 2 | 84}` (příklad); není to celkové číslo. U existující písničky při opravě čísla zachovej funkční odkaz.
+5. **Před dokončením zkontroluj živý katalog.** Spusť `node scripts/indexer.js`, zkontroluj obě čísla, délky řádků a zarovnání akordů a ověř, že písnička jde najít a otevřít. Celé texty z cizích webů nestahuj a nezveřejňuj bez svolení či jiného oprávnění.
