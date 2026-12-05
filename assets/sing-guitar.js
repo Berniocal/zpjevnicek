@@ -26,6 +26,12 @@ export class ChordSequence {
    this.offset=offset;this.current=chord;this.last=chord;this.synchronized=true;
   }
  }
+ sharedSection(lines){
+  const next=lines[this.row+1],here=lines[this.row];
+  if(!this.synchronized||this.current==null||this.offset<0||!here||!next?.sectionStart||next.barrier||next.instrumental||here?.instrumental)return null;
+  if(next.chords[0]!==this.current||!here.chords.slice(this.offset).every(c=>c===this.current))return null;
+  return this.row+1;
+ }
  ahead(lines,row,offset,previous,limit){
   const out=[];
   for(let i=row;i<lines.length&&i<=row+4;i++){
@@ -104,19 +110,26 @@ export class RowTempo {
   const duration=rowUnits(line)*(this.seconds??.31);
   return now-confirmedAt>=Math.max(1.35,duration*1.35);
  }
- predict(now,lines,{searching=false,music=false}={}){
-  if(this.count<2||!this.anchor||this.guessed||!searching||!music)return null;
+ sectionWindow(now,line,confirmedAt){
+  const duration=rowUnits(line)*(this.seconds??.30);
+  return now-confirmedAt>=Math.max(.7,duration*.72);
+ }
+ predict(now,lines,{searching=false,music=false,sharedSection=null}={}){
+  if(this.count<2||!this.anchor||this.guessed||!music)return null;
   const {index,time}=this.anchor,row=lines[index],next=lines[index+1];
   if(!next||row.instrumental||next.instrumental||next.barrier)return null;
-  if(now-time<Math.max(1.05,this.seconds*rowUnits(row)*1.3))return null;
+  const atSharedBreak=sharedSection===index+1;
+  if(!searching&&!atSharedBreak)return null;
+  if(now-time<Math.max(1.05,this.seconds*rowUnits(row)*(atSharedBreak?1.08:1.3)))return null;
   this.guessed=true;
   return index+1;
  }
 }
 
-export function voiceCanSupport(mark,shown,time,synced,lastHarmony,late=false){
+export function voiceCanSupport(mark,shown,time,synced,lastHarmony,late=false,section=false){
  if(!mark||mark.index<=(shown?.index??-1)||mark.time<(shown?.time??-Infinity)-.24||time-mark.time>3.5)return false;
- if(mark.fragment&&!late)return false;
+ if(mark.fragment&&!late&&!section)return false;
+ if(section)return true;
  if(mark.strong&&mark.time-(shown?.time??-Infinity)>=.35)return true;
  return !synced||time-lastHarmony>1.3;
 }

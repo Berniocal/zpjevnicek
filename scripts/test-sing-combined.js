@@ -169,3 +169,28 @@ written=RATE*2;worker.onmessage({data:{type:'decoded',id:run,cursor:0,lookahead:
 `,session);
 assert.equal(line(),2,'unambiguous lyrics select a later row even if the guitar keeps its chord');
 console.log('Shipped controls: strong sung evidence advances without waiting for guitar; held-chord guard remains: OK');
+
+nodes.forEach((n,i)=>{n.textContent=lines[i];n.dataset.singChords=['C','F','G','G Am','C F','Am'][i];});
+nodes[3].previousElementSibling={tagName:'BR'};
+vm.runInContext(`
+run++;resetAudio();cachedRows=null;guitar.sequence.reset(0);anchors(0,true,{source:'manual'});
+push('C',.35);push('F',1.65);push('G',3.3);
+`,session);
+assert.equal(line(),2);
+assert.equal(vm.runInContext('guitar.sequence.sharedSection(rows())',session),3,'actual DOM break is recognized');
+const sungSection=()=>vm.runInContext(`
+worker.onmessage({data:{type:'decoded',id:run,cursor:2,lookahead:4,step:{anchor:3,consumed:RATE*(written/RATE-.02)}}});
+`,session);
+vm.runInContext(`push('G',3.4);`,session);sungSection();assert.equal(line(),2,'early fragment is not enough');
+vm.runInContext(`push('G',5.25);`,session);sungSection();assert.equal(line(),3,'voice can confirm a shared harmony close to the entrance');
+vm.runInContext(`push('Am',5.55);push('C',5.9);`,session);
+assert.equal(line(),4,'guitar continues in the new section after the voice confirms its entrance');
+delete nodes[3].previousElementSibling;
+nodes[3].textContent='Refrén:';nodes[3].dataset.singChords='';
+nodes[4].dataset.singChords='G Am';
+vm.runInContext(`cachedRows=null;`,session);
+assert.equal(vm.runInContext('rows()[3].sectionStart',session),true);
+assert.equal(vm.runInContext('rows()[3].barrier',session),false,'a plain chorus heading is not a hard chord barrier');
+nodes[3].textContent='Mezihra:';vm.runInContext(`cachedRows=null;`,session);
+assert.equal(vm.runInContext('rows()[3].barrier',session),true,'an instrumental heading retains the hard barrier');
+console.log('Shipped controls: gap and chorus heading recognized; common chord hands off to nearby voice, then guitar resumes: OK');
