@@ -26,6 +26,24 @@ export class ChordSequence {
    this.offset=offset;this.current=chord;this.last=chord;this.synchronized=true;
   }
  }
+ // A separate local search can latch onto two consecutive, distinct written
+ // chords near an estimated row. The estimate alone never updates the tracker.
+ recover(previous,chord,lines,floor){
+  if(previous===chord)return null;
+  const matches=new Map();
+  for(let i=Math.max(0,floor-2);i<lines.length&&i<=floor+3;i++){
+   for(let j=0;j<lines[i].chords.length;j++){
+    if(lines[i].chords[j]!==previous)continue;
+    const fit=this.ahead(lines,i,j,previous,1)[0];
+    if(fit?.id===chord&&fit.row>=floor&&fit.row<=floor+3)matches.set(fit.row+':'+fit.offset,fit);
+   }
+  }
+  if(matches.size!==1)return null;
+  const at=matches.values().next().value;
+  this.last=chord;
+  this.lock(at);
+  return at.row;
+ }
  sharedSection(lines){
   const next=lines[this.row+1],here=lines[this.row];
   if(!this.synchronized||this.current==null||this.offset<0||!here||!next?.sectionStart||next.barrier||next.instrumental||here?.instrumental)return null;
@@ -92,19 +110,37 @@ export function rowUnits(line){
  return Math.max(2,vowels,2*(line?.chords??[]).filter((id,i,a)=>id!=null&&id!==a[i-1]).length);
 }
 export class RowTempo {
- reset(){this.seconds=null;this.count=0;this.anchor=null;this.guessed=false;}
- confirm(index,time,lines){
+ reset(){this.seconds=null;this.count=0;this.anchor=null;this.guessed=false;this.recovery=null;}
+ confirm(index,time,lines,{trustedInterval=true}={}){
   const last=this.anchor;
   const previous=last&&lines[last.index];
-  if(last&&index===last.index)return;
-  if(last&&index===last.index+1&&!lines[index]?.barrier&&!previous?.instrumental){
+  if(last&&index===last.index&&!this.recovery?.moving)return;
+  if(trustedInterval&&last&&index===last.index+1&&!lines[index]?.barrier&&!previous?.instrumental){
    const rate=(time-last.time)/rowUnits(previous);
    if(rate>=.095&&rate<=.8){
     this.seconds=this.seconds==null?rate:this.seconds+.27*(Math.max(this.seconds*.6,Math.min(this.seconds*1.6,rate))-this.seconds);
     this.count++;
    }
   }
-  this.anchor={index,time};this.guessed=false;
+  this.anchor={index,time};this.guessed=false;this.recovery=null;
+ }
+ // This clock integrates only continuing, music-like audio. A pause does
+ // not add time, and an estimate must never train the learned tempo.
+ recover(now,lines,shown,playing){
+  if(this.count<1||this.seconds==null||!this.anchor||!shown||now<this.anchor.time)return null;
+  const c=this.recovery??={at:now,active:false,pos:shown.index,age:0,elapsed:0,moving:false};
+  const dt=playing&&c.active?Math.max(0,Math.min(.2,now-c.at)):0;
+  c.at=now;c.active=playing;c.age+=dt;
+  if(c.pos!==shown.index){c.pos=shown.index;c.elapsed=0;}
+  c.elapsed+=dt;
+  if(!playing||!lines[shown.index+1])return null;
+  const lineTime=index=>Math.max(.7,Math.min(14,this.seconds*rowUnits(lines[index])));
+  const threshold=Math.max(2.4,1.58*lineTime(this.anchor.index));
+  if(!c.moving&&c.age<threshold)return null;
+  // A fast section preview may have already moved the visible row.
+  if((shown.estimated||c.moving)&&c.elapsed<lineTime(shown.index))return null;
+  c.moving=true;c.pos=shown.index+1;c.elapsed=0;
+  return c.pos;
  }
  overdue(now,line,confirmedAt){
   const duration=rowUnits(line)*(this.seconds??.31);
@@ -123,6 +159,44 @@ export class RowTempo {
   if(now-time<Math.max(1.05,this.seconds*rowUnits(row)*(atSharedBreak?1.08:1.3)))return null;
   this.guessed=true;
   return index+1;
+ }
+}
+
+// A local audio activity check separate from chord and word recognition.
+// Require repeated pitched samples and changing pitch/level, rather than
+// counting a fan, steady hum, speech-free clicks, or a pause as a beat.
+export class MusicActivity {
+ reset(){this.level=0;this.pitch=0;this.lastTone=-Infinity;this.lastMotion=-Infinity;this.count=0;this.signal=false;}
+ constructor(){this.sample=new Float32Array(224);this.reset();}
+ push(ring,end){
+  const at=end/RATE;
+  if(end<this.sample.length*4)return false;
+  const x=this.sample;let mean=0,energy=0;
+  for(let i=0;i<x.length;i++){x[i]=ring[(end-4*(x.length-i))%ring.length];mean+=x[i];}
+  mean/=x.length;
+  for(let i=0;i<x.length;i++){x[i]-=mean;energy+=x[i]*x[i];}
+  const rms=Math.sqrt(energy/x.length);
+  if(rms>.0028){
+   let best=0,pitch=0;
+   for(let lag=8;lag<=86;lag++){
+    let ab=0,aa=0,bb=0;
+    for(let i=86;i<x.length;i+=2){const a=x[i],b=x[i-lag];ab+=a*b;aa+=a*a;bb+=b*b;}
+    const r=ab/Math.sqrt(aa*bb+1e-14);
+    if(r>best+.035){best=r;pitch=lag;}
+   }
+   if(best>.69){
+    if(at-this.lastTone>.42)this.count=0;
+    this.count++;
+    const loudness=this.level?Math.abs(Math.log(rms/this.level)):0;
+    // Ignore octave-equivalent lag changes (common with steady guitar tones).
+    const pitchChange=this.pitch?Math.abs(Math.log2(pitch/this.pitch)):0;
+    const different=pitchChange>.10&&Math.abs(pitchChange-Math.round(pitchChange))>.12;
+    if(at-this.lastTone>.18||loudness>.30||different)this.lastMotion=at;
+    this.lastTone=at;this.pitch=pitch;this.level=rms;
+   }
+  }
+  this.signal=rms>.0028&&this.count>=2&&at-this.lastTone<.26&&at-this.lastMotion<2.1;
+  return this.signal;
  }
 }
 

@@ -194,3 +194,72 @@ assert.equal(vm.runInContext('rows()[3].barrier',session),false,'a plain chorus 
 nodes[3].textContent='Mezihra:';vm.runInContext(`cachedRows=null;`,session);
 assert.equal(vm.runInContext('rows()[3].barrier',session),true,'an instrumental heading retains the hard barrier');
 console.log('Shipped controls: gap and chorus heading recognized; common chord hands off to nearby voice, then guitar resumes: OK');
+
+// Feed the real microphone chunk handler with pitched, evolving audio while
+// the chord recognizer/CTC deliberately miss. No elapsed wall timer is injected.
+nodes.forEach((n,i)=>{n.textContent=['Na cestě','Slunce svítí','Jdu po lese','Zpívám tady','Píseň plyne','Závěr léta'][i];n.dataset.singChords='';});
+vm.runInContext(`
+function newFixture(){
+ run++;resetAudio();cachedRows=null;guitar.sequence.reset(0);anchors(0,true,{source:'manual'});
+ ready=true;worker.requests=[];
+ worker.postMessage=data=>worker.requests.push(data);
+}
+function feed(seconds,style='phrase'){
+ for(let j=0;j<Math.ceil(seconds*RATE/1024);j++){
+  const block=new Float32Array(1024);
+  for(let i=0;i<block.length;i++){
+   const t=(written+i)/RATE,group=Math.floor(t/.48);
+   const env=.037*(.22+.78*Math.exp(-4*(t%.48)));
+   const f=[133,169,196,149,220][group%5];
+   block[i]=style==='silence'?0:style==='hum'?.05*Math.sin(2*Math.PI*100*t):
+    env*(Math.sin(2*Math.PI*f*t)+.25*Math.sin(4*Math.PI*f*t));
+  }
+  chunk(block,RATE,run);
+  if(busy)worker.onmessage({data:{type:'decoded',id:run,step:null}});
+ }
+}
+newFixture();
+sung(1,2.4,2);sung(2,3.8,3.4,1);
+feed(3.1);
+`,session);
+assert.equal(line(),3,'a multi-second voice recognition outage starts a local tempo recovery');
+assert.equal(ev.at(-1).row,2,'estimated rows never get sent to other viewers');
+vm.runInContext(`feed(12,'silence');`,session);
+assert.equal(line(),3,'silence cannot progress or bank time for later');
+vm.runInContext(`feed(.31);`,session);
+assert.equal(line(),3,'short resumed sound does not spend the previous silence as tempo');
+vm.runInContext(`feed(1.42);`,session);
+assert.equal(line(),4,'recovery continues more than one row at learned tempo');
+assert.equal(ev.at(-1).row,2);
+assert.ok(vm.runInContext('worker.requests.some(r=>r.cursor>=2&&r.timing.rescue)',session),'CTC keeps searching near the visible row during recovery');
+vm.runInContext(`sung(3,written/RATE,written/RATE-.15,2);`,session);
+assert.equal(line(),4,'late confirmation never rewinds the already highlighted lyric');
+vm.runInContext(`sung(4,written/RATE+.08,written/RATE-.07,2);`,session);
+assert.equal(line(),4);
+assert.equal(nodes[4].classList.contains('sing-estimated'),false,'a live match at the predicted position confirms it');
+assert.equal(ev.at(-1).row,4);
+assert.equal(vm.runInContext('guitar.tempo.recovery',session),null,'confirmed syllables exit fallback');
+vm.runInContext(`feed(16,'hum');`,session);
+assert.equal(line(),4,'steady tonal background cannot auto-scroll');
+
+nodes.forEach((n,i)=>{n.dataset.singChords=['C F','G Am','C G','D A','E H','F Am'][i];});
+vm.runInContext(`
+newFixture();
+guitar.detector.reliable=true;
+push('C',.55);push('F',1.14);push('G',1.74);push('Am',2.24);push('C',3.04);
+guitar.detector.test=null;
+feed(3);
+`,session);
+assert.equal(line(),3,'guitar still advances by tempo when neither recognizer can classify the sound');
+vm.runInContext(`feed(1.6);`,session);
+assert.equal(line(),4,'a second missed guitar row cannot stall the follower');
+assert.equal(ev.at(-1).row,2);
+vm.runInContext(`push('E',written/RATE+.25);`,session);
+assert.equal(nodes[4].classList.contains('sing-estimated'),true,'one far chord alone is not enough to confirm the predicted row');
+vm.runInContext(`push('H',written/RATE+.5);`,session);
+assert.equal(line(),4);
+assert.equal(nodes[4].classList.contains('sing-estimated'),false,'two distinctive chords near the prediction recover independent of the old cursor');
+assert.equal(ev.at(-1).row,4);
+vm.runInContext(`push('F',written/RATE+.6);`,session);
+assert.equal(line(),5,'normal guitar-first following resumes');
+console.log('Real capture pipeline: prolonged audio-supported recovery, silence and hum pause, CTC search, two-chord relock and no backwards movement: OK');
