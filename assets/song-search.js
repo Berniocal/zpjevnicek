@@ -36,9 +36,44 @@ function titleScore(exact,loose,query){
  return Infinity;
 }
 
+// A transposition of two adjacent letters is one typo, just like
+// insertion, omission or replacement. Do not compare against the lyrics.
+function typoDistance(a,b){
+ let twoBack,previous=Array.from({length:b.length+1},(_,i)=>i);
+ for(let i=1;i<=a.length;i++){
+  const row=[i];
+  for(let j=1;j<=b.length;j++){
+   row[j]=Math.min(previous[j]+1,row[j-1]+1,previous[j-1]+Number(a[i-1]!==b[j-1]));
+   if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])row[j]=Math.min(row[j],twoBack[j-2]+1);
+  }
+  twoBack=previous;previous=row;
+ }
+ return previous[b.length];
+}
+
+function similarTitle(title,needle,maxEdits){
+ const words=title.split(' ');
+ let best=0;
+ for(let i=0;i<words.length;i++){
+  let candidate='';
+  for(let j=i;j<words.length;j++){
+   candidate+=compact(words[j]);
+   if(candidate.length>needle.length+maxEdits)break;
+   if(candidate.length<needle.length-maxEdits)continue;
+   const distance=typoDistance(needle,candidate);
+   const length=Math.max(needle.length,candidate.length);
+   if(distance<=maxEdits&&distance*5<=length)best=Math.max(best,1-distance/length);
+  }
+ }
+ return best;
+}
+
 export function rankSongs(songs,term,{lyrics,book='',compare=()=>0}={}){
  const query=fields(term);
- const results=[];
+ const results=[],suggestions=[];
+ const needle=compact(query.folded);
+ // Avoid approximating catalog numbers, short fragments and entire verses.
+ const maxEdits=/^\p{L}{5,48}$/u.test(needle)?Math.min(3,Math.floor(needle.length/5)):0;
  for(const song of songs){
   if(book&&!Object.prototype.hasOwnProperty.call(song.books??{},book))continue;
   if(!query.exact){results.push({song,rank:0});continue;}
@@ -56,8 +91,14 @@ export function rankSongs(songs,term,{lyrics,book='',compare=()=>0}={}){
    }
   }
   if(Number.isFinite(rank))results.push({song,rank});
+  else if(maxEdits){
+   const similarity=similarTitle(title.folded,needle,maxEdits);
+   if(similarity)suggestions.push({song,similarity});
+  }
  }
- return results.sort((a,b)=>a.rank-b.rank||compare(a.song,b.song)).map(x=>x.song);
+ results.sort((a,b)=>a.rank-b.rank||compare(a.song,b.song));
+ suggestions.sort((a,b)=>b.similarity-a.similarity||compare(a.song,b.song));
+ return [...results,...suggestions.slice(0,5)].map(x=>x.song);
 }
 
 export function bindSearchClear(input,button,update){
