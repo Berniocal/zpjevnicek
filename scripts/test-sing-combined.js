@@ -201,7 +201,7 @@ console.log('Shipped controls: gap and chorus heading recognized; common chord h
 nodes.forEach((n,i)=>{n.textContent=['Na cestě','Slunce svítí','Jdu po lese','Zpívám tady','Píseň plyne','Závěr léta'][i];n.dataset.singChords='';});
 vm.runInContext(`
 function newFixture(){
- run++;resetAudio();cachedRows=null;guitar.sequence.reset(0);anchors(0,true,{source:'manual'});
+ run++;resetAudio();cachedRows=null;anchors(0,true,{source:'manual'});guitar.sequence.reset(0);
  ready=true;worker.requests=[];
  worker.postMessage=data=>worker.requests.push(data);
 }
@@ -325,6 +325,7 @@ push('E',4.2);push('H',4.8);
 assert.equal(line(),4);
 assert.equal(ev.at(-1).row,4,'a far-away copy of a chord pair must not delay local relock on a plain chart');
 assert.equal(nodes[4].classList.contains('sing-estimated'),false);
+assert.equal(vm.runInContext('guitar.sequence.constructor===ChordSequence',session),true,'plain songs use the unmodified recognizer');
 const plain=chart.slice(0,5);
 plain[1]='{komentář bez hraných slov}';
 repeatFixture(plain);

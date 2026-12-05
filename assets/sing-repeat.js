@@ -1,3 +1,5 @@
+import {ChordSequence} from './sing-guitar.js';
+
 // A printed ChordPro line can contain several logical lines. Markers stay in
 // the rendered song, but are never sent as words or chord names to a recognizer.
 export function repeatParts(raw,transposed=[]){
@@ -42,7 +44,7 @@ export function expandRepeats(entries){
     const original=lines.slice(open.index);
     const pin={start:open.node??original[0].node,context:open.previous,end:entry.node??original.at(-1).node};
     for(let i=0;i<original.length;i++)lines[open.index+i]={...original[i],pin,repeatPass:1,repeatFence:i===0||original[i].repeatFence};
-    for(let i=0;i<original.length;i++)add({...original[i],pin,repeatPass:2,repeatFence:i===0||original[i].repeatFence,barrier:i===0?false:original[i].barrier});
+    for(let i=0;i<original.length;i++)add({...original[i],pin,repeatPass:2,repeatFence:i===0||original[i].repeatFence,sectionStart:i===0||original[i].sectionStart,barrier:i===0?false:original[i].barrier});
     fence=true;
    }
    open=null;
@@ -63,4 +65,23 @@ export function repeatLimit(lines,index){
   if(lines[i].repeatFence)return i===index+1?i:i-1;
  }
  return lines.length-1;
+}
+
+
+// Delegate all matching and timing to the original tracker. Only constrain
+// which written chords it can see before a requested repeat transition.
+export class RepeatChordSequence extends ChordSequence {
+ ahead(lines,row,offset,previous,limit){
+  let fence=row+1;
+  while(fence<lines.length&&fence<=row+4&&!lines[fence].repeatFence)fence++;
+  if(fence>=lines.length||fence>row+4)return super.ahead(lines,row,offset,previous,limit);
+  const ordinary=super.ahead(lines.slice(0,fence),row,offset,previous,limit);
+  if(fence!==row+1||ordinary.length)return ordinary;
+  return super.ahead(lines.slice(0,fence+1),row,offset,previous,1);
+ }
+}
+
+export function repeatWindow(lines,index){
+ const end=repeatLimit(lines,index)+1;
+ return end===lines.length?lines:lines.slice(0,end);
 }
