@@ -120,7 +120,6 @@
   .sing-controls summary{cursor:pointer;line-height:1.55;width:max-content;max-width:100%}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
   .sing-note{margin:4px 0 0;opacity:.85}
-  a.sing-note:not([hidden]){display:block;width:max-content;max-width:100%}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
   .sing-active .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
@@ -250,18 +249,16 @@
 
           <div id="sing-controls" class="sing-controls">
             <div class="sing-main">
-              <button id="sing-toggle" type="button" aria-pressed="false" disabled>Posun podle zpěvu</button>
+              <button id="sing-toggle" type="button" aria-pressed="false" disabled>Automatický posuv</button>
               <details id="sing-options">
                 <summary title="Nastavení posunu" aria-label="Nastavení posunu">⚙</summary>
                 <div class="sing-actions">
-                  <span id="sing-model-name">České sledování textu</span>
+                  <span>České sledování textu</span>
                   <button type="button" id="sing-delete" hidden aria-label="Smazat český model ze zařízení" title="Smazat český model ze zařízení">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
                   </button>
                 </div>
                 <p class="sing-note" id="sing-storage"></p>
-                <a class="sing-note" id="sing-guitar-mode" hidden></a>
-                <a class="sing-note" id="sing-combined-mode" hidden></a>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>
             </div>
@@ -840,7 +837,7 @@ if (book){
       const host=sourceUrl.hostname.replace(/^www\./,'');
       link.textContent=host==='akordy.kytary.cz'?'Otevřít akordy na Kytary.cz':'Otevřít akordy na '+host;
       const info=document.createElement('p');
-      info.textContent='Tahle položka je odkaz na externí zápis. Pro otevření akordů je potřeba internet; posun podle zpěvu funguje jen u písniček s textem přímo ve zpěvníčku.';
+      info.textContent='Tahle položka je odkaz na externí zápis. Pro otevření akordů je potřeba internet; automatický posuv funguje jen u písniček s textem přímo ve zpěvníčku.';
       card.append(link,info); view.replaceChildren(card);
     } else {
     document.getElementById('controls-cp').style.display='flex';

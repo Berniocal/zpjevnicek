@@ -11,7 +11,8 @@ function pluck(voicing,{vocal=0,offset=0}={}){
   },0)+vocal*Math.sin(2*Math.PI*281*t+.25*Math.sin(2*Math.PI*6*t));
  });
 }
-assert.equal(chordId('Ami'),21);assert.equal(chordId('F#'),6);assert.equal(chordId(''),null);
+assert.equal(chordId('Ami'),21);
+assert.deepEqual(['B','Bb','H','Hb','A#','B#'].map(chordId),[10,10,11,10,10,0]);assert.equal(chordId('F#'),6);assert.equal(chordId(''),null);
 const detector=new ChordDetector();
 for(const [name,voicing] of Object.entries(guitar)){
  for(const {vocal,offset} of [{vocal:0,offset:0},{vocal:.05,offset:.12}]){
@@ -66,6 +67,11 @@ const repeat=[{chords:[5,5]},{chords:[5]},{chords:[0]}];
 assert.equal(solo.hear(5,repeat),null);
 assert.equal(solo.hear(5,repeat),null,'same sounding chord cannot locate the next lyric');
 assert.equal(solo.hear(0,repeat),2,'the next distinct boundary can identify the following lyric');
+const unsupported=[{chords:[chordId('G'),null]},{chords:[chordId('F')]}];
+solo.reset(0);
+assert.equal(solo.hear(chordId('G'),unsupported),null);
+assert.equal(solo.hear(chordId('F'),unsupported),null,'unknown chord is not silently discarded');
+assert.equal(solo.synchronized,false,'voice is allowed to recover a chart with an unknown chord');
 console.log('Rohan real chord layout with modeled guitar audio, no speech, re-anchor and unreliable changes: OK');
 
 const follow=new ChordSequence();
