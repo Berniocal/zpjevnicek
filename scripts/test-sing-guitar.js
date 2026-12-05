@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CHORD_SAMPLES,RATE,chordId,ChordDetector,ChordSequence,lineWeight,voiceWins} from '../assets/sing-guitar.js';
+import {CHORD_SAMPLES,RATE,chordId,ChordDetector,ChordSequence,voiceCanSupport} from '../assets/sing-guitar.js';
 const guitar={F:[41,48,53,57,60,65],C:[48,52,55,60,64],Am:[45,52,57,60,64],G:[43,47,50,55,59,67],D:[50,57,62,66]};
 function pluck(voicing,{vocal=0,offset=0}={}){
  return Float32Array.from({length:CHORD_SAMPLES},(_,i)=>{
@@ -57,7 +57,10 @@ assert.equal(solo.hear(chordId('Am'),actual),4);
 const gap=[{chords:[5]},{chords:[5]},{chords:[]},{chords:[0]}];
 solo.reset(0);
 assert.equal(solo.hear(5,gap),null);
-assert.equal(solo.hear(0,gap),null,'long chordless or unchanged section is not skipped');
+assert.equal(solo.hear(0,gap),3,'jump only to the next distinct marked chord');
+solo.reset(0);
+assert.equal(solo.hear(5,gap),null);
+assert.equal(solo.hear(0,[gap[0],{...gap[1],barrier:true},...gap.slice(2)]),null,'do not skip a written section boundary');
 solo.reset(0);
 const repeat=[{chords:[5,5]},{chords:[5]},{chords:[0]}];
 assert.equal(solo.hear(5,repeat),null);
@@ -68,27 +71,15 @@ console.log('Rohan real chord layout with modeled guitar audio, no speech, re-an
 const follow=new ChordSequence();
 const endG=actual.findIndex((line,i)=>line.chords.at(-1)===chordId('G')&&actual[i+1]?.chords.length===1&&actual[i+1].chords[0]===chordId('G')&&actual[i+2]?.chords[0]===chordId('F'));
 assert.ok(endG>=2,'actual Rohan chart has the reported G -> G -> F case');
-follow.reset(endG-2);
-let start=1;
-for(let row=endG-2;row<=endG;row++){
- const duration=lineWeight(actual[row])*.37;
- actual[row].chords.forEach((c,j)=>follow.hear(c,actual,start+duration*j/actual[row].chords.length));
- if(row<endG)start+=duration;
-}
-const end=start+lineWeight(actual[endG])*.37;
-assert.equal(follow.estimate(chordId('G'),end-.2,actual),null,'do not advance before the measured pace');
-assert.equal(follow.hear(chordId('G'),actual,end+.12),null,'another G strum is not a change');
-assert.equal(follow.estimate(chordId('G'),end+.12,actual),endG+1,'temporarily show the G-only lyric');
-assert.equal(follow.estimate(chordId('G'),end+1.6,actual),null,'never extrapolate two lines from one held chord');
-assert.equal(follow.hear(chordId('F'),actual,end+1.65),endG+2,'different chord confirms the following row');
-assert.equal(follow.guessed,null);
 follow.reset(endG);
-assert.equal(follow.hear(actual[endG].chords[0],actual,3),null);
-assert.equal(follow.hear(chordId('G'),actual,4),null);
-assert.equal(follow.estimate(chordId('G'),7,actual),null,'no timing estimate before tempo is learned');
-follow.followVoice(endG+1,actual,chordId('G'),7,.45);
-assert.equal(follow.row,endG+1,'clear words can resolve an unchanged chord without waiting');
-assert.equal(follow.hear(chordId('F'),actual,8),endG+2,'chords resume from the voice anchor');
-assert.equal(voiceWins(endG,7,{index:endG+1,time:8,source:'tempo'}),false,'late result from old audio does not rewind');
-assert.equal(voiceWins(endG,8.05,{index:endG+1,time:8,source:'tempo'}),true,'fresh words can correct a timing estimate');
-console.log('Real G -> G -> F chart: learned tempo, one tentative row, next-chord resync and voice correction: OK');
+for(const c of actual[endG].chords)assert.equal(follow.hear(c,actual),null);
+for(let i=0;i<20;i++)assert.equal(follow.hear(chordId('G'),actual),null,'another G strum is not a change');
+assert.equal(follow.hear(chordId('F'),actual),endG+2,'closest different chord sets the next lyric');
+const heard={index:endG+1,time:8};
+const shown={index:endG,time:7};
+assert.equal(voiceCanSupport(heard,shown,8.2,true,8.1),false,'clear words do not interrupt a tracked chord');
+assert.equal(voiceCanSupport(heard,shown,8.2,false,8.1),true,'clear words may recover a lost chord sequence');
+assert.equal(voiceCanSupport(heard,shown,9.5,true,8.1),true,'clear words may continue when the last guitar chord fades');
+assert.equal(voiceCanSupport(heard,{index:endG+2,time:8.3},8.4,false,8.1),false,'past words never rewind a newer chord');
+assert.equal(voiceCanSupport(heard,shown,13,false,8.1),false,'do not show speech evidence that expired');
+console.log('Real G -> G -> F: no timed advance; nearest different chord; song lyrics only fill gaps: OK');

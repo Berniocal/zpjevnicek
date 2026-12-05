@@ -1,4 +1,4 @@
-import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,voiceWins} from './sing-guitar.js';
+import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,voiceCanSupport} from './sing-guitar.js';
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {words} from './sing-match.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
@@ -12,7 +12,7 @@ const params=new URLSearchParams(location.search);
 const rohan=params.get('id')==='songs/152-srdce-jako-knize-rohan-richard-muller.pro';
 const chordOnly=rohan&&params.get('kytara')==='akordy';
 const combined=rohan&&['spolu','1'].includes(params.get('kytara'));
-const guitar=(chordOnly||combined)?{sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:''}:null;
+const guitar=(chordOnly||combined)?{sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:'',harmonyAt:-Infinity,support:null}:null;
 const scroller=lyricScroller(view);
 const handoff=takeSing();
 if(rohan){
@@ -31,7 +31,7 @@ let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,b
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0;
 let consumed=0,lastConfirmedAt=0,repeatPrimed=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.at=0;guitar.shape='';}};
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.at=0;guitar.shape='';guitar.harmonyAt=-Infinity;guitar.support=null;}};
 // Only model operations and problems are shown, inside the settings the user opens.
 const say=(message='',error=false)=>{
  note.hidden=!message;note.textContent=message;
@@ -106,19 +106,38 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome')?.getBoundingClientRect().bottom??0;
  scroller.to(anchorTarget(view,node,chromeBottom,lyrics[which-1]?.node));
 }
+function applyVoiceSupport(lyrics,now=written/RATE){
+ if(!combined)return;
+ const seq=guitar.sequence,mark=guitar.support;
+ if(mark&&(now-mark.time>3.5||mark.index<=(shown?.index??-1)||mark.time<(shown?.time??-Infinity)-.24)){guitar.support=null;return;}
+ if(!voiceCanSupport(mark,shown,now,seq.synchronized,guitar.harmonyAt))return;
+ guitar.support=null;
+ const d=guitar.detector;
+ const fresh=d.last!==null&&now-d.last<1&&Math.abs(mark.time-d.last)<.7&&d.vote===d.stable?d.stable:null;
+ seq.followVoice(mark.index,lyrics,fresh);
+ lastConfirmedAt=mark.time*RATE;
+ anchors(mark.index,true,{lyrics,source:'voice',time:mark.time});
+}
 function guitarProbe(){
  if(!guitar||written<CHORD_SAMPLES||written-guitar.at<CHORD_HOP)return;
  guitar.at=written;
  for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(written-CHORD_SAMPLES+i)%ring.length];
- const time=(written-CHORD_SAMPLES/2)/RATE;
- const detector=guitar.detector;
- detector.push(guitar.sample,time);
- if(detector.stable==null||detector.vote!==detector.stable||time-detector.last>.33)return;
- const lyrics=rows(),seq=guitar.sequence;
- const index=seq.hear(detector.stable,lyrics,time);
- if(index!==null){anchors(index,true,{lyrics,source:'chord',time});return;}
- const guess=seq.estimate(detector.stable,time,lyrics);
- if(guess!==null)anchors(guess,true,{lyrics,estimated:true,source:'tempo',time});
+ const time=(written-CHORD_SAMPLES/2)/RATE,d=guitar.detector,seq=guitar.sequence;
+ d.push(guitar.sample,time);
+ const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
+ if(!fresh){
+  if(combined&&guitar.support)applyVoiceSupport(rows());
+  return;
+ }
+ const lyrics=rows();
+ const index=seq.hear(d.stable,lyrics);
+ if(seq.synchronized&&seq.current===d.stable)guitar.harmonyAt=time;
+ if(index!==null){
+  lastConfirmedAt=time*RATE;
+  anchors(index,true,{lyrics,source:'chord',time});
+  if(guitar.support?.index<=index)guitar.support=null;
+ }
+ if(combined&&guitar.support)applyVoiceSupport(lyrics);
 }
 
 function workerFailed(message){
@@ -151,14 +170,13 @@ function initWorker(){
     repeatPrimed=step.repeatPrimed;
     if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     if(step.anchor!==null){
-     lastConfirmedAt=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
-     const time=lastConfirmedAt/RATE;
-     if(!guitar||voiceWins(step.anchor,time,shown)){
-      if(guitar){
-       const d=guitar.detector;
-       const fresh=d.last!==null&&Math.abs(time-d.last)<.55&&d.vote===d.stable?d.stable:null;
-       guitar.sequence.followVoice(step.anchor,lyrics,fresh,time,step.fraction);
-      }
+     const at=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
+     const time=at/RATE;
+     if(combined){
+      if(step.anchor>(shown?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time};
+      applyVoiceSupport(lyrics);
+     }else{
+      lastConfirmedAt=at;
       anchors(step.anchor,true,{lyrics,source:'voice',time});
      }
     }
@@ -322,7 +340,7 @@ new MutationObserver(()=>{
  const lyrics=rows();
  if(guitar){
   const shape=lyrics.map(l=>l.chords.join(',')).join('|');
-  if(guitar.shape&&guitar.shape!==shape){guitar.detector.reset();guitar.sequence.reset(shown?.index??focus);}
+  if(guitar.shape&&guitar.shape!==shape){guitar.detector.reset();guitar.sequence.reset(shown?.index??focus);guitar.harmonyAt=-Infinity;guitar.support=null;}
   guitar.shape=shape;
  }
  anchors(shown?.index??focus,scroller.moving(),{...shown,lyrics});
