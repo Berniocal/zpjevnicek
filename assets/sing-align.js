@@ -50,8 +50,11 @@ function align(line,frames,{fragment=false,fromStart=false}={}){
     if(!next[end]||candidate.score>next[end].score)next[end]=candidate;
     const minLetters=fragment?Math.min(7,Math.max(3,Math.ceil(lineLetters*.46))):Math.min(10,Math.max(6,line.trim().length*.62));
     const wholeShort=fragment&&lineLetters<=4&&candidate.begin<=1&&end===line.length&&candidate.letters===lineLetters&&tok.loss<.35;
-    const uniqueWord=fragment&&candidate.pieces===1&&len>=4&&len>=lineLetters*.72&&tok.loss<.4;
-    if(candidate.letters<minLetters||(!(uniqueWord||wholeShort)&&candidate.pieces<(fragment?2:3))||candidate.score<(wholeShort?2.45:fragment?3.2:4.2))continue;
+    const fullWord=at===0||line[at]===' '||line[at-1]===' ';
+   const endsWord=end===line.length||line[end]===' ';
+   const distinctWord=fragment&&candidate.pieces===1&&len>=6&&fullWord&&endsWord&&tok.loss<.35;
+   const uniqueWord=distinctWord||(fragment&&candidate.pieces===1&&len>=4&&len>=lineLetters*.72&&tok.loss<.4);
+    if((!distinctWord&&candidate.letters<minLetters)||(!(uniqueWord||wholeShort)&&candidate.pieces<(fragment?2:3))||candidate.score<(wholeShort?2.45:fragment?3.2:4.2))continue;
     if(fromStart&&candidate.begin>2)continue;
     const lag=frames.length-1-candidate.edge;
     if(lag>(fragment?25:24))continue;
@@ -96,17 +99,22 @@ export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,
   const h=hits[i];if(!h)continue;
   const repeatsCurrent=i===1&&neighborhood[0]===neighborhood[1];
   const far=i>SING_LOOKAHEAD;
-  if(i>1&&(h.letters<7||h.pieces<2||h.score<5.4||h.lag>20||cleanRows.slice(0,i).includes(cleanRows[i])))continue;
-  if(far&&(h.letters<12||h.pieces<3||h.score<8||h.lag>15))continue;
+  if(i>1&&!far&&(h.letters<7||h.pieces<2||h.score<5.4||h.lag>20||cleanRows.slice(0,i).includes(cleanRows[i])))continue;
+  if(far){
+   const fullShort=cleanRows[i].length>=7&&cleanRows[i].length<=10&&h.begin<=1&&h.letters===cleanRows[i].length;
+   if(cleanRows.slice(0,i).includes(cleanRows[i])||h.lag>14||h.pieces<2||h.letters<(fullShort?7:12)||h.score<(fullShort?5.8:6.8))continue;
+  }
   if(!repeatsCurrent){
    const section=neighborhood[i].slice(h.begin).replace(/ /g,'').slice(0,h.letters);
    const rival=hits.slice(0,i).some(prior=>prior&&prior.edge>=h.edge-2&&prior.firstFrame<=h.edge&&prior.rank>=h.rank-(i===1?.5:.8));
-   const shared=cleanRows.slice(0,i).some(old=>section.length>=3&&old.includes(section)&&(far||h.letters<(i===1?10:13)));
-   if(rival||shared)continue;
+   const shared=cleanRows.slice(0,i).some(old=>section.length>=3&&old.includes(section)&&(far||h.pieces===1||h.letters<(i===1?10:13)));
+   // Recovery must not choose arbitrarily between two distant refrains.
+   const laterRival=far&&hits.slice(i+1).some(later=>later&&Math.abs(later.edge-h.edge)<=2&&later.rank>=h.rank-.8);
+   if(rival||shared||laterRival)continue;
   }
-  matches.push({i,h,repeatsCurrent,rank:h.rank-Math.min(i-1,6)*1.05});
+  matches.push({i,h,repeatsCurrent,far,rank:h.rank-(far?i*.12:(i-1)*1.05)});
  }
- matches.sort((a,b)=>b.rank-a.rank||a.i-b.i);
+ matches.sort((a,b)=>Number(a.far)-Number(b.far)||b.rank-a.rank||a.i-b.i);
  const hit=matches[0];
  if(!hit)return null;
  const checked=neighborhood[hit.i].slice(0,hit.h.begin).replace(/ /g,'').length+hit.h.letters;

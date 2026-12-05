@@ -1,7 +1,7 @@
 export const MIN_SPEED=17, MAX_SPEED=125;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 
-export function anchorTarget(view,node,chromeBottom){
+export function anchorTarget(view,node,chromeBottom,previousNode=null){
  const v=view.getBoundingClientRect();
  const upper=Math.max(v.top,chromeBottom)+6;
  const room=Math.max(40,v.bottom-upper);
@@ -9,8 +9,10 @@ export function anchorTarget(view,node,chromeBottom){
  const half=Math.max(v.top+v.height/2,upper+room*.43,third+24);
  const max=Math.max(0,view.scrollHeight-view.clientHeight);
  const raw=view.scrollTop+node.getBoundingClientRect().top;
+ // Keep the entire preceding lyric visible, even when it wraps on mobile.
+ const previous=previousNode?view.scrollTop+previousNode.getBoundingClientRect().top:raw;
  const limit=x=>Math.max(0,Math.min(max,x));
- return {stopAt:limit(raw-upper),restAt:limit(raw-third),third:third-upper,half:half-upper};
+ return {stopAt:limit(previous-upper),restAt:limit(Math.min(raw-third,previous-upper)),third:third-upper,half:half-upper};
 }
 
 // One motion with a smoothed, rate-limited velocity. New rows don't restart easing.

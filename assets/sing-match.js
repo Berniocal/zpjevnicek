@@ -86,10 +86,11 @@ export function stepFromTranscript(lines,transcript,cursor,repeatPrimed=false,lo
   }))continue;
   const repeated=i===1&&text[0]===text[1];
   const rival=hits.slice(0,i).some(prior=>prior&&prior.edge>=hit.edge-1&&prior.rank>=hit.rank-(i===1?.24:.42));
-  if(!repeated&&rival)continue;
-  matches.push({i,repeated,rank:hit.rank-(i-1)*.52});
+  const laterRival=far&&hits.slice(i+1).some(later=>later&&Math.abs(later.edge-hit.edge)<=1&&later.rank>=hit.rank-.42);
+  if(!repeated&&(rival||laterRival))continue;
+  matches.push({i,repeated,far,rank:hit.rank-(far?i*.065:(i-1)*.52)});
  }
- matches.sort((a,b)=>b.rank-a.rank||a.i-b.i);
+ matches.sort((a,b)=>Number(a.far)-Number(b.far)||b.rank-a.rank||a.i-b.i);
  const hit=matches[0];
  return hit?{anchor:hit.repeated&&!repeatPrimed?null:cursor+hit.i,repeatPrimed:true}:null;
 }
