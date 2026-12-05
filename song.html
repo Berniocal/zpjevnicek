@@ -119,7 +119,6 @@
   .sing-controls{flex:1 0 100%;min-width:0;font-size:.88rem}
   .sing-controls summary{cursor:pointer;line-height:1.55;width:max-content;max-width:100%}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
-  .sing-actions select{font:inherit;color:var(--ink);background:var(--card);border:1px solid #536781;border-radius:6px;padding:4px;}
   .sing-note{margin:4px 0 0;opacity:.85}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
@@ -252,25 +251,15 @@
             <div class="sing-main">
               <button id="sing-toggle" type="button" aria-pressed="false" disabled>Posun podle zpěvu</button>
               <details id="sing-options">
-                <summary title="Jazyk a nastavení modelu" aria-label="Jazyk a nastavení modelu">⚙</summary>
+                <summary title="Nastavení posunu" aria-label="Nastavení posunu">⚙</summary>
                 <div class="sing-actions">
-                  <label for="sing-language">Jazyk</label>
-                  <select id="sing-language">
-                    <option value="czech">Čeština</option>
-                    <option value="slovak">Slovenština</option>
-                    <option value="english">Angličtina</option>
-                  </select>
-                  <label for="sing-model">Model</label>
-                  <select id="sing-model">
-                    <option value="ctc">České sledování textu</option>
-                    <option value="base">Whisper přesnější</option>
-                    <option value="tiny">Whisper úsporný</option>
-                  </select>
-                  <button type="button" id="sing-delete" hidden aria-label="Smazat vybraný model ze zařízení" title="Smazat vybraný model ze zařízení">
+                  <span id="sing-model-name">České sledování textu</span>
+                  <button type="button" id="sing-delete" hidden aria-label="Smazat český model ze zařízení" title="Smazat český model ze zařízení">
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
                   </button>
                 </div>
                 <p class="sing-note" id="sing-storage"></p>
+                <a class="sing-note" id="sing-guitar-mode" hidden></a>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>
             </div>
