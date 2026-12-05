@@ -108,9 +108,11 @@ heardFragment(1.05,1);
 `,session);
 assert.equal(line(),0,'a fragment never overrides chords while keeping up');
 vm.runInContext(`push('G',3.44);heardFragment(3.55,3.52);`,session);
-assert.equal(line(),3,'a recent fragment recovers even when a held chord is still recognized');
+assert.equal(line(),0,'a long recognized chord keeps priority over a fragment');
+vm.runInContext(`push(null,4.8);`,session);
+assert.equal(line(),3,'a recent fragment recovers when the guitar actually falls away');
 assert.equal(ev.at(-1).row,3,'the voice reanchor drives the same position in sharing');
-vm.runInContext(`push('F',4);`,session);
+vm.runInContext(`push('F',5);push('C',5.3);push('G',5.6);push('F',5.9);`,session);
 assert.equal(line(),4,'a known chord resumes leadership after the voice takes over');
 console.log('Shipped controls: ongoing guitar, voice fragment reanchoring after a tempo stall, chord-first resumes: OK');
 

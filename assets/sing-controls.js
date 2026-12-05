@@ -139,7 +139,7 @@ function guitarProbe(end=written){
   if(guitar.observed!==null)guitar.changeAt=time;
   guitar.observed=d.stable;
  }
- const index=seq.hear(d.stable,lyrics,time,overdue(lyrics,time));
+ const index=seq.hear(d.stable,lyrics,time);
  if(seq.synchronized&&seq.current===d.stable)guitar.harmonyAt=time;
  if(index!==null){
   lastConfirmedAt=time*RATE;
