@@ -1,3 +1,4 @@
+import {SING_LOOKAHEAD} from './sing-window.js';
 /* Subsequence CTC alignment against known song lines. A token may cover
    multiple letters; their segmentation is decided from the acoustics. */
 const NEG=-1e9;
@@ -23,7 +24,8 @@ function candidates(probs,frames,labels,blank){
  return out;
 }
 function align(line,frames,{fragment=false,fromStart=false}={}){
- const n=line.length+1;if(n<5)return null;
+ const n=line.length+1;if(n<(fragment?4:5))return null;
+ const lineLetters=line.replace(/ /g,'').length;
  let prev=new Array(n).fill(null),best=null;
  const memo=new Map();
  for(let t=0;t<frames.length;t++){
@@ -46,9 +48,10 @@ function align(line,frames,{fragment=false,fromStart=false}={}){
     const candidate={score:gain+Math.max(0,start),letters:len+(start>0?seed.letters:0),pieces:1+(start>0?seed.pieces:0),edge:t,last:key,begin:start>0?seed.begin:at,firstFrame:start>0?seed.firstFrame:t};
     const end=at+tok.text.length;
     if(!next[end]||candidate.score>next[end].score)next[end]=candidate;
-    const minLetters=fragment?Math.min(7,Math.max(3,Math.ceil(line.trim().length*.46))):Math.min(10,Math.max(6,line.trim().length*.62));
-    const uniqueWord=fragment&&candidate.pieces===1&&len>=4&&len>=line.trim().length*.72&&tok.loss<.4;
-    if(candidate.letters<minLetters||(!uniqueWord&&candidate.pieces<(fragment?2:3))||candidate.score<(fragment?3.2:4.2))continue;
+    const minLetters=fragment?Math.min(7,Math.max(3,Math.ceil(lineLetters*.46))):Math.min(10,Math.max(6,line.trim().length*.62));
+    const wholeShort=fragment&&lineLetters<=4&&candidate.begin<=1&&end===line.length&&candidate.letters===lineLetters&&tok.loss<.35;
+    const uniqueWord=fragment&&candidate.pieces===1&&len>=4&&len>=lineLetters*.72&&tok.loss<.4;
+    if(candidate.letters<minLetters||(!(uniqueWord||wholeShort)&&candidate.pieces<(fragment?2:3))||candidate.score<(wholeShort?2.45:fragment?3.2:4.2))continue;
     if(fromStart&&candidate.begin>2)continue;
     const lag=frames.length-1-candidate.edge;
     if(lag>(fragment?25:24))continue;
@@ -78,24 +81,31 @@ export function lineFromCtc(data,frameCount,rawLabels,lines,cursor=-1){
  return hit.i;
 }
 
-// Only the next line may advance the cursor. The capture offset prevents the
-// overlapping analysis window from consuming the same sung phrase twice.
+// A nearby match can advance on a fragment. A recovery across a missed line
+// needs more distinct evidence and must not be a repetition of an earlier line.
 export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,repeatPrimed=false){
  if(cursor<0||cursor>=lines.length-1||!frameCount||data.length!==frameCount*rawLabels.length)return null;
  const blank=rawLabels.indexOf('<blk>');if(blank<0)return null;
  const after=Math.max(0,Math.min(frameCount,Math.ceil(afterFrame)));
  const frames=candidates(data,frameCount,rawLabels.map(tokenValue),blank).slice(after);
- const current=normalizedLine(lines[cursor]),next=normalizedLine(lines[cursor+1]);
- const same=current===next;
- const target=align(next,frames,{fragment:true,fromStart:same});
- if(!target)return null;
- if(!same){
-  const section=next.slice(target.begin).replace(/\s/g,'').slice(0,Math.max(4,target.letters));
-  // A shared phrase is weak evidence: the acoustic score must distinctly
-  // favor the next line whenever both lines explain the same sound.
-  const prior=align(current,frames,{fragment:true});
-  if(prior&&prior.edge>=target.edge-2&&prior.rank>=target.rank-.50)return null;
-  if(section.length>=4&&current.replace(/\s/g,'').includes(section)&&target.letters<10)return null;
+ const neighborhood=lines.slice(cursor,cursor+1+SING_LOOKAHEAD).map(normalizedLine);
+ const cleanRows=neighborhood.map(line=>line.replace(/ /g,''));
+ const hits=neighborhood.map((line,i)=>align(line,frames,{fragment:true,fromStart:i===1&&line===neighborhood[0]}));
+ const matches=[];
+ for(let i=1;i<hits.length;i++){
+  const h=hits[i];if(!h)continue;
+  const repeatsCurrent=i===1&&neighborhood[0]===neighborhood[1];
+  if(i>1&&(h.letters<7||h.pieces<2||h.score<5.4||h.lag>20||cleanRows.slice(0,i).includes(cleanRows[i])))continue;
+  if(!repeatsCurrent){
+   const section=neighborhood[i].slice(h.begin).replace(/ /g,'').slice(0,h.letters);
+   const rival=hits.slice(0,i).some(prior=>prior&&prior.edge>=h.edge-2&&prior.firstFrame<=h.edge&&prior.rank>=h.rank-(i===1?.5:.8));
+   const shared=cleanRows.slice(0,i).some(old=>section.length>=3&&old.includes(section)&&h.letters<(i===1?10:13));
+   if(rival||shared)continue;
+  }
+  matches.push({i,h,repeatsCurrent,rank:h.rank-(i-1)*1.05});
  }
- return {anchor:same&&!repeatPrimed?null:cursor+1,repeatPrimed:true,edge:after+target.edge};
+ matches.sort((a,b)=>b.rank-a.rank||a.i-b.i);
+ const hit=matches[0];
+ if(!hit)return null;
+ return {anchor:hit.repeatsCurrent&&!repeatPrimed?null:cursor+hit.i,repeatPrimed:true,edge:after+hit.h.edge};
 }
