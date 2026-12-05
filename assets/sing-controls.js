@@ -23,6 +23,7 @@ if(rohan){
  modeLink.hidden=false;
 }
 modelName.hidden=chordOnly;
+let remoteMark=null,lastLocalKey='';
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
@@ -35,10 +36,10 @@ const say=(message='',error=false)=>{
  options.toggleAttribute('data-error',error);
 };
 function renderControls(){
- button.disabled=!supported||checking||deleting||(!active&&rows().length<2);
- button.setAttribute('aria-pressed',String(active));
+ button.disabled=Boolean(remoteMark)||!supported||checking||deleting||(!active&&rows().length<2);
+ button.setAttribute('aria-pressed',String(active||Boolean(remoteMark)));
  button.setAttribute('aria-busy',String(loading));
- button.textContent=chordOnly?('Posun podle akordů: '+(active?'zapnutý':'vypnutý'))
+ button.textContent=remoteMark?'Posuv od hlavního':chordOnly?('Posun podle akordů: '+(active?'zapnutý':'vypnutý'))
   :active?'Posun podle zpěvu: zapnutý':cacheState.stored?'Posun podle zpěvu: vypnutý':'Stáhnout model pro posun';
  floating.hidden=!active||rows().length<2;
  mic.disabled=deleting;
@@ -71,7 +72,7 @@ function rows(){
    if(chords.length||raw.trim())barrier=true;
    continue;
   }
-  result.push({node,raw,tokens,chords,barrier});barrier=false;
+  result.push({node,raw,tokens,chords,barrier,sourceRow:Number(node.dataset.singRow)});barrier=false;
  }
  cachedRows={container:view.firstElementChild,result};
  return result;
@@ -81,13 +82,20 @@ function clearAnchors(){
   line.classList.remove('sing-line','sing-next','sing-estimated');line.removeAttribute('aria-current');
  });
 }
-function anchors(which,scroll=true,{estimated=false,lyrics=rows()}={}){
+function relayLocalLyric(mark){
+ const key=mark?mark.row+':'+Number(mark.estimated):'';
+ if(key===lastLocalKey)return;
+ lastLocalKey=key;
+ window.dispatchEvent(new CustomEvent('zpj-local-lyric',{detail:mark}));
+}
+function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false}={}){
  if(!lyrics[which])return;
  clearAnchors();
- if(!estimated)focus=which;
+ if(!remote&&!estimated)focus=which;
  const node=lyrics[which].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
  if(estimated)node.classList.add('sing-estimated');
  lyrics[which+1]?.node.classList.add('sing-next');
+ if(!remote&&phase==='on')relayLocalLyric({row:lyrics[which].sourceRow,estimated});
  if(!scroll)return;
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome')?.getBoundingClientRect().bottom??0;
  scroller.to(anchorTarget(view,node,chromeBottom,lyrics[which-1]?.node));
@@ -164,7 +172,7 @@ function release(audio){
 }
 function stop(message='',error=Boolean(message)){
  ++run; phase='idle'; scroller.stop();release(res);res=null;view.classList.remove('sing-active');resetAudio();
- clearAnchors();
+ clearAnchors();relayLocalLyric(null);
  renderControls();say(message,error);
 }
 function deactivate(message=''){
@@ -235,6 +243,7 @@ async function start(){
 }
 const supported=window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&(chordOnly||window.Worker)&&(window.AudioContext||window.webkitAudioContext)&&window.AudioWorkletNode;
 button.onclick=()=>{
+ if(remoteMark)return;
  if(active){deactivate();void inspect();return;}
  active=true;focus=-1;loadModel();
  if(chordOnly||cacheState.stored)void start();
@@ -250,7 +259,7 @@ trash.onclick=async()=>{
 if(!supported)say('Tento prohlížeč nepodporuje místní posun podle zpěvu.',true);
 async function initialize(){
  await inspect();
- if(!supported||document.hidden||!handoff||active)return;
+ if(remoteMark||!supported||document.hidden||!handoff||active)return;
  if(rows().length<2){active=true;return;}
  if(!chordOnly&&!cacheState.stored){say('Uložený model není dostupný. Stáhneš ho tlačítkem nahoře.',true);return;}
  active=true;loadModel();
@@ -261,6 +270,26 @@ async function initialize(){
   if(permission.state==='granted'&&active&&run===ticket)void start();
  }catch{} // Browsers without a permission query require an explicit tap.
 }
+function applyRemoteLyric(scroll=true){
+ if(!remoteMark)return;
+ const lyrics=rows();
+ const index=lyrics.findIndex(line=>line.sourceRow===remoteMark.row);
+ if(index<0)return;
+ view.classList.add('sing-active');
+ anchors(index,scroll,{estimated:remoteMark.estimated,lyrics,remote:true});
+}
+window.addEventListener('zpj-share-lyric',e=>{
+ const mark=e.detail;
+ if(!mark||mark.song!==params.get('id')){
+  if(!remoteMark)return;
+  remoteMark=null;scroller.stop();clearAnchors();
+  if(phase!=='on')view.classList.remove('sing-active');
+  renderControls();return;
+ }
+ if(active)deactivate();
+ remoteMark=mark;applyRemoteLyric();renderControls();
+});
+window.addEventListener('zpj-song-loaded',()=>applyRemoteLyric(),{once:true});
 if(window.zpjSongLoaded)void initialize();
 else window.addEventListener('zpj-song-loaded',initialize,{once:true});
 window.addEventListener('zpj-sing-navigate',e=>{
@@ -280,6 +309,7 @@ view.addEventListener('click',e=>{
 });
 new MutationObserver(()=>{
  cachedRows=null;
+ if(remoteMark){applyRemoteLyric(scroller.moving());return;}
  if(phase!=='on'||focus<0)return;
  const lyrics=rows();
  if(guitar){

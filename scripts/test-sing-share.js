@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+import {lyricMessage,receivedLyric,sharePath} from '../assets/sing-share.js';
+
+const code='98765',song='songs/test.pro',other='songs/another.pro';
+const page='/zpjevnicek/song.html?id=songs%2Ftest.pro&share='+code;
+const next='/zpjevnicek/song.html?id=songs%2Fanother.pro&share='+code;
+const base='https://bernio.cz'+page;
+assert.equal(sharePath('https://outside.invalid'+page,base,code),null);
+assert.equal(sharePath('/zpjevnicek/admin.html?share='+code,base,code),null);
+assert.equal(sharePath(page+'&kytara=akordy',base,code),page);
+const stored=lyricMessage(song,4,true,'host',1000);
+assert.equal(lyricMessage('005-1-signalni-chinaski',4,false,'host',1000).song,'005-1-signalni-chinaski');
+assert.deepEqual(Object.keys(stored),['song','row','estimated','from','at']);
+const context={following:true,approved:true,host:'host',song,now:1234};
+assert.deepEqual(receivedLyric({lyric:stored},context),{song,row:4,estimated:true});
+for(const override of [{approved:false},{following:false},{song:other},{host:'someone'},{now:130000}]){
+ assert.equal(receivedLyric({lyric:stored},{...context,...override}),null);
+}
+assert.equal(lyricMessage(song,-1,false,'host',1000),null);
+assert.equal(lyricMessage(song,1.2,false,'host',1000),null);
+
+// Execute the shipped dialog module against a deterministic local RTDB facade.
+const songHTML=readFileSync(new URL('../song.html',import.meta.url),'utf8');
+const codeBlock=[...songHTML.matchAll(/<script type="module">([\s\S]*?)<\/script>/g)]
+ .find(m=>m[1].includes('listenToHostLyrics'))[1].replace(/^import[\s\S]*?;\s*$/gm,'');
+function events(){
+ const listeners=new Map();
+ return {
+  addEventListener(name,fn){listeners.set(name,[...(listeners.get(name)??[]),fn]);},
+  dispatchEvent(e){for(const fn of listeners.get(e.type)??[])fn(e);}
+ };
+}
+function device({host=false,approved=true}={}){
+ const els=new Map(),storage=new Map(),listeners=new Map(),renders=[],writes=[],nav=[];
+ const element=id=>{
+  if(!els.has(id))els.set(id,{...events(),checked:false,hidden:false,style:{}});
+  return els.get(id);
+ };
+ const window=events();
+ window.addEventListener('zpj-share-lyric',e=>renders.push(e.detail));
+ const sandbox=vm.createContext({
+  window,document:{getElementById:element},URL,URLSearchParams,console,
+  location:new URL(base),
+  sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
+  CustomEvent:class {constructor(type,{detail}){Object.assign(this,{type,detail});}},
+  initializeApp:()=>({}),getDatabase:()=>({}),ref:(_,path)=>path,
+  update:async(path,data)=>{writes.push({path,data});},
+  serverTimestamp:()=>Date.now(),onValue:(path,fn)=>listeners.set(path,fn),off:path=>listeners.delete(path),
+  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath
+ });
+ vm.runInContext(codeBlock,sandbox);
+ vm.runInContext(`Object.assign(state,{attached:true,code:'${code}',hostId:'host',clientId:'${host?'host':'viewer'}',isHost:${host},meStatus:'${approved?'active':'pending'}'});
+ listenCurrent('${code}'); listenMe('${code}','${host?'host':'viewer'}');`,sandbox);
+ return {window,element,writes,renders,nav,
+  fromHost(cur){listeners.get('rooms/'+code+'/current')?.({val:()=>cur});},
+  member(status){listeners.get('rooms/'+code+'/members/viewer')?.({exists:()=>status!==null,val:()=>({status})});},
+  choice(id,checked){element(id).checked=checked;element(id).dispatchEvent({type:'change'});}
+ };
+}
+const host=device({host:true}),follower=device(),regular=device(),pending=device({approved:false});
+const current={path:page,ts:123,lyric:null};
+const local=(row)=>host.window.dispatchEvent({type:'zpj-local-lyric',detail:row===null?null:{row,estimated:false}});
+local(1); assert.equal(host.writes.length,0,'host starts opted out');
+host.choice('hostShareLyrics',true);
+assert.equal(host.writes.at(-1).data.lyric.row,1,'enable sends current anchor without waiting for a change');
+follower.choice('clientFollowLyrics',true);
+pending.choice('clientFollowLyrics',true);
+const activeMark=host.writes.at(-1).data.lyric;
+for(const client of [follower,regular,pending])client.fromHost({...current,lyric:activeMark});
+assert.equal(follower.renders.at(-1).row,1);
+assert.deepEqual(regular.renders,[]);
+assert.deepEqual(pending.renders,[]);
+local(2);follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+assert.equal(follower.renders.at(-1).row,2,'lyric-only update despite unchanged navigation time');
+assert.deepEqual(follower.nav,[]);
+follower.choice('clientFollowLyrics',false);assert.equal(follower.renders.at(-1),null);
+follower.choice('clientFollowLyrics',true);assert.equal(follower.renders.at(-1).row,2);
+host.choice('hostShareLyrics',false);
+assert.equal(host.writes.at(-1).data.lyric,null);
+follower.fromHost(current);assert.equal(follower.renders.at(-1),null);
+host.choice('hostShareLyrics',true);follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+follower.member(null);assert.equal(follower.renders.at(-1),null,'revoking approval clears remote highlight');
+for(const client of [regular,pending])client.fromHost({path:next,ts:124,lyric:activeMark});
+assert.deepEqual(regular.nav,[next],'clients without text following still switch songs');
+assert.deepEqual(pending.nav,[],'pending participants do not follow navigation before approval');
+console.log('Host broadcast, opt-in and regular viewer, pending/removed membership and song navigation: OK');
