@@ -1,10 +1,11 @@
 import {words,findLine} from './sing-match.js';
 const button=document.getElementById('sing-toggle');
-const language=document.getElementById('sing-language'),note=document.getElementById('sing-status'),view=document.getElementById('view');
+const language=document.getElementById('sing-language'),modelSelect=document.getElementById('sing-model'),note=document.getElementById('sing-status'),view=document.getElementById('view');
 const floating=document.getElementById('sing-floating'),stopButton=document.getElementById('sing-stop');
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
-let ring=new Float32Array(16000*8),written=0,lastSent=0,bufAt=0;
-const resetAudio=()=>{ring=new Float32Array(16000*8);written=0;lastSent=0;bufAt=0;busy=false;};
+let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
+let lastSignal=0,signalInRequest=0,lastTextAt=0,lastMatchAt=0,lastMeter=0,didHear=false;
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;lastTextAt=0;lastMatchAt=0;lastMeter=0;didHear=false;busy=false;};
 const say=s=>{note.textContent=s;};
 function rows(){
  return [...view.querySelectorAll('.cp .line')].map(node=>{
@@ -31,13 +32,16 @@ function initWorker(){
  worker=new Worker(new URL('./sing-worker.js',import.meta.url),{type:'module'});
  worker.onmessage=({data})=>{
   if(data.type==='progress'&&loading){say('Stahuji místní model '+data.part+' · '+data.progress+' %');return;}
-  if(data.type==='ready'){loading=false;ready=true;button.disabled=false;button.textContent='Zapnout mikrofon';say('Model je připravený. Až zapneš mikrofon, můžeš začít zpívat.');return;}
+  if(data.type==='ready'){loading=false;ready=true;button.disabled=false;if(modelSelect)modelSelect.disabled=false;button.textContent='Zapnout mikrofon';say('Model je připravený. Až zapneš mikrofon, můžeš začít zpívat.');return;}
   if(data.type==='error'){const stage=data.stage;disposeWorker();stop(stage==='load'?'Model se nepodařilo načíst. Zkus připojení nebo jiný prohlížeč.':'Místní rozpoznávání na tomto zařízení přestalo odpovídat.');return;}
   if(data.type==='decoded'){
    if(data.id!==run||phase!=='on')return;
    busy=false;
+   if(!words(data.text).length)return;
+   lastTextAt=Date.now();
    const lyrics=rows(), hit=findLine(lyrics.map(l=>l.tokens),data.text,focus);
-   if(hit!==null)anchors(hit);
+   if(hit!==null){lastMatchAt=Date.now();anchors(hit);say('Sleduji řádek '+(hit+1)+'. Klepnutím na jiný řádek posun srovnáš.');}
+   else if(Date.now()-lastMatchAt>3500) say('Zvuk přijímám, ale zatím jsem nenašel odpovídající řádek. Zkus dvě nebo tři slova bez doprovodu.');
   }
  };
  worker.onerror=()=>{disposeWorker();stop('Místní model se nepodařilo spustit. Zkus jiný prohlížeč nebo zařízení.');};
@@ -55,25 +59,27 @@ function stop(message='Mikrofon je vypnutý.'){
  view.querySelectorAll('.sing-line').forEach(l=>{l.classList.remove('sing-line');l.removeAttribute('aria-current');});
  button.disabled=loading;button.setAttribute('aria-pressed','false');
  button.textContent=ready?'Zapnout mikrofon':loading?'Načítám model…':'Připravit posun podle zpěvu';
- language.disabled=false;say(message);
+ language.disabled=false;if(modelSelect)modelSelect.disabled=loading;say(message);
 }
 function chunk(buffer,rate,instance){
  if(phase!=='on'||instance!==run)return;
- const stride=rate/16000;
- for(;bufAt+stride<=buffer.length;bufAt+=stride){
-  const a=Math.floor(bufAt),b=Math.max(a+1,Math.floor(bufAt+stride));
-  let sum=0;for(let i=a;i<b;i++)sum+=buffer[i];
-  ring[written++%ring.length]=sum/(b-a);
+ let energy=0;
+ for(const x of buffer){
+  energy+=x*x;
+  acc+=x;count++;phaseFraction+=16000;
+  if(phaseFraction>=rate){ring[written++%ring.length]=acc/count;phaseFraction-=rate;count=0;acc=0;}
  }
- bufAt=Math.max(0,bufAt+stride-buffer.length);
- if(busy||written<16000*4||written-lastSent<16000*2)return;
+ const rms=Math.sqrt(energy/buffer.length),now=Date.now();
+ if(rms>0.00125){lastSignal=written;didHear=true;}
+ if(now-lastMeter>1100){
+  lastMeter=now;
+  if(!didHear||written-lastSignal>16000*4)say('Mikrofon je zapnutý, ale neslyším dostatečný zvuk. Zkontroluj vstup nebo zazpívej blíž.');
+  else if(now-lastTextAt>5500&&now-lastMatchAt>4500)say(busy?'Zvuk přijímám, rozpoznávám slova…':'Mikrofon přijímá zvuk; čekám na první slova.');
+ }
+ if(busy||written<16000*3.5||written-lastSent<16000*1.6||lastSignal<=signalInRequest)return;
  const n=Math.min(written,ring.length),clip=new Float32Array(n);
- let loud=0;
- // Check energy at the newest edge; do not loop transcription over silence.
- for(let i=0;i<Math.min(n,16000*2);i++){const x=ring[(written-i-1)%ring.length];loud+=x*x;}
- if(Math.sqrt(loud/(16000*2))<.003)return;
  for(let i=0;i<n;i++)clip[i]=ring[(written-n+i)%ring.length];
- lastSent=written;busy=true;
+ lastSent=written;signalInRequest=lastSignal;busy=true;
  worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip},[clip.buffer]);
 }
 async function start(){
@@ -81,14 +87,17 @@ async function start(){
  if(rows().length<2){say('Tato písnička zatím nemá dost řádků textu pro sledování zpěvu.');return;}
  const AUDIO=window.AudioContext||window.webkitAudioContext;
  const instance=++run, audio={};res=audio;
- phase='starting';button.disabled=true;language.disabled=true;say('Čekám na povolení mikrofonu…');
+ phase='starting';button.disabled=true;language.disabled=true;if(modelSelect)modelSelect.disabled=true;say('Čekám na povolení mikrofonu…');
  try{
   audio.ctx=new AUDIO();
   await audio.ctx.resume();
   if(instance!==run){release(audio);return;}
   await audio.ctx.audioWorklet.addModule(new URL('./sing-audio.js',import.meta.url));
   if(instance!==run){release(audio);return;}
-  audio.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  audio.stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:{ideal:1},echoCancellation:false,noiseSuppression:false,autoGainControl:{ideal:true}},video:false});
+  if(instance!==run){release(audio);return;}
+  // On mobile a permission prompt can suspend a previously unlocked context.
+  if(audio.ctx.state!=='running')await audio.ctx.resume();
   if(instance!==run){release(audio);return;}
   audio.source=audio.ctx.createMediaStreamSource(audio.stream);
   audio.tap=new AudioWorkletNode(audio.ctx,'zpj-audio',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
@@ -100,7 +109,8 @@ async function start(){
   const visible=rows().findIndex(l=>l.node.getBoundingClientRect().bottom>=Math.max(0,document.getElementById('chrome')?.getBoundingClientRect().bottom??0));
   focus=visible>0?visible-1:-1;
   floating.hidden=false;button.disabled=false;button.textContent='Vypnout mikrofon';button.setAttribute('aria-pressed','true');
-  say('Poslouchám. Klepnutím na řádek můžeš posun ručně srovnat.');
+  say('Mikrofon je zapnutý. Čekám na zvuk…');
+  audio.ctx.addEventListener('statechange',()=>{if(instance===run&&phase==='on'&&audio.ctx.state!=='running')say('Prohlížeč pozastavil zvuk. Vypni a znovu zapni mikrofon.');});
  }catch(e){
   release(audio);
   if(instance===run)stop(e?.name==='NotAllowedError'?'Mikrofon není povolený. Povol ho v nastavení webu, nebo posouvej ručně.':'Mikrofon se nepodařilo spustit. Posouvání rukou zůstává dostupné.');
@@ -113,9 +123,10 @@ else button.onclick=()=>{
  if(ready){start();return;}
  if(loading)return;
  if(rows().length<2){say('Tato písnička zatím nemá dost řádků textu pro sledování zpěvu.');return;}
- try{initWorker();loading=true;button.disabled=true;button.textContent='Načítám model…';say('Poprvé stahuji rozpoznávací model. Mikrofon je zatím vypnutý.');worker.postMessage({type:'load'});}
+ try{initWorker();loading=true;button.disabled=true;button.textContent='Načítám model…';say('Připravuji rozpoznávací model. Mikrofon je zatím vypnutý.');if(modelSelect)modelSelect.disabled=true;worker.postMessage({type:'load',model:modelSelect?.value??'base'});}
  catch{disposeWorker();stop('Místní model se nepodařilo spustit.');}
 };
+if(modelSelect)modelSelect.onchange=()=>{disposeWorker();stop('Vybraný model načteš tlačítkem Připravit. Mikrofon je vypnutý.');};
 stopButton.onclick=()=>stop();
 view.addEventListener('click',e=>{
  if(phase!=='on')return;
