@@ -33,5 +33,13 @@ assert.equal(step(first,repeated,0,confirmed.edge+1,true),null,'overlapping wind
 const twice=[...first,...blanks,...first];
 assert.equal(step(twice,repeated,0,first.length,true)?.anchor,1,'fresh second performance advances once');
 const skipped=['Modrý potok tiše běží','Nepodobná věta bez shody','Ráno vyšlo slunce'];
-assert.equal(step(first,skipped,0),null,'no jumping over an unmatched line');
-console.log('Strict sequence, line fragments, repeated lines, no wrap and no double consumption: OK');
+assert.equal(step(first,skipped,0)?.anchor,2,'a clear later line recovers over a missed line');
+assert.equal(step(second,[lines[0],'Ó!','Hej!',lines[1]],0)?.anchor,3,'recover within three lines');
+assert.equal(step(second,[lines[0],'Ó!','Hej!','Aj!',lines[1]],0),null,'do not jump beyond three');
+assert.equal(step(second,[lines[0],'Modrý potok',lines[1]],0)?.anchor,2,'new distinctive words can disambiguate a continued phrase');
+assert.equal(step(pieces,[lines[0],'Modrý potok',lines[1]],0)?.anchor,1,'prefer the earlier occurrence of a shared phrase');
+assert.equal(step(first,[lines[0],'Ó!',lines[0]],0),null,'a later duplicate is not evidence to skip forward');
+const shortLabels=['▁hej','<blk>'];
+assert.equal(stepFromCtc(Float32Array.from([-11,0,0,-11,-11,0]),3,shortLabels,[lines[0],'Hej!'],0)?.anchor,1,'strong whole-word token can match a short neighboring line');
+assert.equal(stepFromCtc(Float32Array.from([-11,0,0,-11,-11,0]),3,shortLabels,[lines[0],'Ó!','Hej!'],0),null,'skip may not be based on a single short word');
+console.log('Three-line recovery, short lines, ambiguity, repeats, no wrap and no duplicated audio: OK');

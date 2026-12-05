@@ -1,4 +1,5 @@
-import {words,findLine} from './sing-match.js';
+import {words,stepFromTranscript} from './sing-match.js';
+import {SING_LOOKAHEAD} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
 import {stashSing,takeSing} from './sing-session.js';
 const button=document.getElementById('sing-toggle');
@@ -47,20 +48,33 @@ function rows(){
   const parts=node.querySelectorAll('.ly');
   const raw=parts.length?[...parts].map(p=>p.textContent).join(''):node.textContent;
   return {node,raw,tokens:words(raw)};
- }).filter(x=>(x.tokens.length>1||x.tokens[0]?.length>=4)&&!/^\s*\{|^\s*(ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka|intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(x.raw));
+ }).filter(x=>x.tokens.some(t=>/\p{L}/u.test(t))&&!/^\s*\{|^\s*(ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka|intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(x.raw));
+}
+function clearAnchors(){
+ view.querySelectorAll('.sing-line,.sing-next').forEach(line=>{
+  line.classList.remove('sing-line','sing-next');line.removeAttribute('aria-current');
+ });
 }
 function anchors(which,scroll=true){
- const lyrics=rows();
- view.querySelectorAll('.sing-line').forEach(l=>{l.classList.remove('sing-line');l.removeAttribute('aria-current');});
+ const lyrics=rows();clearAnchors();
  if(!lyrics[which])return;
  focus=which;
  const node=lyrics[focus].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
+ const next=lyrics[focus+1]?.node;
+ next?.classList.add('sing-next');
  if(!scroll)return;
  const viewport=view.getBoundingClientRect(),line=node.getBoundingClientRect();
  const chrome=document.getElementById('chrome')?.getBoundingClientRect();
  const top=document.body.classList.contains('chrome-hidden')?viewport.top:Math.max(viewport.top,chrome?.bottom??0);
  const desired=top+(viewport.bottom-top)*.34;
- view.scrollTo({top:Math.max(0,view.scrollTop+line.top-desired),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+ let shift=line.top-desired;
+ if(next){
+  const upcoming=next.getBoundingClientRect();
+  // Give the upcoming line room without pushing the confirmed line under the header.
+  const preferred=upcoming.top-(top+(viewport.bottom-top)*.59);
+  shift=Math.max(shift,Math.min(line.top-top-10,preferred));
+ }
+ view.scrollTo({top:Math.max(0,view.scrollTop+shift),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 }
 function initWorker(){
  if(worker)return;
@@ -88,18 +102,16 @@ function initWorker(){
    if(focus>=lyrics.length-1){say('Poslední řádek. Pro nový začátek klepni na první řádek.');return;}
    let step=aligned?data.step:null;
    if(!aligned&&focus>=0){
-    const from=lyrics[focus].tokens,to=lyrics[focus+1].tokens;
-    const same=from.join(' ')===to.join(' ');
-    const hit=same?findLine([to],data.text,-1)===0:findLine([from,to],data.text,0)===1;
-    if(hit)step={anchor:same&&!repeatPrimed?null:focus+1,consumed:data.windowEnd,repeatPrimed:true};
+    const matched=stepFromTranscript(lyrics.map(line=>line.tokens),data.text,focus,repeatPrimed);
+    if(matched)step={...matched,consumed:data.windowEnd};
    }
-   if(step&&(step.anchor===focus+1||step.anchor===null)){
+   if(step&&(step.anchor===null||(step.anchor>focus&&step.anchor<=focus+SING_LOOKAHEAD&&step.anchor<lyrics.length))){
     repeatPrimed=step.repeatPrimed;
     if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     lastMatchAt=Date.now();
     if(step.anchor!==null)anchors(step.anchor);
-    say(focus===lyrics.length-1?'Poslední řádek. Pro nový začátek klepni na první řádek.':'Sleduji řádek '+(focus+1)+'; čekám na následující.');
-   }else if(Date.now()-lastMatchAt>3500) say('Řádek '+(focus+1)+': zvuk přijímám, čekám na úryvek dalšího řádku.');
+    say(focus===lyrics.length-1?'Poslední řádek. Pro nový začátek klepni na první řádek.':'Sleduji řádek '+(focus+1)+'; další je předznačený.');
+   }else if(Date.now()-lastMatchAt>3500) say('Řádek '+(focus+1)+': čekám na shodu v dalších řádcích.');
   }
  };
  worker.onerror=()=>{if(worker===current){deactivate('Místní model se nepodařilo spustit.');void inspect();}};
@@ -114,7 +126,7 @@ function release(audio){
 }
 function stop(message='Mikrofon je vypnutý.'){
  ++run; phase='idle'; release(res);res=null;view.classList.remove('sing-active');resetAudio();
- view.querySelectorAll('.sing-line').forEach(l=>{l.classList.remove('sing-line');l.removeAttribute('aria-current');});
+ clearAnchors();
  renderControls();say(message);
 }
 function deactivate(message=''){
@@ -144,10 +156,10 @@ function chunk(buffer,rate,instance){
   if(!didHear||written-lastSignal>16000*4)say('Mikrofon je zapnutý, ale neslyším dostatečný zvuk. Zkontroluj vstup nebo zazpívej blíž.');
   else if(now-lastTextAt>5500&&now-lastMatchAt>4500)say(busy?'Zvuk přijímám, rozpoznávám slova…':'Mikrofon přijímá zvuk; čekám na první slova.');
  }
- if(busy||written<16000*3.5||written-lastSent<16000*1.6||lastSignal<=signalInRequest)return;
- const ctc=modelSelect?.value==='ctc';
+ const ctc=modelSelect.value==='ctc';
+ if(busy||written<16000*(ctc?2.15:3.2)||written-lastSent<16000*(ctc?.95:1.55)||lastSignal<=signalInRequest)return;
  const start=Math.max(0,written-ring.length,ctc?0:consumed);
- const n=written-start;if(n<16000*1.35||written-consumed<16000*.7)return;
+ const n=written-start;if(n<16000*(ctc?1:1.35)||written-consumed<16000*(ctc?.52:.7))return;
  const clip=new Float32Array(n);
  for(let i=0;i<n;i++)clip[i]=ring[(start+i)%ring.length];
  lastSent=written;signalInRequest=lastSignal;busy=true;

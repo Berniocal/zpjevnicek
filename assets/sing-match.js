@@ -1,3 +1,4 @@
+import {SING_LOOKAHEAD} from './sing-window.js';
 /* Match approximate Czech words in order; the freshest credible phrase wins. */
 export function words(raw){
  return String(raw??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
@@ -20,7 +21,7 @@ const editOne=(a,b)=>{
 const empty={score:0,matched:0,strong:0,edge:-1};
 const omit=(cell,cost)=>cell.score>cost?{...cell,score:cell.score-cost}:empty;
 const pick=(a,b)=>a.score>b.score? a : b;
-function bestLine(line,heard,isNear){
+function bestLine(line,heard,isNear,shortWord=false){
  const prev=new Array(heard.length+1).fill(empty);
  let best=null, old=prev;
  for(const word of line){
@@ -33,7 +34,7 @@ function bestLine(line,heard,isNear){
    row[j]=cell;
    if(!close||cell!==aligned)continue;
    const lag=heard.length-1-cell.edge;
-   const goodShort=line.length<=3 && cell.matched===line.length && cell.strong>=2;
+   const goodShort=line.length<=3&&cell.matched===line.length&&(cell.strong>=2||(shortWord&&line.length===1&&word.length>=3&&exact));
    const goodNear=isNear && ((cell.matched>=3 && cell.strong>=1 && cell.score>=1.8)||(cell.matched>=2 && cell.strong>=2 && cell.score>=1.75 && lag<=2));
    const goodAnywhere=cell.matched>=4 && cell.strong>=2 && cell.score>=3.0;
    if(lag>6||!(goodShort||goodNear||goodAnywhere))continue;
@@ -61,4 +62,28 @@ export function findLine(lines,transcript,cursor=-1){
  // For repeated refrains preserve position unless a newer part of the snippet resolves the tie.
  if(cursor>=0&&hits.some(x=>x.i===cursor&&x.edge===hit.edge&&x.rank>=hit.rank-.20))return null;
  return hit.i;
+}
+
+
+// Whisper windows may include a recent fragment rather than a whole sentence.
+// Near ambiguous repetitions stay put; a skipped row needs several clear words.
+export function stepFromTranscript(lines,transcript,cursor,repeatPrimed=false){
+ if(cursor<0||cursor>=lines.length-1)return null;
+ const heard=words(transcript).slice(-24);
+ if(!heard.length)return null;
+ const rows=lines.slice(cursor,cursor+1+SING_LOOKAHEAD);
+ const text=rows.map(tokens=>tokens.join(' '));
+ const hits=rows.map(row=>bestLine(row,heard,true,true));
+ const matches=[];
+ for(let i=1;i<hits.length;i++){
+  const hit=hits[i];if(!hit)continue;
+  if(i>1&&(hit.matched<2||hit.strong<2||hit.score<2||hit.lag>3||text.slice(0,i).includes(text[i])))continue;
+  const repeated=i===1&&text[0]===text[1];
+  const rival=hits.slice(0,i).some(prior=>prior&&prior.edge>=hit.edge-1&&prior.rank>=hit.rank-(i===1?.24:.42));
+  if(!repeated&&rival)continue;
+  matches.push({i,repeated,rank:hit.rank-(i-1)*.52});
+ }
+ matches.sort((a,b)=>b.rank-a.rank||a.i-b.i);
+ const hit=matches[0];
+ return hit?{anchor:hit.repeated&&!repeatPrimed?null:cursor+hit.i,repeatPrimed:true}:null;
 }

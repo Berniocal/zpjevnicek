@@ -21,3 +21,16 @@ console.log('Local matching, accents, later lines, double refrain and silence/fa
 assert.equal(findLine(lyrics,'drobna kapky dnes padaji mezi stromy',0),1);
 assert.equal(findLine(lyrics,'ranni svetlo zari nad zelenou loukou ... drobne kapky padaji',0),1);
 assert.equal(findLine(lyrics,'neznámé zvuky',2),null);
+
+const {stepFromTranscript}=await import('../assets/sing-match.js');
+const near=['Ráno vyšlo slunce','Ó!','Hej!','Modrý potok tiše běží','Zahrada voněla po dešti'].map(words);
+const probe=(heard,lines=near)=>stepFromTranscript(lines,heard,0)?.anchor??null;
+assert.equal(probe('modrý potok tiše běží'),3);
+assert.equal(probe('Zahrada voněla po dešti'),null);
+assert.equal(probe('hej'),null,'single short word is not enough for a skip');
+assert.equal(probe('hej',[near[0],near[2]]),1,'single short word may match the next line');
+assert.equal(probe('ráno vyšlo slunce',[near[0],near[1],near[0]]),null);
+const shared=['Ráno vyšlo slunce','modrý potok','modrý potok tiše běží'].map(words);
+assert.equal(probe('modrý potok',shared),1);
+assert.equal(probe('modrý potok tiše běží',shared),2);
+console.log('Whisper three-line recovery and short-line ambiguity: OK');
