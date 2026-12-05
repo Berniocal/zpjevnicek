@@ -722,17 +722,37 @@ function setChromeHidden(h){ CHROME_HIDDEN=!!h; document.body.classList.toggle('
 /* --- ovládání lišty + swipe --- */
 function wireDoubleToggle(){
   const view=document.getElementById('view'); if(!view) return;
-  let lastTapTime=0,lastX=0,lastY=0,recentToggleTs=0;
-  view.addEventListener('dblclick', ()=>{ if(Date.now()-recentToggleTs<400) return; if(Date.now()-justSwipedTs<350) return; setChromeHidden(!document.body.classList.contains('chrome-hidden')); });
-  view.addEventListener('touchend', (e)=>{
-    if(e.touches&&e.touches.length) return;
-    if(Date.now()-justSwipedTs<350) return;
-    const t=Date.now(), touch=e.changedTouches[0], x=touch.clientX, y=touch.clientY;
-    const withinTime = (t-lastTapTime)<300;
-    const withinDist = Math.hypot(x-lastX,y-lastY)<30;
-    if(withinTime && withinDist){ e.preventDefault(); setChromeHidden(!document.body.classList.contains('chrome-hidden')); recentToggleTs=t; lastTapTime=0; }
-    else { lastTapTime=t; lastX=x; lastY=y; }
-  }, {passive:false});
+  let lastTap=null,start=null,recentTouchToggle=-Infinity;
+  const targetIsControl=e=>e.target.closest?.('a,button,input,select,textarea,[contenteditable="true"]');
+  function toggle(e,touch){
+    e.preventDefault();
+    setChromeHidden(!document.body.classList.contains('chrome-hidden'));
+    view.dispatchEvent(new CustomEvent('zpj-toolbar-double-tap',{detail:{touch}}));
+  }
+  view.addEventListener('mousedown',e=>{
+    if(e.detail>1&&!targetIsControl(e))e.preventDefault();
+  });
+  view.addEventListener('dblclick',e=>{
+    if(targetIsControl(e))return;
+    if(Date.now()-recentTouchToggle<500){e.preventDefault();return;}
+    if(Date.now()-justSwipedTs>=350)toggle(e,false);
+  });
+  view.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||targetIsControl(e)){start=null;lastTap=null;return;}
+    const {clientX:x,clientY:y}=e.touches[0];
+    start={x,y,at:Date.now()};
+  },{passive:true});
+  view.addEventListener('touchcancel',()=>{start=null;lastTap=null;},{passive:true});
+  view.addEventListener('touchend',e=>{
+    const from=start;start=null;
+    const touch=e.changedTouches[0],at=Date.now();
+    if(e.touches.length||!from||!touch||at-from.at>320||at-justSwipedTs<350||
+      Math.hypot(touch.clientX-from.x,touch.clientY-from.y)>16){lastTap=null;return;}
+    const {clientX:x,clientY:y}=touch;
+    if(lastTap&&at-lastTap.at<300&&Math.hypot(x-lastTap.x,y-lastTap.y)<30){
+      recentTouchToggle=at;lastTap=null;toggle(e,true);
+    }else lastTap={x,y,at};
+  },{passive:false});
 }
 function wireSwipeNavigation(){
   const view = document.getElementById('view');
@@ -764,6 +784,7 @@ function wireSwipeNavigation(){
       Math.abs(dy) < 60 &&
       dt < 600
     ){
+      justSwipedTs=Date.now();
       if (dx < 0) goNextSong();
       else goPrevSong();
     }

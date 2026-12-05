@@ -99,8 +99,12 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
  lyrics[which+1]?.node.classList.add('sing-next');
  if(!remote&&!estimated&&phase==='on')relayLocalLyric({row:lyrics[which].sourceRow,estimated});
  if(!scroll)return;
- const chromeBottom=document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome')?.getBoundingClientRect().bottom??0;
- scroller.to(anchorTarget(view,node,chromeBottom,lyrics[which-1]?.node));
+ scrollToLine(which,lyrics);
+}
+function scrollToLine(which,lyrics){
+ const chrome=document.getElementById('chrome');
+ const chromeBottom=document.body.classList.contains('chrome-hidden')?0:chrome?.offsetHeight??chrome?.getBoundingClientRect().bottom??0;
+ if(lyrics[which])scroller.to(anchorTarget(view,lyrics[which].node,chromeBottom,lyrics[which-1]?.node));
 }
 function overdue(lyrics,now=written/RATE){
  const mark=guitar.confirmed;
@@ -349,17 +353,46 @@ window.addEventListener('zpj-share-lyric',e=>{
 window.addEventListener('zpj-song-loaded',()=>applyRemoteLyric(),{once:true});
 if(window.zpjSongLoaded)void initialize();
 else window.addEventListener('zpj-song-loaded',initialize,{once:true});
-view.addEventListener('wheel',()=>scroller.stop(),{passive:true});
-view.addEventListener('touchstart',()=>scroller.stop(),{passive:true});
+let tapTimer=null,ignoreTouchClickUntil=-Infinity;
+function cancelRowTap(){
+ if(tapTimer!==null)clearTimeout(tapTimer);
+ tapTimer=null;
+}
+const dragLyrics=()=>{cancelRowTap();scroller.stop();};
+view.addEventListener('wheel',dragLyrics,{passive:true});
+view.addEventListener('touchmove',dragLyrics,{passive:true});
+view.addEventListener('touchcancel',cancelRowTap,{passive:true});
+view.addEventListener('zpj-toolbar-double-tap',e=>{
+ cancelRowTap();
+ if(e.detail?.touch)ignoreTouchClickUntil=Date.now()+500;
+ // Preserve the audio and the current lyric; only adjust scroll geometry.
+ if(scroller.moving()){
+  const lyrics=rows();
+  const index=remoteMark?lyrics.findIndex(line=>line.sourceRow===remoteMark.row):shown?.index;
+  if(index!=null)scrollToLine(index,lyrics);
+ }
+});
 view.addEventListener('click',e=>{
+ if(e.detail>1){cancelRowTap();return;}
  if(phase!=='on')return;
- const ix=rows().findIndex(l=>l.node===e.target.closest('.line'));
- if(ix<0)return;
- ++run;scroller.stop();resetAudio();
- const audio=res,instance=run;
- if(audio?.tap)audio.tap.port.onmessage=({data})=>chunk(data,audio.ctx.sampleRate,instance);
- anchors(ix,false,{source:'manual',time:0});
- guitar.sequence.reset(ix);guitar.shape=chordShape(rows());
+ const touch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;
+ if(Date.now()<ignoreTouchClickUntil&&(touch||!e.pointerType))return;
+ const tapped=e.target.closest?.('.line');
+ if(!tapped||e.target.closest?.('a,button,input,select,textarea,[contenteditable="true"]'))return;
+ const tappedRun=run;
+ cancelRowTap();
+ // The first click of a double click looks like a single click.
+ tapTimer=setTimeout(()=>{
+  tapTimer=null;
+  if(phase!=='on'||run!==tappedRun)return;
+  const lyrics=rows(),ix=lyrics.findIndex(l=>l.node===tapped);
+  if(ix<0)return;
+  ++run;scroller.stop();resetAudio();
+  const audio=res,instance=run;
+  if(audio?.tap)audio.tap.port.onmessage=({data})=>chunk(data,audio.ctx.sampleRate,instance);
+  anchors(ix,false,{source:'manual',time:0});
+  guitar.sequence.reset(ix);guitar.shape=chordShape(lyrics);
+ },touch?350:520);
 });
 new MutationObserver(()=>{
  cachedRows=null;
