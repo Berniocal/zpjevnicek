@@ -30,7 +30,8 @@ function follow(buf,adapt=true){
  s.reset(0);
  for(let end=CHORD_SAMPLES;end<=buf.length;end+=CHORD_HOP){
   const at=(end-CHORD_SAMPLES/2)/RATE;
-  const next=adapt&&d.rapidCount>=3&&s.offset>=0?s.ahead(rows,s.row,s.offset,s.current,1)[0]?.id??null:null;
+  const upcoming=adapt&&d.rapidCount>=3&&s.synchronized&&s.offset>=0?s.ahead(rows,s.row,s.offset,s.current,1)[0]:null;
+  const next=upcoming&&upcoming.row<=s.row+1?upcoming.id:null;
   const c=d.push(buf.subarray(end-CHORD_SAMPLES,end),at,next);
   if(d.stable==null||d.vote!==d.stable)continue;
   if(seen.at(-1)?.[0]!==d.stable)seen.push([d.stable,end]);

@@ -133,7 +133,9 @@ export class RowTempo {
   c.at=now;c.active=playing;c.age+=dt;
   if(c.pos!==shown.index){c.pos=shown.index;c.elapsed=0;}
   c.elapsed+=dt;
-  if(!playing||!lines[shown.index+1])return null;
+  // Continuing audio alone cannot tell which lyric is being sung. Limit
+  // the lead so the last confirmed row stays in the visible context.
+  if(!playing||!lines[shown.index+1]||shown.index>=this.anchor.index+2)return null;
   const lineTime=index=>Math.max(.7,Math.min(14,this.seconds*rowUnits(lines[index])));
   const threshold=Math.max(2.4,1.58*lineTime(this.anchor.index));
   if(!c.moving&&c.age<threshold)return null;

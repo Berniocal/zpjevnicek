@@ -150,7 +150,17 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
  if(!lyrics[which])return false;
  // A late match can re-sync the engine but cannot rewind the local display.
  // A tap (or an explicit position sent by the host) remains an intentional seek.
- if(!remote&&source!=='manual'&&shown&&which<shown.index)return false;
+ if(!remote&&source!=='manual'&&shown&&which<shown.index){
+  // When the real performance catches up behind a preview, renew the
+  // recovery budget without winding back either screen or training tempo.
+  if(shown.estimated&&!estimated&&which>(guitar.confirmed?.index??-1)&&time>=(guitar.confirmed?.time??-Infinity)){
+   guitar.confirmed={index:which,estimated:false,source,time};
+   guitar.tempo.confirm(which,time,lyrics,{trustedInterval:false});
+   lastConfirmedAt=Math.max(lastConfirmedAt,time*RATE);guitar.recoveryChord=null;
+   if(source==='voice')focus=Math.max(focus,which);
+  }
+  return false;
+ }
  clearAnchors();
  if(!remote){
   shown={index:which,estimated,source,time};
@@ -211,7 +221,10 @@ function guitarProbe(end=written){
  for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(end-CHORD_SAMPLES+i)%ring.length];
  const time=(end-CHORD_SAMPLES/2)/RATE,d=guitar.detector,seq=guitar.sequence;
  const lyrics=rows();
- const expected=d.rapidCount>=3&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]?.id??null:null;
+ // The shorter window improves timing only once the score is in sync.
+ // It cannot promote a distant guess or resync an uncertain progression.
+ const upcoming=d.rapidCount>=3&&seq.synchronized&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]:null;
+ const expected=upcoming&&upcoming.row<=seq.row+1?upcoming.id:null;
  const change=d.push(guitar.sample,time,expected);
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
