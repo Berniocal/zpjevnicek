@@ -2588,6 +2588,17 @@
     }
   },
   {
+    "id": "236-tulacky-rano-jan-nedved",
+    "number": 236,
+    "title": "Tulácký ráno",
+    "author": "Jan Nedvěd",
+    "file": "songs/236-tulacky-rano-jan-nedved.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 85
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
