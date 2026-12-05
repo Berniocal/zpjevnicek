@@ -259,3 +259,6 @@ assert.equal(entry.row,transition-1,'a tempo preview does not move the chord tra
 assert.equal(entry.hear(same,verses),null);
 assert.equal(entry.hear(verses[transition].chords.find(c=>c!==same),verses),transition,'the next distinct chord confirms the entrance');
 console.log('Real Milionář section: inherited chord, bounded timed preview, and independent chord confirmation: OK');
+assert.deepEqual(['Fmaj','Fmaj2D','(Fmaj7)','F6','Fadd9','Fmaj9'].map(chordId),Array(6).fill(chordId('F')));
+assert.deepEqual(['Am1D','Ami9','Ami6','(Ami)'].map(chordId),Array(4).fill(chordId('Am')));
+assert.deepEqual(['Asus2','H5','Ebdim'].map(chordId),[null,null,null],'do not guess a major or minor chord from other chord types');

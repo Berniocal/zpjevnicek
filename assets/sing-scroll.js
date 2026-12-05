@@ -1,7 +1,7 @@
 export const MIN_SPEED=17, MAX_SPEED=125;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 
-export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null){
+export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null,secondPass=false){
  const v=view.getBoundingClientRect();
  const upper=Math.max(v.top,chromeBottom)+6;
  const room=Math.max(40,v.bottom-upper);
@@ -21,15 +21,21 @@ export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null){
   }
  }
  const limit=x=>Math.max(0,Math.min(max,x));
- let ceiling=previous-upper;
+ let reference=raw,ceiling=previous-upper;
  if(pin?.start){
+  // The whole first pass uses the opening marker as its scroll anchor.
+  // Never chase the active lyric away from the top of the repeat.
   const start=pin.start.getBoundingClientRect().top;
-  const context=pin.context?.getBoundingClientRect().top??start;
   const end=pin.end?.getBoundingClientRect().bottom??start;
-  const reserve=end-context<=v.bottom-upper;
-  ceiling=Math.min(ceiling,view.scrollTop+(reserve?context:start)-upper);
+  const reserve=(pin.contextRows??[pin.context]).find(candidate=>candidate&&
+   end-candidate.getBoundingClientRect().top<=v.bottom-upper);
+  reference=view.scrollTop+start;
+  ceiling=view.scrollTop+(reserve?.getBoundingClientRect().top??start)-upper;
  }
- return {stopAt:limit(ceiling),restAt:limit(Math.min(raw-third,ceiling)),third:third-upper,half:half-upper};
+ // If the user or a geometry change left the view farther down, do not
+ // make the transition to the repeated print row scroll back on its own.
+ const floor=secondPass?limit(view.scrollTop):0;
+ return {stopAt:Math.max(floor,limit(ceiling)),restAt:Math.max(floor,limit(Math.min(reference-third,ceiling))),third:third-upper,half:half-upper};
 }
 
 // One motion with a smoothed, rate-limited velocity. New rows don't restart easing.

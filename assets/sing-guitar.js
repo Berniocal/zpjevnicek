@@ -4,7 +4,10 @@ import {GUITAR_TEMPLATES} from './sing-guitar-templates.js';
 export const CHORD_SAMPLES=4096, CHORD_HOP=1024, RATE=16000;
 const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:10,H:11};
 export function chordId(symbol){
- const m=/^([A-H])([#♯b♭]?)(m(?:i|in)?)?(?:maj7|7|6|add9)?(?:\/[A-H][#b]?)?$/.exec(String(symbol??'').trim());
+ // These extensions retain the same major/minor triad. Leave suspended,
+ // diminished and power chords unknown instead of guessing their quality.
+ const token=String(symbol??'').trim().replace(/^\(([^()]+)\)$/,'$1').replace(/\d{1,2}[dD]$/,'');
+ const m=/^([A-H])([#♯b♭]?)(m(?:i|in)?)?(?:maj(?:7|9)?|7|6|9|add9)?(?:\/[A-H][#b]?)?$/.exec(token);
  if(!m)return null;
  const accidental=m[2];
  const delta=!accidental?0:('#♯'.includes(accidental)?1:-1);

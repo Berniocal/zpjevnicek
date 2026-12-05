@@ -17,8 +17,7 @@ const bpmTap=document.getElementById('sing-bpm-tap'),bpmReset=document.getElemen
 const bpmSource=document.getElementById('sing-bpm-source'),songId=songTempoKey(params.get('id'));
 let ownBpm=readOwnBpm(songId),referenceBpm=null,taps=[];
 const bpm=()=>ownBpm??referenceBpm?.bpm??null;
-// Initially use score-aware partial harmonies on the song reported here.
-const guideGuitar=songId==='084-u-vcelina-divokej-bill';
+
 function showBpm(message=''){
  if(!bpmInput)return;
  bpmInput.value=bpm()??'';
@@ -91,13 +90,14 @@ async function inspect(){
  cacheState=next;checking=false;renderControls();
 }
 let cachedRows=null;
+const chartChord=token=>token.trim()&&!/^\|+$/.test(token);
 function ordinaryRows(nodes){
  let result=[];let barrier=false,sectionStart=false;
  for(const node of nodes){
   const parts=node.querySelectorAll('.ly');
   const raw=parts.length?[...parts].map(p=>p.textContent).join(''):node.textContent;
   const tokens=words(raw);
-  const chords=(node.dataset.singChords??'').split(/\s+/).filter(Boolean).map(chordId);
+  const chords=(node.dataset.singChords??'').split(/\s+/).filter(chartChord).map(chordId);
   const labeledSection=/^\s*(?:ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(raw);
   const heading=/^\s*\{|^\s*(?:intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(raw);
   sectionStart ||= node.previousElementSibling?.tagName==='BR';
@@ -126,7 +126,7 @@ function writtenRepeatRows(nodes,parsedNodes){
   sectionStart ||= node.previousElementSibling?.tagName==='BR';
   for(const piece of pieces){
    if(piece.marker){entries.push({marker:piece.marker,node,previous});continue;}
-   const text=piece.raw,tokens=words(text),chords=piece.chords.filter(x=>x.trim()).map(chordId);
+   const text=piece.raw,tokens=words(text),chords=piece.chords.filter(chartChord).map(chordId);
    const shortRepeatLabel=parsed&&pieces[0]===piece&&pieces[1]?.marker==='/:'&&/^\s*r[.:]\s*$/i.test(text);
    const labeledSection=shortRepeatLabel||/^\s*(?:ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(text);
    const heading=/^\s*\{|^\s*(?:intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(text);
@@ -230,7 +230,10 @@ function scrollToLine(which,lyrics){
  const line=lyrics[which];
  if(!line)return;
  const context=cachedRows?.context.get(line.sourceRow)??[];
- scroller.to(anchorTarget(view,line.node,chromeBottom,context,line.pin));
+ const firstPass=line.repeatPass===1&&line.pin?{
+  ...line.pin,contextRows:cachedRows?.context.get(Number(line.pin.start?.dataset.singRow))??[]
+ }:undefined;
+ scroller.to(anchorTarget(view,line.node,chromeBottom,context,firstPass,line.repeatPass===2));
 }
 function overdue(lyrics,now=written/RATE){
  const mark=guitar.confirmed;
@@ -266,7 +269,7 @@ function guitarProbe(end=written){
  const hint=bpm();
  const upcoming=d.canUseRapid(hint)&&seq.synchronized&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]:null;
  const expected=upcoming&&upcoming.row<=seq.row+1?upcoming.id:null;
- const change=d.push(guitar.sample,time,expected,hint,guideGuitar?localHarmony(seq,lyrics):null);
+ const change=d.push(guitar.sample,time,expected,hint,localHarmony(seq,lyrics));
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
   if(guitar.support)applyVoiceSupport(lyrics);
