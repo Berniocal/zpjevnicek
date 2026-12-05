@@ -93,8 +93,17 @@ push('D',7.9);
 assert.equal(line(),5,'a stuck follower can tentatively move ahead when it still hears changes');
 assert.equal(ev.at(-1).row,4,'a local tempo guess is not broadcast as confirmed');
 vm.runInContext(`push('Am',8.2);`,session);
-assert.equal(line(),4,'a new harmonic confirmation can bring the tentative scroll back');
-console.log('Shipped controls: chord-only sections, local tentative row, and correction to a confirmed chord: OK');
+assert.equal(line(),5,'recovering the old chord does not pull the tentative row back');
+assert.equal(ev.at(-1).row,4,'do not publish an estimated row as confirmed');
+vm.runInContext(`anchors(4,true,{source:'voice'});`,session);
+assert.equal(line(),5,'late evidence from any automatic source does not move backwards');
+vm.runInContext(`push('F',8.55);`,session);
+assert.equal(line(),5,'the next real chord catches up without a backwards jump');
+assert.equal(ev.at(-1).row,5,'the guessed row is shared when it is confirmed');
+assert.equal(nodes[5].classList.contains('sing-estimated'),false);
+vm.runInContext(`anchors(4,false,{source:'manual'});`,session);
+assert.equal(line(),4,'a deliberate manual reanchor can still move backwards');
+console.log('Shipped controls: chord-only sections, forward-only tentative highlight, and deliberate manual seek: OK');
 
 nodes.forEach((n,i)=>{n.textContent=lines[i];n.dataset.singChords='F C G';});
 vm.runInContext(`
