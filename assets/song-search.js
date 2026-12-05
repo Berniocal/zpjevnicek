@@ -1,0 +1,75 @@
+const tidy=value=>String(value??'').normalize('NFC').toLocaleLowerCase('cs')
+ .replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+const fold=value=>value.normalize('NFD').replace(/\p{M}/gu,'');
+const compact=value=>value.replace(/ /g,'');
+const fields=value=>{const exact=tidy(value);return {exact,folded:fold(exact)};};
+
+export function lyricText(chordPro){
+ let skip=false;
+ return tidy(chordPro.split(/\r?\n/).flatMap(line=>{
+  if(/^\s*\{(?:start_of_(?:tab|grid)|sot|sog)\b/i.test(line)){skip=true;return [];}
+  if(/^\s*\{(?:end_of_(?:tab|grid)|eot|eog)\b/i.test(line)){skip=false;return [];}
+  if(skip||/^\s*(?:\{|https?:\/\/)/i.test(line))return [];
+  // ChordPro uses inline brackets, often inside a sung word.
+  return [line.replace(/\[[^\]\n]*\]/g,'').replace(/\{[^}\n]*\}/g,'').replace(/\/:|:\//g,' ')];
+ }).join(' '));
+}
+
+export function asLyricsIndex(entries){
+ const lyrics=new Map();
+ if(entries&&typeof entries==='object'&&!Array.isArray(entries)){
+  for(const [key,value] of Object.entries(entries)){
+   if(typeof value==='string')lyrics.set(key,{exact:value,folded:fold(value)});
+  }
+ }
+ return lyrics;
+}
+
+function titleScore(exact,loose,query){
+ if(exact===query.exact)return 0;
+ if(exact.startsWith(query.exact+' '))return 1;
+ if(exact.includes(query.exact))return 2;
+ if(loose===query.folded)return 3;
+ if(loose.startsWith(query.folded+' '))return 4;
+ if(loose.includes(query.folded))return 5;
+ if(compact(loose).includes(compact(query.folded)))return 6;
+ return Infinity;
+}
+
+export function rankSongs(songs,term,{lyrics,book='',compare=()=>0}={}){
+ const query=fields(term);
+ const results=[];
+ for(const song of songs){
+  if(book&&!Object.prototype.hasOwnProperty.call(song.books??{},book))continue;
+  if(!query.exact){results.push({song,rank:0});continue;}
+  const title=fields(song.title);
+  let rank=titleScore(title.exact,title.folded,query);
+  if(!Number.isFinite(rank)){
+   const author=fields(song.author);
+   const nums=[song.number,book?song.books?.[book]:null].filter(n=>n!=null).map(String);
+   if(author.exact.includes(query.exact)||nums.includes(query.exact))rank=10;
+   else if(author.folded.includes(query.folded)||nums.some(x=>x.includes(query.exact)))rank=11;
+   else {
+    const text=lyrics?.get(song.file);
+    if(text?.exact.includes(query.exact))rank=20;
+    else if(text?.folded.includes(query.folded))rank=21;
+   }
+  }
+  if(Number.isFinite(rank))results.push({song,rank});
+ }
+ return results.sort((a,b)=>a.rank-b.rank||compare(a.song,b.song)).map(x=>x.song);
+}
+
+export function bindSearchClear(input,button,update){
+ const refresh=()=>{
+  button.hidden=input.value.length===0;
+  update(input.value);
+ };
+ const clear=()=>{input.value='';input.focus();refresh();};
+ input.addEventListener('input',refresh);
+ input.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&input.value){e.preventDefault();e.stopPropagation();clear();}
+ });
+ button.addEventListener('click',clear);
+ return refresh;
+}
