@@ -13,8 +13,20 @@ function make(){
 const ids={};const get=id=>ids[id]??=make();
 const lines=['První sloka','Písnička pokračuje','Přesně slova během akordu','Další sloka','Pokračování bez změny','Konec písně'];
 const nodes=lines.map((raw,i)=>({...make(),textContent:raw,dataset:{singRow:String(i),singChords:['F C','Am G','G','F C','Am G','F C'][i]},querySelectorAll:()=>[]}));
-const view=get('view');view.firstElementChild={};view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
-const session={...guitar,...windowing,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){},stop(){},moving:()=>false}),
+const view=get('view'),viewEvents=new Map();
+view.firstElementChild={};
+view.addEventListener=(type,handler)=>viewEvents.set(type,[...(viewEvents.get(type)??[]),handler]);
+view.dispatchEvent=e=>{for(const handler of viewEvents.get(e.type)??[])handler(e);};
+let ms=1000,tid=0,hidden=false,retargets=0,stops=0;
+const timers=new Map();
+function tick(by){
+ ms+=by;
+ for(const [id,t] of timers)if(t.at<=ms){timers.delete(id);t.fn();}
+}
+view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
+const session={...guitar,...windowing,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
+ Date:{now:()=>ms},setTimeout:(fn,delay)=>{timers.set(++tid,{fn,at:ms+delay});return tid;},clearTimeout:id=>timers.delete(id),
+ justSwipedTs:0,setChromeHidden:b=>{hidden=b;session.document.body.classList[b?'add':'remove']('chrome-hidden');},
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
  savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,SING_PREF_KEY:'test',readSingPreferences:()=>({enabled:false,microphone:false}),saveSingPreferences:value=>value,
  document:{getElementById:get,body:make(),addEventListener(){}},
@@ -101,3 +113,40 @@ assert.equal(ev.at(-1).row,3,'the voice reanchor drives the same position in sha
 vm.runInContext(`push('F',4);`,session);
 assert.equal(line(),4,'a known chord resumes leadership after the voice takes over');
 console.log('Shipped controls: ongoing guitar, voice fragment reanchoring after a tempo stall, chord-first resumes: OK');
+
+const doubleCode=html.slice(html.indexOf('function wireDoubleToggle()'),html.indexOf('function wireSwipeNavigation()'));
+vm.runInContext(doubleCode+'wireDoubleToggle();',session);
+const clickTarget={closest:selector=>selector==='.line'?nodes[1]:null};
+const send=(type,opts={})=>{
+ const e={type,target:clickTarget,preventDefault(){this.defaultPrevented=true;},...opts};
+ view.dispatchEvent(e);return e;
+};
+const runBefore=vm.runInContext('run',session);
+const stopsBefore=stops,retargetsBefore=retargets;
+send('click',{detail:1,pointerType:'mouse'});
+tick(250);
+assert.equal(line(),4,'first click of a desktop double click does not immediately select a lyric');
+send('click',{detail:2,pointerType:'mouse'});
+assert.equal(send('dblclick',{detail:2,pointerType:'mouse'}).defaultPrevented,true);
+tick(540);
+assert.equal(hidden,true);
+assert.equal(line(),4);assert.equal(vm.runInContext('run',session),runBefore);
+assert.equal(stops,stopsBefore);assert.ok(retargets>retargetsBefore,'recompute active scroll bounds without stopping capture');
+const finger={clientX:40,clientY:75};
+const touchStart=()=>send('touchstart',{touches:[finger]});
+const touchEnd=()=>send('touchend',{touches:[],changedTouches:[finger]});
+touchStart();tick(40);touchEnd();send('click',{detail:1,pointerType:'touch'});
+tick(170);touchStart();tick(30);
+assert.equal(touchEnd().defaultPrevented,true);
+send('click',{detail:1,pointerType:'touch'});send('dblclick',{detail:2});
+tick(550);
+assert.equal(hidden,false,'touch double tap toggles just once, including a synthetic mouse event');
+assert.equal(line(),4);assert.equal(vm.runInContext('run',session),runBefore);
+touchStart();tick(30);touchEnd();send('click',{detail:1,pointerType:'touch'});
+tick(360);assert.equal(line(),1,'one touch still selects a lyric');
+const target3={closest:selector=>selector==='.line'?nodes[3]:null};
+send('click',{detail:1,pointerType:'mouse',target:target3});
+tick(530);assert.equal(line(),3,'one mouse click still selects a lyric');
+send('click',{detail:1,pointerType:'mouse'});send('touchmove');tick(530);
+assert.equal(line(),3,'moving the text cancels delayed selection');
+console.log('Real header and lyric handlers: mouse and touch doubles only toggle toolbar; a single tap still reanchors: OK');
