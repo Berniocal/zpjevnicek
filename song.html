@@ -124,7 +124,17 @@
   .sing-active .line{cursor:pointer}
   .sing-active .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
   #sing-floating{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:6}
-  #sing-floating button{background:#781b26;color:white;border:1px solid #fa8d95;min-height:42px}
+  .sing-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  #sing-toggle[aria-pressed=true]{border-color:#62d89f;color:#a6f1c7}
+  #sing-options>summary{list-style:none;padding:7px;line-height:1;border:1px solid #536781;border-radius:6px}
+  #sing-options>summary::-webkit-details-marker{display:none}
+  #sing-options[open]{flex-basis:100%}
+  #sing-delete svg,#sing-mic svg{width:21px;height:21px;display:block}
+  #sing-delete{min-width:42px;min-height:38px;display:grid;place-items:center}
+  #sing-delete[hidden]{display:none}
+  #sing-floating button{display:grid;place-items:center;background:#182942;color:white;border:1px solid #89adcd;border-radius:50%;width:48px;height:48px;padding:0;box-shadow:0 2px 8px #0006}
+  #sing-mic[aria-pressed=true]{background:#781b26;border-color:#fa8d95}
+  #sing-mic[aria-pressed=true] .mic-slash{display:none}
   #sing-floating[hidden]{display:none}
 </style>
 </head>
@@ -234,30 +244,40 @@
             </button>
           </span>
 
-          <details id="sing-controls" class="sing-controls">
-            <summary>Posun podle zpěvu</summary>
-            <div class="sing-actions">
-              <button id="sing-toggle" type="button" aria-pressed="false">Připravit posun podle zpěvu</button>
-              <label for="sing-language">Jazyk</label>
-              <select id="sing-language">
-                <option value="czech">Čeština</option>
-                <option value="slovak">Slovenština</option>
-                <option value="english">Angličtina</option>
-              </select>
-              <label for="sing-model">Model</label>
-              <select id="sing-model">
-                <option value="ctc">České sledování textu</option>
-                <option value="base">Whisper přesnější</option>
-                <option value="tiny">Úsporný</option>
-              </select>
+          <div id="sing-controls" class="sing-controls">
+            <div class="sing-main">
+              <button id="sing-toggle" type="button" aria-pressed="false" disabled>Posun podle zpěvu</button>
+              <details id="sing-options">
+                <summary title="Jazyk a nastavení modelu" aria-label="Jazyk a nastavení modelu">⚙</summary>
+                <div class="sing-actions">
+                  <label for="sing-language">Jazyk</label>
+                  <select id="sing-language">
+                    <option value="czech">Čeština</option>
+                    <option value="slovak">Slovenština</option>
+                    <option value="english">Angličtina</option>
+                  </select>
+                  <label for="sing-model">Model</label>
+                  <select id="sing-model">
+                    <option value="ctc">České sledování textu</option>
+                    <option value="base">Whisper přesnější</option>
+                    <option value="tiny">Whisper úsporný</option>
+                  </select>
+                  <button type="button" id="sing-delete" hidden aria-label="Smazat vybraný model ze zařízení" title="Smazat vybraný model ze zařízení">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
+                  </button>
+                </div>
+                <p class="sing-note" id="sing-storage"></p>
+              </details>
             </div>
-            <p class="sing-note" id="sing-status" role="status">Zkušební funkce. Český režim hledá shodu přímo v textu. Poprvé stáhne asi 32 MB. Zvuk zůstává v zařízení.</p>
-          </details>
+            <p class="sing-note" id="sing-status" role="status" hidden></p>
+          </div>
         </div>
       </div>
 
       <div id="view"></div>
-      <div id="sing-floating" hidden><button type="button" id="sing-stop">Vypnout mikrofon</button></div>
+      <div id="sing-floating" hidden><button type="button" id="sing-mic" aria-label="Zapnout mikrofon" title="Zapnout mikrofon" aria-pressed="false">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/><path class="mic-slash" d="M2 2l20 20" stroke-width="2.5"/></svg>
+      </button></div>
     </div>
   </div>
 
@@ -627,7 +647,7 @@ function fixChordOverlaps(root){
 /* --- Layout helpers --- */
 function relayoutChords(){ const cp=document.querySelector('#view .cp'); if(!cp) return; requestAnimationFrame(()=>fixChordOverlaps(cp)); }
 function updateChromeHeight(){ const ch=document.getElementById('chrome'); const h=ch?ch.getBoundingClientRect().height:0; document.documentElement.style.setProperty('--chromeH',(h||0)+'px'); }
-document.getElementById('sing-controls')?.addEventListener('toggle',updateChromeHeight);
+document.getElementById('sing-options')?.addEventListener('toggle',updateChromeHeight);
 if ('ResizeObserver' in window) new ResizeObserver(updateChromeHeight).observe(document.getElementById('sing-controls'));
 function setChromeHidden(h){ CHROME_HIDDEN=!!h; document.body.classList.toggle('chrome-hidden', CHROME_HIDDEN); localStorage.setItem('chromeHidden', CHROME_HIDDEN?'1':'0'); updateChromeHeight(); }
 
@@ -683,13 +703,17 @@ function wireSwipeNavigation(){
 }
 
 
+function replaceInSongbook(destination){
+  window.dispatchEvent(new CustomEvent('zpj-sing-navigate',{detail:destination}));
+  location.replace(destination);
+}
 function goNextSong(){
   if (SONGS_LIST.length < 2 || SONG_INDEX < 0) return;
   const next=(SONG_INDEX+1)%SONGS_LIST.length;
   const nxtId = SONGS_LIST[next];
  const extra = (plId ? `&pl=${encodeURIComponent(plId)}` : '') +
               (book ? `&book=${encodeURIComponent(book)}` : '');
-  location.replace(`song.html?id=${encodeURIComponent(nxtId)}${extra}`);
+  replaceInSongbook(`song.html?id=${encodeURIComponent(nxtId)}${extra}`);
 }
 function goPrevSong(){
   if (SONGS_LIST.length < 2 || SONG_INDEX < 0) return;
@@ -698,7 +722,7 @@ function goPrevSong(){
  const extra = (plId ? `&pl=${encodeURIComponent(plId)}` : '') +
               (book ? `&book=${encodeURIComponent(book)}` : '');
 
-  location.replace(`song.html?id=${encodeURIComponent(prvId)}${extra}`);
+  replaceInSongbook(`song.html?id=${encodeURIComponent(prvId)}${extra}`);
 }
 
 /* --- velikost textu napříč PWA --- */
@@ -781,15 +805,15 @@ if (book){
 }
   if (plId){
     backLink.textContent = '← Zpět na playlist';
-    backLink.onclick = (e)=>{ e.preventDefault(); location.replace('/zpjevnicek/index.html#pl:' + encodeURIComponent(plId)); };
+    backLink.onclick = (e)=>{ e.preventDefault(); replaceInSongbook('/zpjevnicek/index.html#pl:' + encodeURIComponent(plId)); };
   } else if (book){
     backLink.textContent = '← Zpět na zpěvník';
-    backLink.onclick = (e)=>{ e.preventDefault(); location.replace('/zpjevnicek/'); };
+    backLink.onclick = (e)=>{ e.preventDefault(); replaceInSongbook('/zpjevnicek/'); };
   } else {
     backLink.textContent = '← Zpět na seznam';
     // V režimu sdílení může "hlavní" během připojení vystřídat víc písní.
     // Aby tlačítko Zpět (i HW back) neprocházelo historii písní, vracíme se vždy přímo na seznam.
-    backLink.onclick = (e)=>{ e.preventDefault(); location.replace('/zpjevnicek/'); };
+    backLink.onclick = (e)=>{ e.preventDefault(); replaceInSongbook('/zpjevnicek/'); };
   }
 
   // 5) Render: ChordPro vs. AlphaTab
@@ -1016,11 +1040,11 @@ if ('serviceWorker' in navigator) {
 window.addEventListener('popstate', (e) => {
   e.preventDefault();
   // NIKDY neprocházej historii písní – vždy zpět na seznam (playlist / zpěvník / hlavní seznam)
-  if (plId) location.replace('/zpjevnicek/index.html#pl:' + encodeURIComponent(plId));
-  else location.replace('/zpjevnicek/');
+  if (plId) replaceInSongbook('/zpjevnicek/index.html#pl:' + encodeURIComponent(plId));
+  else replaceInSongbook('/zpjevnicek/');
 });
 
-load();
+load().catch(()=>{document.getElementById('title').textContent='Píseň se nepodařilo načíst';}).finally(()=>{window.zpjSongLoaded=true;window.dispatchEvent(new Event('zpj-song-loaded'));});
 </script>
 
 <!-- ======================== SDÍLENÍ OVÁDÁNÍ (Firebase) ========================
@@ -1326,7 +1350,7 @@ function listenCurrent(code){
 
     const here = location.pathname + location.search;
     // Nepřidávej do historie další písně – aby HW "Zpět" i "Zpět na seznam" neprocházely minulými písněmi.
-    if (want !== here) location.replace(want);
+    if (want !== here) replaceInSongbook(want);
   };
   onValue(c, cb);
   return ()=> off(c, 'value', cb);
@@ -1580,6 +1604,6 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 
 
   
-<script type="module" src="/zpjevnicek/assets/sing-follow.js"></script>
+<script type="module" src="/zpjevnicek/assets/sing-controls.js"></script>
 </body>
 </html>
