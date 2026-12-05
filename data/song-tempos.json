@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T17:49:37+00:00",
+  "updatedAt": "2026-12-05T18:15:05+00:00",
   "songs": {
     "003-dubovy-stul-pavel-helan": {
       "bpm": 161,
@@ -792,6 +792,350 @@
       "url": "https://api.reccobeats.com/v1/track/1848e975-9747-4fa3-942b-dc9dd5af675e/audio-features",
       "track": "https://open.spotify.com/track/4C5UqC5BEjVD5JWtPlQ1X3",
       "isrc": "CZA168300280"
+    },
+    "182-kdyz-me-brali-za-vojaka-jaromir-nohavica": {
+      "bpm": 88,
+      "recording": "Kdyz me brali za vojaka · Jaromir Nohavica",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/8004520c-eceb-49d9-b9b3-b594c8d85d55/audio-features",
+      "track": "https://open.spotify.com/track/34tLUhg2yRyewB16h6WSJp",
+      "isrc": "CZA231201884"
+    },
+    "184-podvod-jan-nedved": {
+      "bpm": 112,
+      "recording": "Podvod · Jan Nedved, Brontosauri",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/38738145-8714-4132-85fd-c1a10d6b4664/audio-features",
+      "track": "https://open.spotify.com/track/4GDSFmvEeZwz6CyCJth9wd",
+      "isrc": "CZA100110085"
+    },
+    "187-motyli-mandrage": {
+      "bpm": 106,
+      "recording": "Motýli · Mandrage",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/d834e3f2-02da-4acb-b888-88aed1ffa6ec/audio-features",
+      "track": "https://open.spotify.com/track/32DWJKw2RH44E50stKxDm4",
+      "isrc": "CZUM71700360"
+    },
+    "188-nikde-zadnej-snih-pokac": {
+      "bpm": 125,
+      "recording": "Nikde žádnej sníh · Pokáč",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/719d3eb6-1b93-4816-b3f7-e946e9451393/audio-features",
+      "track": "https://open.spotify.com/track/0PVTLqGuUdeYy33AXadsDg",
+      "isrc": "CZA231600314"
+    },
+    "189-mam-doma-kocku-pokac": {
+      "bpm": 126,
+      "recording": "Mám doma kočku · Pokáč",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/8702dc90-6ceb-48cf-8d8d-723b0da6f472/audio-features",
+      "track": "https://open.spotify.com/track/0Wjb5mkidNaZUaC7lVdAMz",
+      "isrc": "CZA231700168"
+    },
+    "189-probuzeni-pokac": {
+      "bpm": 104,
+      "recording": "Probuzení · Pokáč",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/01474295-7fdf-40d4-8138-dee156eff034/audio-features",
+      "track": "https://open.spotify.com/track/3olYhdcCrT5AI9XnP89VfE",
+      "isrc": "CZA231900192"
+    },
+    "191-vymlaceny-entry-pokac": {
+      "bpm": 170,
+      "recording": "Vymlácený entry · Pokáč",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/8f10fe3f-551b-4b5b-91a3-29cdcfd9b847/audio-features",
+      "track": "https://open.spotify.com/track/4TbBexJ8gwjFvd1J6PEgjE",
+      "isrc": "CZA231500284"
+    },
+    "192-je-to-tak-michal-horak": {
+      "bpm": 90,
+      "recording": "Je to tak · Michal Horák, mrtě dětí",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/d5866585-f6c3-49e9-884a-1891c46e4ee5/audio-features",
+      "track": "https://open.spotify.com/track/2YpKCKFhYOz9FYcma5pyK4",
+      "isrc": "CZA161900881"
+    },
+    "193-jeste-jednu-noc-jelen": {
+      "bpm": 178,
+      "recording": "Ještě jednu noc · Jelen",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/0dcae18d-c03a-4d2e-9020-7e3cd47a6c6e/audio-features",
+      "track": "https://open.spotify.com/track/2jPnCJF0IvX7x9utW1MOfQ",
+      "isrc": "CZW852100005"
+    },
+    "195-hej-teto-michal-horak": {
+      "bpm": 130,
+      "recording": "Hej Teto! · Michal Horák",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/98b2c567-575f-4098-af9d-b36af1e3229d/audio-features",
+      "track": "https://open.spotify.com/track/1vMnoOz00qNAIiEmVRzs5i",
+      "isrc": "CZA163359989"
+    },
+    "196-v-7-25-michal-horak": {
+      "bpm": 132,
+      "recording": "V 7:25 · Michal Horák",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/c2f95ed8-3953-4499-83ac-2fa597374b48/audio-features",
+      "track": "https://open.spotify.com/track/247O9H7nxLtosVL4uxBjAp",
+      "isrc": "CZA161901278"
+    },
+    "199-za-tebou-peha": {
+      "bpm": 83,
+      "recording": "Za tebou · Katka Knechtova, Peha",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/ccb3acb5-fe1d-4600-81f9-e38af5b68191/audio-features",
+      "track": "https://open.spotify.com/track/0aUgPnpwRL6s7n4CIywJfC",
+      "isrc": "CZA110500020"
+    },
+    "200-z-diplomky-nemam-nic-michal-horak": {
+      "bpm": 200,
+      "recording": "Z diplomky nemám nic · Michal Horák",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/9664e5b1-5b89-43ab-9cba-edb402fef45a/audio-features",
+      "track": "https://open.spotify.com/track/0JLQyxcv4Sk6lvNNGeqboO",
+      "isrc": "CZA162101421"
+    },
+    "201-naporad-pokac": {
+      "bpm": 70,
+      "recording": "Napořád · Pokáč",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/6d67a685-5efb-426b-a9b7-de68bc603617/audio-features",
+      "track": "https://open.spotify.com/track/1eBKOibm26rlFvfjHlGeyC",
+      "isrc": "CZA232200531"
+    },
+    "202-litej-davidovi-mirai": {
+      "bpm": 128,
+      "recording": "Lítej (Davidovi) · Mirai",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/f82cfac3-b628-4848-ba03-207926f4495b/audio-features",
+      "track": "https://open.spotify.com/track/28yArnPkJk7XDWnr7cnl6g",
+      "isrc": "CZUM72100771"
+    },
+    "204-rodinny-typ-pokac": {
+      "bpm": 176,
+      "recording": "Rodinný typ · Pokáč",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/0462d0b6-708d-4858-8653-45c8409c331d/audio-features",
+      "track": "https://open.spotify.com/track/2EAPCkTFDN6MR8AMmdceOW",
+      "isrc": "CZA232200672"
+    },
+    "209-dokud-se-zpiva-jaromir-nohavica": {
+      "bpm": 136,
+      "recording": "DOKUD SE ZPIVA · Jaromir Nohavica",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/ef70e0ce-c8c9-4441-a1ab-2327e871270b/audio-features",
+      "track": "https://open.spotify.com/track/4dzRWg8zobEP3T3VRp2fwT",
+      "isrc": "CZA239800150"
+    },
+    "211-bude-mi-lehka-zem-petr-hapka": {
+      "bpm": 120,
+      "recording": "Bude mi lehká zem · Petr Hapka, Jana Kirschner",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/5cbce452-444f-459a-89aa-1861b4e4eeae/audio-features",
+      "track": "https://open.spotify.com/track/1k9KIM6nJWApAVkhoP5XaU",
+      "isrc": "CZA110102001"
+    },
+    "212-co-bylo-dal-jelen": {
+      "bpm": 120,
+      "recording": "Co bylo dal? · Jelen, Jana Kirschner",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/beb23018-5af8-48cb-a115-e8bda0b6a69a/audio-features",
+      "track": "https://open.spotify.com/track/3QAc0J6eX4bKt4bKhddcmj",
+      "isrc": "CZW851400027"
+    },
+    "213-klidna-jako-voda-jelen": {
+      "bpm": 78,
+      "recording": "Klidná jako voda · Jelen",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/b7af936b-80a2-4681-8a1b-6153c2db5191/audio-features",
+      "track": "https://open.spotify.com/track/2ia95mzC0JceWNulatZHLy",
+      "isrc": "CZW851600013"
+    },
+    "214-rada-se-miluje-karel-plihal": {
+      "bpm": 94,
+      "recording": "Rada se miluje · Karel Plíhal",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/7f0232db-0b9f-43ec-8646-42e120a70a1c/audio-features",
+      "track": "https://open.spotify.com/track/0qO6ZAdEUCDKXurF5SwLsa",
+      "isrc": "CZA231201021"
+    },
+    "215-velrybarska-vyprava-pacifik": {
+      "bpm": 137,
+      "recording": "Velrybářská Výprava · Pacifik",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/f270e0eb-d219-4159-ba63-4aa69f2b6f88/audio-features",
+      "track": "https://open.spotify.com/track/76kNXPVtP2hz2Q1iHRdKN8",
+      "isrc": "CZA168200396"
+    },
+    "220-dole-v-dole-kabat": {
+      "bpm": 136,
+      "recording": "Dole v dole · Kabát",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/a76981d0-fa2f-41f7-bd55-7a0a2409e9b5/audio-features",
+      "track": "https://open.spotify.com/track/63eXDWtCoO12Y1Sre61GBB",
+      "isrc": "CZA230300335"
+    },
+    "221-proklinam-janek-ledecky": {
+      "bpm": 121,
+      "recording": "Proklínám · Janek Ledecky",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/ffe70aa3-6cba-4415-af9d-5575434f8891/audio-features",
+      "track": "https://open.spotify.com/track/36ZYgm1EOxIXTODhU9Wmwj",
+      "isrc": "CZA110306052"
+    },
+    "223-holubi-dum-jiri-schelinger": {
+      "bpm": 85,
+      "recording": "Holubí Dům · Jiří Schelinger, Karel Šíp",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/97e3b5d1-e240-4921-b599-3aef1e147833/audio-features",
+      "track": "https://open.spotify.com/track/5Us0TKtDhVUisoXqiJajA4",
+      "isrc": "CZA161003699"
+    },
+    "224-rosa-na-kolejich-wabi-danek": {
+      "bpm": 140,
+      "recording": "Rosa Na Kolejich · Wabi Danek",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/36af21e5-4b53-4755-8c18-0de7cfdb0dcf/audio-features",
+      "track": "https://open.spotify.com/track/3HmfN0XFimrbJXW9NMo9Z7",
+      "isrc": "CZUM70800449"
+    },
+    "226-blaznova-ukolebavka-pavel-dydovic": {
+      "bpm": 160,
+      "recording": "Blaznova Ukolebavka · Pavel Dydovič, Frantisek Nedved",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/e6385a1e-fd1f-4f1d-8afa-4a698fa621dc/audio-features",
+      "track": "https://open.spotify.com/track/2hx89PGdddRRZlRYlXmu4P",
+      "isrc": "CZUM70800442"
+    },
+    "228-rana-v-trave-zalman-a-spol": {
+      "bpm": 203,
+      "recording": "Rána v trávě · Zalman a spol.",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/00f1c587-e0ff-469a-85da-a527d05cf6f0/audio-features",
+      "track": "https://open.spotify.com/track/5Fqr9udM8U4EknAMCaP9dD",
+      "isrc": "CZA120003040"
+    },
+    "231-to-mame-mladez-petra-janu": {
+      "bpm": 168,
+      "recording": "To Máme Mládež · Věra Špinarová, Petra Janů",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/34fc3ba9-215e-451d-b9f5-33bafd0d63bc/audio-features",
+      "track": "https://open.spotify.com/track/671xUTARSWMqkW6dfuF29e",
+      "isrc": "CZA161101739"
+    },
+    "233-lachtani-jaromir-nohavica": {
+      "bpm": 106,
+      "recording": "Lachtani · Jaromir Nohavica",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/4c35a7af-501d-4b55-a906-0f375e8a593a/audio-features",
+      "track": "https://open.spotify.com/track/5v40ZkPeWC8qvh6gKEKAP0",
+      "isrc": "CZA239400205"
+    },
+    "403-chybis-mi-tomas-klus": {
+      "bpm": 90,
+      "recording": "Chybis mi · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/c4f76df0-dc64-405d-a819-dbd9e506a1a2/audio-features",
+      "track": "https://open.spotify.com/track/4IWtHq26aNMy14waFt9G73",
+      "isrc": "CZA210801135"
+    },
+    "404-pricichnuti-alergikovo-tomas-klus": {
+      "bpm": 142,
+      "recording": "Pricichnuti alergikovo · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/d4dee8f5-ffe2-414e-8bff-11ef4e937099/audio-features",
+      "track": "https://open.spotify.com/track/7kzc7jrg3BeCHUQxd2HEhN",
+      "isrc": "CZA210900995"
+    },
+    "405-laska-tomas-klus": {
+      "bpm": 97,
+      "recording": "Laska · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/9281736c-6869-4aba-88bc-80a0f7430ccf/audio-features",
+      "track": "https://open.spotify.com/track/6SZpN8SD2wm3PGeDGSPeVs",
+      "isrc": "CZA210701034"
+    },
+    "406-jaroslava-tomas-klus": {
+      "bpm": 120,
+      "recording": "Jaroslava · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/439c787d-cf05-40b5-aef1-2b697fc49a51/audio-features",
+      "track": "https://open.spotify.com/track/4sA8cCIoDYyq3ouqwhVOh4",
+      "isrc": "CZA210701045"
+    },
+    "407-sentiment-na-tri-body-tomas-klus": {
+      "bpm": 171,
+      "recording": "Sentiment na tri body · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/fd1c71f5-02fa-4c58-b736-117e584f9dbe/audio-features",
+      "track": "https://open.spotify.com/track/5Vyj336IfsIUAK8evVPj9B",
+      "isrc": "CZA210901007"
+    },
+    "409-damukluv-mec-tomas-klus": {
+      "bpm": 80,
+      "recording": "Inzerat · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/98375e12-c469-4b2f-ac12-e5ad411d03da/audio-features",
+      "track": "https://open.spotify.com/track/5OBJNTUGZrOY5pCZf5ojRQ",
+      "isrc": "CZA210701035"
+    },
+    "411-jsousedky-tomas-klus": {
+      "bpm": 122,
+      "recording": "Jsousedky · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/95e7a85f-62aa-44ce-8691-bc97d2d59275/audio-features",
+      "track": "https://open.spotify.com/track/5Vm8rrm4oPNxKoQid3VMRd",
+      "isrc": "CZA210701037"
+    },
+    "413-balada-tomas-klus": {
+      "bpm": 113,
+      "recording": "Balada · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/32bc86e3-2f7a-4b9b-b5d4-c4a437bd2e0b/audio-features",
+      "track": "https://open.spotify.com/track/1KYhKbsRIbphzfwQkoSJo4",
+      "isrc": "CZA210701043"
+    },
+    "414-psano-u-zprav-tomas-klus": {
+      "bpm": 124,
+      "recording": "Psano u zprav · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/12614c2d-4517-471c-b6a4-e63d59b15bba/audio-features",
+      "track": "https://open.spotify.com/track/0BfZMADcanDlsSPLPgxhKT",
+      "isrc": "CZA210901002"
+    },
+    "415-do-nebe-tomas-klus": {
+      "bpm": 87,
+      "recording": "Do nebe · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/d503aac7-220f-4226-83cc-51d148de2e8d/audio-features",
+      "track": "https://open.spotify.com/track/7DvYURojhAB9o1A1MT8g6p",
+      "isrc": "CZA210701031"
+    },
+    "417-jednoducha-tomas-klus": {
+      "bpm": 110,
+      "recording": "Jednoducha · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/61384cf2-8b54-4203-9ed7-92160ecd0ccf/audio-features",
+      "track": "https://open.spotify.com/track/1ZOQH4R0gUQTpQR0dwbehP",
+      "isrc": "CZA210701044"
+    },
+    "418-valecna-tomas-klus": {
+      "bpm": 94,
+      "recording": "Valecna · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/b4688276-1144-4007-ace7-89f4641559b7/audio-features",
+      "track": "https://open.spotify.com/track/34ZgKsgvULUgVdAqNqrLcc",
+      "isrc": "CZA210701040"
+    },
+    "419-kfjetina-tomas-klus": {
+      "bpm": 174,
+      "recording": "Kfjetina · Tomas Klus",
+      "source": "ReccoBeats",
+      "url": "https://api.reccobeats.com/v1/track/d9be054f-fdb5-4720-9324-f0f4601618a3/audio-features",
+      "track": "https://open.spotify.com/track/3M3nNg0s9DRfR49BEcSAEH",
+      "isrc": "CZA210701029"
     }
   }
 }
