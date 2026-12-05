@@ -206,3 +206,32 @@ assert.equal(riff.hear(9,tricky,2,true),1,'a spectrally certain chord can skip o
 riff.reset(0);riff.hear(0,tricky);riff.hear(7,tricky);
 assert.equal(riff.hear(2,tricky,2,true),null,'a different chord alone cannot jump past multiple expected markers');
 assert.equal(voiceCanSupport({...heard,strong:true},shown,8.2,true,8.1,false),true,'strong distinctive voice advances while guitar continues');
+
+const timed=new ChordDetector();
+const gProfile=Array.from({length:24},(_,i)=>Number(i===7||i===19));
+const cProfile=Array.from({length:24},(_,i)=>Number(i===0||i===12));
+let elapsed=0;
+function labelWithProfile(id,profile,confident=true){
+ timed.classify=()=>{timed.profile=profile;timed.confident=confident;return id;};
+ elapsed+=CHORD_HOP/RATE;
+ return timed.push(empty,elapsed);
+}
+for(let i=0;i<34;i++)labelWithProfile(chordId('G'),gProfile);
+labelWithProfile(chordId('C'),gProfile);
+assert.equal(labelWithProfile(chordId('C'),gProfile),null,'two high confidence labels with a held spectrum are not a quick transition');
+assert.equal(timed.stable,chordId('G'));
+labelWithProfile(chordId('G'),gProfile);
+labelWithProfile(chordId('C'),cProfile);
+assert.equal(labelWithProfile(chordId('C'),cProfile)?.to,chordId('C'),'clear harmonic and bass change takes two windows even after sustain');
+
+const pickup=[{chords:[0,5,7]},{chords:[5,9]},{chords:[7,0]}];
+riff.reset(0);
+assert.equal(riff.hear(7,pickup,.5,true),null,'can lock mid-row without moving the display');
+assert.equal(riff.current,7);
+assert.equal(riff.hear(2,pickup,1.8,true),null,'unwritten D cannot advance');
+assert.equal(riff.hear(5,pickup,3,true),1,'a clear next written chord does not wait for another subsequent change');
+const almost=pickup.map(l=>({...l}));
+almost[1].barrier=true;
+riff.reset(0);riff.hear(7,almost,.5,true);
+assert.equal(riff.hear(5,almost,3,true),null,'a section boundary still requires strong context');
+console.log('Verified spectrum change bypasses only the extra stabilization delay; exact chart rejoin is immediate: OK');

@@ -56,7 +56,12 @@ export class ChordSequence {
    if(chord===start)return this.lock({id:chord,row:this.row,offset:line.chords.length?0:-1});
   }
   const next=this.ahead(lines,this.row,this.offset,this.current,3);
-  if(this.synchronized&&next[0]?.id===chord)return this.lock(next[0]);
+  if(next[0]?.id===chord&&(this.synchronized||confirmedChange&&this.offset>=0))return this.lock(next[0]);
+  // Opening/tapping a song mid-line need not wait for its first chord to recur.
+  if(this.offset<0&&confirmedChange){
+   const here=next.filter(at=>at.row===this.row&&at.id===chord);
+   if(here.length===1)return this.lock(here[0]);
+  }
   if(this.pending&&time-this.pending.time<=2.4){
    const fits=this.pending.matches.map(at=>this.ahead(lines,at.row,at.offset,at.id,1)[0]).filter(at=>at?.id===chord);
    if(fits.length===1)return this.lock(fits[0]);
@@ -140,7 +145,7 @@ export class ChordDetector {
   this.buffers={real:new Float32Array(size),imag:new Float32Array(size),power:new Float32Array(400)};
   this.templates=templates;this.reset();
  }
- reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;}
+ reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;this.reliable=false;this.profile=null;this.reference=null;}
  features(input){
   if(input.length!==size||!spectra(this.buffers,input))return null;
   const p=this.buffers.power, notes=new Float32Array(12), bass=new Float32Array(12);
@@ -162,8 +167,9 @@ export class ChordDetector {
   return {notes,bass,sum,bassSum,profile};
  }
  classify(input){
-  this.confident=false;
+  this.confident=false;this.profile=null;
   const features=this.features(input);if(!features)return null;
+  this.profile=features.bassSum>0?features.profile:null;
   const {notes,bass,sum,bassSum,profile}=features;
   let best=-1,score=-Infinity,runner=-Infinity;
   for(let id=0;id<24;id++){
@@ -199,10 +205,11 @@ export class ChordDetector {
   const next=this.classify(input);
   if(next==null){
    this.vote=null;this.votes=0;
-   if(this.last!==null&&time-this.last>1.45){this.stable=null;this.since=null;}
+   if(this.last!==null&&time-this.last>1.45){this.stable=null;this.since=null;this.reference=null;this.reliable=false;}
    return null;
   }
   this.last=time;
+  if(next===this.stable&&this.confident&&this.profile)this.reference=this.profile;
   if(next!==this.vote){
    this.vote=next;this.votes=1;this.voteConfidence=Number(this.confident);
    // At the 64 ms hop, fast changes need two windows. After a
@@ -212,8 +219,21 @@ export class ChordDetector {
    return null;
   }
   this.voteConfidence+=Number(this.confident);
-  if(++this.votes<this.required||next===this.stable)return null;
-  const from=this.stable;this.stable=next;this.since=time;
-  return from!==null?{from,to:next,time,confirmed:this.voteConfidence>=2}:null;
+  ++this.votes;
+  // A strong, audible change in the notes as well as the bass can
+  // shorten the wait after a held chord; a name alone never does.
+  let fast=false;
+  if(this.voteConfidence>=2&&this.profile&&this.reference){
+   let notes=0,bass=0;
+   for(let i=0;i<12;i++){
+    notes+=this.profile[i]*this.reference[i];
+    bass+=this.profile[i+12]*this.reference[i+12];
+   }
+   fast=notes<.82&&(bass<.83||notes<.73);
+  }
+  if((this.votes<this.required&&!fast)||next===this.stable)return null;
+  const from=this.stable;
+  this.stable=next;this.since=time;this.reference=this.profile;this.reliable=this.voteConfidence>=2;
+  return from!==null?{from,to:next,time,confirmed:this.reliable}:null;
  }
 }
