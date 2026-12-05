@@ -152,3 +152,11 @@ tick(530);assert.equal(line(),3,'one mouse click still selects a lyric');
 send('click',{detail:1,pointerType:'mouse'});send('touchmove');tick(530);
 assert.equal(line(),3,'moving the text cancels delayed selection');
 console.log('Real header and lyric handlers: mouse and touch doubles only toggle toolbar; a single tap still reanchors: OK');
+
+vm.runInContext(`
+run++;resetAudio();cachedRows=null;guitar.sequence.reset(0);anchors(0,true,{source:'manual'});
+push('F',.4);push('C',.7);push('G',1);push('G',1.8);
+written=RATE*2;worker.onmessage({data:{type:'decoded',id:run,cursor:0,lookahead:4,step:{anchor:2,consumed:RATE*1.9,strong:true}}});
+`,session);
+assert.equal(line(),2,'unambiguous lyrics select a later row even if the guitar keeps its chord');
+console.log('Shipped controls: strong sung evidence advances without waiting for guitar; held-chord guard remains: OK');
