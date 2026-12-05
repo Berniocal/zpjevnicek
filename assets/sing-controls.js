@@ -85,6 +85,9 @@ function relayLocalLyric(mark){
 }
 function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,source='voice',time=written/RATE}={}){
  if(!lyrics[which])return;
+ // A late match can re-sync the engine but cannot rewind the local display.
+ // A tap (or an explicit position sent by the host) remains an intentional seek.
+ if(!remote&&source!=='manual'&&shown&&which<shown.index)return;
  clearAnchors();
  if(!remote){
   shown={index:which,estimated,source,time};
@@ -134,7 +137,6 @@ function guitarProbe(end=written){
   return;
  }
  const lyrics=rows();
- const wasSynced=seq.synchronized;
  if(d.stable!==guitar.observed){
   if(guitar.observed!==null)guitar.changeAt=time;
   guitar.observed=d.stable;
@@ -145,9 +147,6 @@ function guitarProbe(end=written){
   lastConfirmedAt=time*RATE;
   anchors(index,true,{lyrics,source:'chord',time});
   if(guitar.support?.index<=index)guitar.support=null;
- }
- if(index===null&&!wasSynced&&seq.synchronized&&shown?.estimated){
-  anchors(seq.row,true,{lyrics,source:'chord',time});
  }
  if(guitar.support)applyVoiceSupport(lyrics);
  const predicted=guitar.tempo.predict(time,lyrics,{searching:!seq.synchronized,music:time-guitar.changeAt<1.1});
@@ -210,7 +209,7 @@ function release(audio){
  if(audio.ctx&&audio.ctx.state!=='closed')audio.ctx.close().catch(()=>{});
 }
 function stop(message='',error=Boolean(message)){
- if(guitar.confirmed&&active)focus=guitar.confirmed.index;
+ if(active&&(shown||guitar.confirmed))focus=(shown??guitar.confirmed).index;
  shown=null;
  ++run; phase='idle'; scroller.stop();release(res);res=null;view.classList.remove('sing-active');resetAudio();
  clearAnchors();relayLocalLyric(null);
@@ -403,7 +402,6 @@ new MutationObserver(()=>{
  if(guitar.shape&&guitar.shape!==shape){
   guitar.detector.reset();guitar.sequence.reset(guitar.confirmed?.index??focus);
   guitar.harmonyAt=-Infinity;guitar.support=null;guitar.observed=null;guitar.changeAt=-Infinity;
-  shown=guitar.confirmed;
  }
  guitar.shape=shape;
  anchors(shown?.index??focus,scroller.moving(),{...shown,lyrics});
