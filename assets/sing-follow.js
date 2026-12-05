@@ -37,9 +37,10 @@ function initWorker(){
   if(data.type==='decoded'){
    if(data.id!==run||phase!=='on')return;
    busy=false;
-   if(!words(data.text).length)return;
+   const aligned=Object.hasOwn(data,'anchor');
+   if(!aligned&&!words(data.text).length)return;
    lastTextAt=Date.now();
-   const lyrics=rows(), hit=findLine(lyrics.map(l=>l.tokens),data.text,focus);
+   const lyrics=rows(), hit=aligned?data.anchor:findLine(lyrics.map(l=>l.tokens),data.text,focus);
    if(hit!==null){lastMatchAt=Date.now();anchors(hit);say('Sleduji řádek '+(hit+1)+'. Klepnutím na jiný řádek posun srovnáš.');}
    else if(Date.now()-lastMatchAt>3500) say('Zvuk přijímám, ale zatím jsem nenašel odpovídající řádek. Zkus dvě nebo tři slova bez doprovodu.');
   }
@@ -80,7 +81,7 @@ function chunk(buffer,rate,instance){
  const n=Math.min(written,ring.length),clip=new Float32Array(n);
  for(let i=0;i<n;i++)clip[i]=ring[(written-n+i)%ring.length];
  lastSent=written;signalInRequest=lastSignal;busy=true;
- worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip},[clip.buffer]);
+ worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip,lines:modelSelect?.value==='ctc'?rows().map(l=>l.raw):undefined,cursor:focus},[clip.buffer]);
 }
 async function start(){
  if(phase!=='idle')return;
@@ -127,6 +128,13 @@ else button.onclick=()=>{
  catch{disposeWorker();stop('Místní model se nepodařilo spustit.');}
 };
 if(modelSelect)modelSelect.onchange=()=>{disposeWorker();stop('Vybraný model načteš tlačítkem Připravit. Mikrofon je vypnutý.');};
+language.onchange=()=>{
+ if(!modelSelect)return;
+ const cs=modelSelect.querySelector('[value=ctc]');
+ if(cs)cs.disabled=language.value!=='czech';
+ if(cs?.disabled&&modelSelect.value==='ctc'){modelSelect.value='base';modelSelect.onchange();}
+ if(!cs?.disabled&&language.value==='czech'&&modelSelect.value==='base'){modelSelect.value='ctc';modelSelect.onchange();}
+};
 stopButton.onclick=()=>stop();
 view.addEventListener('click',e=>{
  if(phase!=='on')return;
