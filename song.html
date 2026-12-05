@@ -246,11 +246,12 @@
               </select>
               <label for="sing-model">Model</label>
               <select id="sing-model">
-                <option value="base">Přesnější</option>
+                <option value="ctc">České sledování textu</option>
+                <option value="base">Whisper přesnější</option>
                 <option value="tiny">Úsporný</option>
               </select>
             </div>
-            <p class="sing-note" id="sing-status" role="status">Zkušební funkce. Přesnější model potřebuje při prvním stažení asi 100 MB, úsporný asi 65 MB. Zvuk zůstává v zařízení.</p>
+            <p class="sing-note" id="sing-status" role="status">Zkušební funkce. Český režim hledá shodu přímo v textu. Poprvé stáhne asi 32 MB. Zvuk zůstává v zařízení.</p>
           </details>
         </div>
       </div>

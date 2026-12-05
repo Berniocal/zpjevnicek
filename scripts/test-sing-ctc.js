@@ -1,0 +1,21 @@
+import assert from 'node:assert/strict';
+import {lineFromCtc,normalizedLine} from '../assets/sing-align.js';
+import {logMel} from '../assets/sing-mel.js';
+const labels=['▁rá','no','▁vy','šlo','▁slun','ce','▁mo','drý','▁po','tok','▁ti','še','▁bě','ží','<blk>'];
+const lines=['Ráno vyšlo slunce','Modrý potok tiše běží','Ráno vyšlo slunce'];
+const values=sequence=>{
+ const frames=Float32Array.from({length:sequence.length*labels.length},(_,i)=>i%labels.length===sequence[Math.floor(i/labels.length)]?0:-11);
+ return [frames,sequence.length];
+};
+const blanks=[14,14,14];
+const first=[...blanks,0,14,1,14,2,14,3,14,4,14,5,...blanks];
+const second=[...blanks,6,14,7,14,8,14,9,14,10,14,11,14,12,14,13,...blanks];
+assert.equal(lineFromCtc(...values(first),labels,lines,-1),0);
+assert.equal(lineFromCtc(...values(first),labels,lines,0),null);
+assert.equal(lineFromCtc(...values(second),labels,lines,0),1);
+assert.equal(lineFromCtc(...values(first),labels,lines,1),2);
+assert.equal(lineFromCtc(...values(new Array(40).fill(14)),labels,lines,-1),null);
+assert.equal(normalizedLine('Příliš žluťoučký kůň.'),' prilis zlutoucky kun');
+const mel=logMel(new Float32Array(32000));assert.equal(mel.values.length,80*mel.length);
+assert.ok(mel.values.every(Number.isFinite));
+console.log('CTC token lattice, repeated line, silence, mel shape: OK');

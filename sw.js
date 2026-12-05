@@ -6,7 +6,7 @@
    - /songs/*: cache-first (offline-ready)
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-05-local-sing-follow-2';
+const VERSION = '2026-12-05-local-sing-follow-ctc';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -21,6 +21,9 @@ const CORE_ASSETS = [
   `${BASE}/assets/sing-match.js`,
   `${BASE}/assets/sing-worker.js`,
   `${BASE}/assets/sing-audio.js`,
+  `${BASE}/assets/sing-ctc.js`,
+  `${BASE}/assets/sing-align.js`,
+  `${BASE}/assets/sing-mel.js`,
   `${BASE}/manifest.webmanifest`,
   `${BASE}/assets/icons/icon-192.png`,
   `${BASE}/assets/icons/icon-512.png`,

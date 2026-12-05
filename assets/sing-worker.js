@@ -8,6 +8,7 @@ const models={
 let pipelinePromise;
 async function load(key='base'){
  if(!pipelinePromise) pipelinePromise=(async()=>{
+  if(key==='ctc')return (await import('./sing-ctc.js')).makeCzechAligner();
   const {env,pipeline}=await import(RUNTIME);
   env.allowLocalModels=false; env.useBrowserCache=true;
   env.backends.onnx.wasm.numThreads=1;
@@ -34,8 +35,13 @@ self.onmessage=async({data})=>{
   busy=true;
   try{
    const model=await load();
-   const out=await model(data.audio,{language:data.language,task:'transcribe',max_new_tokens:32,return_timestamps:false});
-   postMessage({type:'decoded',id:data.id,text:String(out.text??'')});
+   if(model.locate){
+    const anchor=await model.locate(data.audio,data.lines??[],data.cursor??-1);
+    postMessage({type:'decoded',id:data.id,anchor});
+   }else{
+    const out=await model(data.audio,{language:data.language,task:'transcribe',max_new_tokens:32,return_timestamps:false});
+    postMessage({type:'decoded',id:data.id,text:String(out.text??'')});
+   }
   }finally{busy=false;}
  }catch(e){postMessage({type:'error',stage:data.type});}
 };
