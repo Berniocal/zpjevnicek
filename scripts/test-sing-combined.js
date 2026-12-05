@@ -346,3 +346,60 @@ assert.deepEqual([...geometry.at(-1)[3]],[nodes[0],nodes[2],nodes[3]],'send thre
 repeatFixture(['[F]Před začátkem','/:[F]Jedna [C]sloka','[G]Další [C]sloka:/','[Am]Pokračování']);
 vm.runInContext(`anchors(3,true,{source:'voice',time:2});`,session);
 assert.deepEqual([...geometry.at(-1)[3]],[nodes[0]],'at the repeat wrap, duplicate rows must not count as earlier printed context');
+repeatFixture(['[F]Tři','[C]Dva','[G]Jeden','/:[F]Jedna [C]sloka','[G]Další [C]sloka:/','[Am]Pokračování']);
+vm.runInContext(`anchors(3,true,{source:'voice',time:2});`,session);
+assert.deepEqual([...geometry.at(-1)[4].contextRows],nodes.slice(0,3),'actual controls pin the three lines before the repeat entrance');
+const repeatStart=geometry.at(-1)[4].start;
+vm.runInContext(`anchors(4,true,{source:'voice',time:3});`,session);
+assert.equal(geometry.at(-1)[4].start,repeatStart,'same viewport anchor throughout the first pass');
+vm.runInContext(`anchors(5,true,{source:'voice',time:4});`,session);
+assert.equal(geometry.at(-1)[4],undefined,'the repeat-specific cap is removed on the second pass');
+assert.equal(geometry.at(-1)[5],true,'the second pass cannot rewind the viewport');
+
+// Feed modeled microphone audio through the shipped controls on actual chart
+// openings, not a detector stub. Neither BPM metadata nor speech is needed.
+const demo=[
+ ['084-u-vcelina-divokej-bill',.30],
+ ['048-dobre-rano-tomas-klus',.85],['152-srdce-jako-knize-rohan-richard-muller',.57],
+ ['175-na-kameni-kamen-jan-nedved',.56],['178-nechte-vlajky-vlat-ales-brichta',.26]
+];
+const shapes={C:[48,52,55,60,64],D:[50,57,62,66],F:[41,48,53,57,60,65],G:[43,47,50,55,59],A:[45,52,57,61,64],Em:[40,47,52,55,59,64],Am:[45,52,57,60,64],Hm:[47,54,59,62,66],Dm:[50,57,62,65]};
+const byId=Object.fromEntries(Object.entries(shapes).map(([label,notes])=>[guitar.chordId(label),notes]));
+function pluckBlock(notes,time){
+ return notes.reduce((sum,n,i)=>{
+  const t=time-i*.005;
+  if(t<0)return sum;
+  const phase=2*Math.PI*440*2**((n-69)/12)*t;
+  return sum+.046*Math.exp(-3.2*t)*(Math.sin(phase)+.28*Math.sin(phase*2)+.18*Math.sin(phase*3));
+ },0);
+}
+function inject(samples,playing){
+ const length=Math.round(samples*guitar.RATE);
+ for(let start=0;start<length;start+=1024){
+  const n=Math.min(length-start,1024);
+  session.audio=Float32Array.from({length:n},(_,i)=>playing((start+i)/guitar.RATE));
+  vm.runInContext('chunk(audio,RATE,run);',session);
+ }
+}
+for(const [id,duration] of demo){
+ const raw=readFileSync(new URL('../songs/'+id+'.pro',import.meta.url),'utf8').split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith('{')).slice(0,8);
+ repeatFixture(raw);
+ session.location=new URL('https://bernio.cz/zpjevnicek/song.html?id=songs%2F'+id+'.pro');
+ vm.runInContext(`
+ guitar.detector=new ChordDetector(); ready=false; ownBpm=null;referenceBpm=null;
+ globalThis.simTimes=rows().slice(0,10).flatMap(l=>l.chords);
+ `,session);
+ const chords=vm.runInContext('simTimes.splice(0)',session);
+ assert.ok(chords.length>6&&chords.every(n=>byId[n]),id+' real chart mapped');
+ const held=byId[chords[0]];
+ inject(4.0,t=>pluckBlock(held,t%.37));
+ assert.equal(line(),0,id+' stays on one chord even with repeated strums');
+ vm.runInContext('newFixture(); ready=false;',session);
+ inject(chords.length*duration+.3,t=>{
+  const shape=byId[chords[Math.floor(t/duration)]];
+  return shape?pluckBlock(shape,t%duration):0;
+ });
+ const position=vm.runInContext('guitar.sequence.row',session);
+ assert.ok(position>=5,id+' follows multiple rows with the live microphone pipeline, got '+position);
+}
+console.log('Five real chart openings with simulated audio: acoustic following with no BPM, right through fast chords; long repeated strums stay on the same row: OK');
