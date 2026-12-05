@@ -1,4 +1,4 @@
-import {SING_LOOKAHEAD} from './sing-window.js';
+import {SING_LOOKAHEAD,normalizeLookahead} from './sing-window.js';
 /* Match approximate Czech words in order; the freshest credible phrase wins. */
 export function words(raw){
  return String(raw??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
@@ -67,17 +67,23 @@ export function findLine(lines,transcript,cursor=-1){
 
 // Whisper windows may include a recent fragment rather than a whole sentence.
 // Near ambiguous repetitions stay put; a skipped row needs several clear words.
-export function stepFromTranscript(lines,transcript,cursor,repeatPrimed=false){
+export function stepFromTranscript(lines,transcript,cursor,repeatPrimed=false,lookahead=SING_LOOKAHEAD){
  if(cursor<0||cursor>=lines.length-1)return null;
  const heard=words(transcript).slice(-24);
  if(!heard.length)return null;
- const rows=lines.slice(cursor,cursor+1+SING_LOOKAHEAD);
+ const rows=lines.slice(cursor,cursor+1+normalizeLookahead(lookahead));
  const text=rows.map(tokens=>tokens.join(' '));
  const hits=rows.map(row=>bestLine(row,heard,true,true));
  const matches=[];
  for(let i=1;i<hits.length;i++){
   const hit=hits[i];if(!hit)continue;
   if(i>1&&(hit.matched<2||hit.strong<2||hit.score<2||hit.lag>3||text.slice(0,i).includes(text[i])))continue;
+  const far=i>SING_LOOKAHEAD;
+  if(far&&(hit.matched<3||hit.strong<2||hit.score<3||hit.lag>2))continue;
+  if(far&&text.slice(0,i).some(old=>{
+   const tail=heard.slice(Math.max(0,hit.edge-hit.matched+1),hit.edge+1);
+   return tail.length>=3&&old.includes(tail.join(' '));
+  }))continue;
   const repeated=i===1&&text[0]===text[1];
   const rival=hits.slice(0,i).some(prior=>prior&&prior.edge>=hit.edge-1&&prior.rank>=hit.rank-(i===1?.24:.42));
   if(!repeated&&rival)continue;
