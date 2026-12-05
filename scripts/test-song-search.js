@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { asLyricsIndex, bindSearchClear, lyricText, rankSongs } from '../assets/song-search.js';
+const get=path=>JSON.parse(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
+const catalog=get('data/songs.json');
+const index=get('data/song-search.json');
+assert.deepEqual(Object.keys(index).sort(),catalog.filter(s=>s.type==='chordpro').map(s=>s.file).sort());
+const full=asLyricsIndex(index);
+for(const query of ['vcelina','uvcelina','U VČELÍNA','včelína','sousedovic vera']){
+ assert.equal(rankSongs(catalog,query,{lyrics:full})[0]?.title,'U včelína',query);
+}
+assert.equal(lyricText('{title: Nadpis}\n{start_of_tab}\ntabulatura\n{end_of_tab}\n/:d[Dmi]ál a dál:/\nhttps://example.com'),'dál a dál');
+const rows=[
+ {title:'Každý',file:'a',number:40,books:{První:1}},
+ {title:'Výlet',file:'b',number:2,author:'Nohavica',books:{Druhý:4}},
+ {title:'Káždý',file:'c',number:3},
+ {title:'Dál',file:'d',number:1,books:{První:3}}
+];
+const options={lyrics:asLyricsIndex({b:'každý večer',d:'každý večer'}),compare:(a,b)=>a.number-b.number};
+assert.deepEqual(rankSongs(rows,'Každý',options).map(r=>r.file),['a','c','d','b']);
+assert.deepEqual(rankSongs(rows,'KÁŽDÝ',options).map(r=>r.file),['c','a','d','b']);
+assert.deepEqual(rankSongs(rows,'kazdy večer',options).map(r=>r.file),['d','b']);
+assert.deepEqual(rankSongs(rows,'kazdy',{...options,book:'První'}).map(r=>r.file),['a','d']);
+assert.deepEqual(rankSongs(rows,'3',{...options,book:'První'}).map(r=>r.file),['d']);
+assert.deepEqual(rankSongs(rows,'',options).map(r=>r.file),['d','b','c','a']);
+assert.equal(rankSongs(rows,'nohavica',options)[0].file,'b');
+let focused=false, heard;
+function control(){const callbacks={};return {value:'',hidden:true,focus(){focused=true},addEventListener(k,f){callbacks[k]=f},signal(k,event){callbacks[k](event)}};}
+const input=control(),button=control();
+bindSearchClear(input,button,value=>{heard=value;});
+input.value='včelína';input.signal('input');
+assert.equal(button.hidden,false);assert.equal(heard,'včelína');
+button.signal('click');assert.equal(input.value,'');assert.equal(heard,'');assert.equal(button.hidden,true);assert.equal(focused,true);
+input.value='x';input.signal('input');let cancelled=false;
+input.signal('keydown',{key:'Escape',preventDefault(){cancelled=true},stopPropagation(){}});
+assert.equal(cancelled,true);assert.equal(input.value,'');
+console.log('251 real charts, accent and exact-title ranking, lyrics, book filter and one-tap clear: OK');

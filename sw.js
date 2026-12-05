@@ -6,7 +6,7 @@
    - /songs/*: cache-first (offline-ready)
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-05-guitar-catalog-repeat';
+const VERSION = '2026-12-05-song-search';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -17,6 +17,7 @@ const CORE_ASSETS = [
   `${BASE}/song.html`,
   `${BASE}/admin.html`,
   `${BASE}/assets/style.css`,
+  `${BASE}/assets/song-search.js`,
   `${BASE}/assets/sing-controls.js`,
   `${BASE}/assets/sing-tempo.js`,
   `${BASE}/data/song-tempos.json`,
@@ -51,6 +52,7 @@ self.addEventListener('install', (e) => {
       const cDyn = await caches.open(CACHE_DYNAMIC);
       await cDyn.add(new Request(`${BASE}/data/songs.json`, { cache: 'reload' }));
     } catch {}
+    try { await (await caches.open(CACHE_DYNAMIC)).add(new Request(`${BASE}/data/song-search.json`, { cache: 'reload' })); } catch {}
     // Pozn.: Nezatahujeme všechny /songs/* v install – to může timeoutovat.
     self.skipWaiting();
   })());
@@ -100,7 +102,7 @@ self.addEventListener('fetch', (e) => {
   const path = url.pathname;
 
   // data & přehled
-  if (path === `${BASE}/data/songs.json`) {
+  if (path === `${BASE}/data/songs.json` || path === `${BASE}/data/song-search.json`) {
     e.respondWith(networkFirstJSON(req));
     return;
   }

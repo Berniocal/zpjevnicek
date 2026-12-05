@@ -145,7 +145,15 @@
   .item > .badge{ max-width:40%; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
   .controls{ margin:8px 0 10px; display:flex; gap:10px; flex-wrap:wrap; }
-  .controls input{ flex:1; min-width:220px; }
+  .search-field{ position:relative; min-width:0; }
+  .controls .search-field{ flex:1 1 220px; }
+  .search-field input{ width:100%; min-width:0; min-height:44px; box-sizing:border-box; padding-right:48px; }
+  .search-field input::-webkit-search-cancel-button{ display:none; }
+  .search-field button{ position:absolute; inset:0 0 0 auto; width:44px; padding:0; border:0;
+    border-radius:0 10px 10px 0; background:transparent; color:inherit; font:inherit; font-size:1.55rem; }
+  .search-field button:not([hidden]){ display:grid; place-items:center; }
+  .search-field button:hover{ background:rgba(127,149,187,.18); }
+  .search-field button:focus-visible{ outline:2px solid currentColor; outline-offset:-4px; }
 
   /* Views */
   .view{ display:none; }
@@ -227,7 +235,10 @@
 
   <div class="card">
     <div class="controls">
-      <input id="q" placeholder="Hledat název / autor / číslo…" />
+      <div class="search-field">
+        <input id="q" type="search" aria-label="Hledat píseň" placeholder="Hledat píseň nebo část textu…" />
+        <button id="qClear" type="button" aria-label="Smazat hledání" title="Smazat hledání" hidden>×</button>
+      </div>
       <select id="sort">
         <option value="number">Řadit podle čísla</option>
         <option value="title">Řadit podle abecedy</option>
@@ -281,7 +292,10 @@
     <strong>Přidat píseň</strong>
     <button id="dlgAddClose">Zavřít</button>
   </div>
-  <input id="addQuery" placeholder="Název / autor / číslo…" style="width:100%;margin-bottom:8px" />
+  <div class="search-field" style="margin-bottom:8px">
+    <input id="addQuery" type="search" aria-label="Najít píseň do playlistu" placeholder="Hledat píseň nebo část textu…" />
+    <button id="addQueryClear" type="button" aria-label="Smazat hledání" title="Smazat hledání" hidden>×</button>
+  </div>
   <ul id="addResults" style="list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto"></ul>
 </dialog>
 
@@ -327,7 +341,8 @@
   </div>
 </dialog>
 
-<script>
+<script type="module">
+import { asLyricsIndex, bindSearchClear, rankSongs } from '/zpjevnicek/assets/song-search.js';
 /* ------- data + stav ------- */
 const list = document.getElementById('list');
 const q = document.getElementById('q');
@@ -342,6 +357,27 @@ const CTRLS  = document.querySelector('.controls');
 
 
 let songs = [];
+let lyrics = new Map(), lyricsRequest = null, lyricsReady = false;
+function findSongs(term,options={}){
+  if(term.trim()&&!lyricsRequest){
+    // Name results render immediately even on slow or offline connections.
+    lyricsRequest=fetch('/zpjevnicek/data/song-search.json')
+      .then(res=>res.ok?res.json():null)
+      .then(entries=>{
+        if(!entries||Array.isArray(entries)||typeof entries!=='object')return;
+        lyrics=asLyricsIndex(entries);lyricsReady=true;
+        if(q.value.trim())renderMain();
+        if(dlgAdd.open&&addQuery.value.trim())renderAddResults(addQuery.value);
+      }).catch(()=>{});
+  }
+  return rankSongs(songs,term,{lyrics,...options});
+}
+window.addEventListener('online',()=>{
+  if(lyricsReady)return;
+  lyricsRequest=null;
+  if(q.value.trim())renderMain();
+  if(dlgAdd.open&&addQuery.value.trim())renderAddResults(addQuery.value);
+});
 let playlists = [];   // [{id, name, items:[songId,...]}]
 let CUR_PL = null;
 
@@ -455,35 +491,15 @@ function buildBookSelect(){
 
 /* ------- hlavní seznam ------- */
 function renderMain(){
-  const term = q.value.trim().toLowerCase();
-  const srt  = sort.value;
-  const selectedBook = (bookSel && bookSel.value) 
-  ? bookSel.value 
-  : (localStorage.getItem('zpj_lastBook') || '');
-
-  let data = songs.filter(s =>
-    s.title.toLowerCase().includes(term) ||
-    (s.author||'').toLowerCase().includes(term) ||
-    String(s.number||'').includes(term) ||
-    (selectedBook && s.books && String(s.books[selectedBook]||'').includes(term))
-  );
-
-  if (selectedBook){
-    data = data.filter(s => s.books && Object.prototype.hasOwnProperty.call(s.books, selectedBook));
-    data.sort((a,b)=>{
-      const an = a.books?.[selectedBook] ?? 1e9;
-      const bn = b.books?.[selectedBook] ?? 1e9;
-      if (an !== bn) return an - bn;
-      return (a.title).localeCompare(b.title);
-    });
-  } else {
-    data.sort((a,b)=>{
-      if(srt==='number') return (a.number??99999)-(b.number??99999) || a.title.localeCompare(b.title);
-      if(srt==='author') return (a.author||'').localeCompare(b.author||'') || a.title.localeCompare(b.title);
-      return a.title.localeCompare(b.title);
-    });
-  }
-
+  const term = q.value.trim();
+  const selectedBook = bookSel?.value || '';
+  const compare=(a,b)=>{
+    if(selectedBook) return (a.books[selectedBook]??1e9)-(b.books[selectedBook]??1e9)||a.title.localeCompare(b.title,'cs');
+    if(sort.value==='number') return (a.number??99999)-(b.number??99999)||a.title.localeCompare(b.title,'cs');
+    if(sort.value==='author') return (a.author||'').localeCompare(b.author||'','cs')||a.title.localeCompare(b.title,'cs');
+    return a.title.localeCompare(b.title,'cs');
+  };
+  const data=findSongs(term,{book:selectedBook,compare});
   list.innerHTML = data.map(s => {
       const badgeNum = selectedBook
     ? (s.books?.[selectedBook] ?? '–')
@@ -496,15 +512,16 @@ return `
   <li class="item">
     <div class="meta">
       <span class="badge">${badgeNum}</span>
-      <a class="title" href="${href}">${s.title}</a>
+      <a class="title" href="${href}">${escapeHtml(s.title)}</a>
     </div>
-    <div class="badge">${s.author || ''}</div>
+    <div class="badge">${escapeHtml(s.author || '')}</div>
   </li>`;
 
   }).join('');
 
 
 
+  empty.textContent = term ? 'Žádná píseň neodpovídá hledání.' : 'V tomto zpěvníčku nejsou žádné písně.';
   empty.style.display = data.length ? 'none' : 'block';
 }
 
@@ -587,26 +604,26 @@ document.getElementById('btnNewPl').onclick = ()=>{
 
 /* ------- Přidat píseň do playlistu ------- */
 const dlgAdd = document.getElementById('dlgAdd');
-document.getElementById('addToPl').onclick = ()=>{ if(!CUR_PL) return; dlgAdd.showModal(); renderAddResults(''); document.getElementById('addQuery').value=''; document.getElementById('addQuery').focus(); };
+const addQuery = document.getElementById('addQuery');
+const updateAdd=bindSearchClear(addQuery,document.getElementById('addQueryClear'),renderAddResults);
+document.getElementById('addToPl').onclick = ()=>{
+  if(!CUR_PL) return;
+  dlgAdd.showModal();
+  addQuery.value='';updateAdd();addQuery.focus();
+};
 document.getElementById('dlgAddClose').onclick = ()=> dlgAdd.close();
-document.getElementById('addQuery').addEventListener('input', e=> renderAddResults(e.target.value));
 
 function renderAddResults(term){
-  term = (term || '').toLowerCase();
   const ul = document.getElementById('addResults');
-  const data = songs.filter(s =>
-    s.title.toLowerCase().includes(term) ||
-    (s.author || '').toLowerCase().includes(term) ||
-    String(s.number || '').includes(term)
-  ).slice(0, 50);
+  const data = findSongs(term || '').slice(0,50);
 
   ul.innerHTML = data.map(s => {
     const already = (CUR_PL?.items || []).includes(s.id);
     return `<li style="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1f2b46">
       <span class="badge" style="width:38px;height:38px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center">${s.number ?? '–'}</span>
       <div style="flex:1;min-width:0">
-        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${s.title}</div>
-        <small>${s.author || ''}</small>
+        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(s.title)}</div>
+        <small>${escapeHtml(s.author || '')}</small>
       </div>
       <button data-add="${s.id}" ${already ? 'disabled' : ''}>${already ? 'Přidáno' : 'Přidat'}</button>
     </li>`;
@@ -677,7 +694,7 @@ document.getElementById('backToMain').onclick = ()=> history.back();        // s
 document.getElementById('backToPlaylists').onclick = ()=> history.back();   // detail -> seznam playlistů
 
 /* ------- filtry ------- */
-q.addEventListener('input', renderMain);
+bindSearchClear(q,document.getElementById('qClear'),renderMain);
 sort.addEventListener('change', () => {
   localStorage.setItem('zpj_sort', sort.value);
   renderMain();

@@ -1,6 +1,7 @@
  // Node skript: projde /songs a vytvoří data/songs.json
  import { readdir, readFile, writeFile } from 'node:fs/promises';
  import path from 'node:path';
+ import { lyricText } from '../assets/song-search.js';
  
  const GP_RX = /\.(gp|gp3|gp4|gp5|gpx|musicxml|xml)$/i;
  const CP_RX = /\.(pro|cho)$/i;
@@ -66,6 +67,7 @@ async function loadExistingIndex(){
    .filter(n => GP_RX.test(n) || CP_RX.test(n));
  
  const items = [];
+ const searchTexts = {};
 const existingByFile = new Map();
 for (const prev of await loadExistingIndex()){
   if (prev && prev.file) existingByFile.set(prev.file, prev);
@@ -87,6 +89,8 @@ for (const prev of await loadExistingIndex()){
      try{
        const txt = await readFile(filePath, 'utf8');
        const m = parseChordProMeta(txt);
+       const body = lyricText(txt);
+       if(body)searchTexts[filePath] = body;
        if (m.title) title = m.title;
        if (m.author) author = m.author;
       if (m.number != null) number = m.number;
@@ -117,4 +121,5 @@ for (const prev of await loadExistingIndex()){
  
  items.sort((a,b)=>(a.number??99999)-(b.number??99999) || a.title.localeCompare(b.title));
  await writeFile('data/songs.json', JSON.stringify(items, null, 2));
+ await writeFile('data/song-search.json', JSON.stringify(searchTexts)+'\n');
  console.log(`Index hotov: ${items.length} položek`);
