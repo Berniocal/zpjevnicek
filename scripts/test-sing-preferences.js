@@ -27,7 +27,7 @@ function emitter(){
 function element(){
  const classes=new Set(),attrs=new Map();
  return {...emitter(),classList:{add:x=>classes.add(x),remove:(...a)=>a.forEach(x=>classes.delete(x)),contains:x=>classes.has(x)},
-  setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),hasAttribute:k=>attrs.has(k),
+  getAttribute:k=>attrs.get(k)??null,setAttribute:(k,v)=>attrs.set(k,v),removeAttribute:k=>attrs.delete(k),hasAttribute:k=>attrs.has(k),
   toggleAttribute:(k,v)=>v?attrs.set(k,''):attrs.delete(k),getBoundingClientRect:()=>({bottom:48})};
 }
 function open(id,extra=''){
@@ -75,9 +75,13 @@ function open(id,extra=''){
 }
 const a=open('a');await flush();
 assert.equal(a.state().active,false);
+assert.equal(a.get('sing-label').textContent,'Automatický posuv');
+assert.equal(a.get('sing-toggle').getAttribute('aria-pressed'),'false');
 assert.equal(connections.started,0,'fresh user does not listen');
 a.get('sing-toggle').onclick();await flush();
 assert.equal(a.state().phase,'on');
+assert.equal(a.get('sing-toggle').getAttribute('aria-pressed'),'true');
+assert.equal(a.get('sing-label').textContent,'Automatický posuv','the visible label does not change toolbar width');
 a.leave();assert.equal(connections.live,0,'audio tracks close before the list');
 assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true});
 const b=open('b','&pl=band');await flush();

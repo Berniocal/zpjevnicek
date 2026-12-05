@@ -22,7 +22,8 @@ const session={...guitar,...windowing,words,anchorTarget:()=>({}),lyricScroller:
  Worker:class {postMessage(){}},MutationObserver:class {observe(){}},
  CustomEvent:class {constructor(type,{detail}){Object.assign(this,{type,detail});}}};
 const html=readFileSync(new URL('../song.html',import.meta.url),'utf8');
-assert.match(html,/id="sing-toggle"[^>]*>Automatický posuv</);
+assert.match(html,/id="sing-label">Automatický posuv<\/span>/);
+assert.match(html,/id="sing-toggle"[^>]*aria-labelledby="sing-label"/);
 assert.doesNotMatch(html,/sing-guitar-mode|sing-combined-mode/,'there is no mode chooser');
 const load=readFileSync(new URL('../assets/sing-controls.js',import.meta.url),'utf8').replaceAll('import.meta.url','location.href').replace(/^import.*\n/gm,'');
 vm.createContext(session);
