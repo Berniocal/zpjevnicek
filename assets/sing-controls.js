@@ -51,19 +51,23 @@ async function inspect(){
 let cachedRows=null;
 function rows(){
  if(cachedRows?.container===view.firstElementChild&&cachedRows.result.length)return cachedRows.result;
- let result=[];let barrier=false;
+ let result=[];let barrier=false,sectionStart=false;
  for(const node of view.querySelectorAll('.cp .line')){
   const parts=node.querySelectorAll('.ly');
   const raw=parts.length?[...parts].map(p=>p.textContent).join(''):node.textContent;
   const tokens=words(raw);
   const chords=(node.dataset.singChords??'').split(/\s+/).filter(Boolean).map(chordId);
-  const heading=/^\s*\{|^\s*(ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka|intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(raw);
+  const labeledSection=/^\s*(?:ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(raw);
+  const heading=/^\s*\{|^\s*(?:intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(raw);
+  sectionStart ||= node.previousElementSibling?.tagName==='BR';
   const instrumental=!raw.trim()&&chords.length>0;
+  if(labeledSection&&!chords.length){sectionStart=true;continue;}
   if(heading||(!instrumental&&!tokens.some(t=>/\p{L}/u.test(t)))){
    if(chords.length||raw.trim())barrier=true;
    continue;
   }
-  result.push({node,raw,tokens,chords,barrier,instrumental,sourceRow:Number(node.dataset.singRow)});barrier=false;
+  result.push({node,raw,tokens,chords,barrier,sectionStart,instrumental,sourceRow:Number(node.dataset.singRow)});
+  barrier=false;sectionStart=false;
  }
  // Instrumental rows carry the chord sequence through introductions and breaks.
  guitar.enabled=new Set(result.flatMap(line=>line.chords).filter(chord=>chord!==null)).size>=2;
@@ -113,11 +117,18 @@ function overdue(lyrics,now=written/RATE){
  const mark=guitar.confirmed;
  return guitar.tempo.overdue(now,lyrics[mark?.index??0],mark?.time??0);
 }
+function sectionSupport(lyrics,now=written/RATE){
+ const target=guitar.sequence.sharedSection(lyrics);
+ const mark=guitar.confirmed;
+ // A structural break changes the interpretation of a voice match only
+ // near the expected entrance, and only for the first row in that section.
+ return target!==null&&mark?.index===target-1&&guitar.tempo.sectionWindow(now,lyrics[mark.index],mark.time)?target:null;
+}
 function applyVoiceSupport(lyrics,now=written/RATE){
  if(!guitar.enabled)return;
  const seq=guitar.sequence,mark=guitar.support,current=guitar.confirmed;
  if(mark&&(now-mark.time>3.5||mark.index<=(current?.index??-1)||mark.time<(current?.time??-Infinity)-.24)){guitar.support=null;return;}
- if(!voiceCanSupport(mark,current,now,seq.synchronized,guitar.harmonyAt,overdue(lyrics,now)))return;
+ if(!voiceCanSupport(mark,current,now,seq.synchronized,guitar.harmonyAt,overdue(lyrics,now),mark?.index===sectionSupport(lyrics,mark?.time)))return;
  guitar.support=null;
  if(Number.isFinite(mark.consumed))consumed=Math.max(consumed,mark.consumed);
  const d=guitar.detector;
@@ -149,7 +160,10 @@ function guitarProbe(end=written){
   if(guitar.support?.index<=index)guitar.support=null;
  }
  if(guitar.support)applyVoiceSupport(lyrics);
- const predicted=guitar.tempo.predict(time,lyrics,{searching:!seq.synchronized,music:time-guitar.changeAt<1.1});
+ const sharedSection=seq.sharedSection(lyrics);
+ const predicted=guitar.tempo.predict(time,lyrics,{
+  searching:!seq.synchronized,music:sharedSection!==null||time-guitar.changeAt<1.1,sharedSection
+ });
  if(predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time});
 }
 
@@ -185,7 +199,7 @@ function initWorker(){
     if(step.anchor!==null){
      const at=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
      const time=at/RATE;
-     if(step.fragment&&!overdue(lyrics,time))return;
+     if(step.fragment&&!overdue(lyrics,time)&&sectionSupport(lyrics,time)!==step.anchor)return;
      if(guitar.enabled){
       if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time,fragment:step.fragment===true,strong:step.strong===true,consumed:step.consumed};
       applyVoiceSupport(lyrics);
@@ -249,7 +263,7 @@ function chunk(buffer,rate,instance){
  const lyrics=rows();
  const late=overdue(lyrics);
  const cursor=guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
- worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late,lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
+ worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late||(guitar.enabled&&sectionSupport(lyrics)!==null),lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }
 async function start(){
  if(!active||!preferences.microphone||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;

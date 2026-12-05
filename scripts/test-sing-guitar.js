@@ -235,3 +235,27 @@ almost[1].barrier=true;
 riff.reset(0);riff.hear(7,almost,.5,true);
 assert.equal(riff.hear(5,almost,3,true),null,'a section boundary still requires strong context');
 console.log('Verified spectrum change bypasses only the extra stabilization delay; exact chart rejoin is immediate: OK');
+
+const verses=readFileSync(new URL('../songs/131-milionar-jaromir-nohavice.pro',import.meta.url),'utf8').split(/\r?\n/)
+ .map((raw,i,all)=>({raw:raw.replace(/\[[^\]]*\]/g,''),sectionStart:i>0&&!all[i-1].trim(),chords:[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>chordId(m[1]))}))
+ .filter(l=>l.raw.trim()&&!l.raw.startsWith('{'));
+const transition=verses.findIndex((l,i)=>i>=2&&l.sectionStart&&l.chords[0]===verses[i-1]?.chords.at(-1)&&l.chords.some(c=>c!==l.chords[0]));
+assert.ok(transition>1);
+const same=verses[transition].chords[0],entry=new ChordSequence();
+entry.reset(transition-1);
+for(const c of verses[transition-1].chords)entry.hear(c,verses);
+assert.equal(entry.sharedSection(verses),transition,'same last/first chord across an actual stanza break is explicit');
+const clock2=new RowTempo();clock2.reset();
+const startAt=12;
+clock2.confirm(transition-3,startAt-rowUnits(verses[transition-3])*.25-rowUnits(verses[transition-2])*.25,verses);
+clock2.confirm(transition-2,startAt-rowUnits(verses[transition-2])*.25,verses);
+clock2.confirm(transition-1,startAt,verses);
+const sectionDuration=rowUnits(verses[transition-1])*.25;
+assert.equal(clock2.predict(startAt+sectionDuration*1.1,verses,{music:false,sharedSection:transition}),null,'no guitar or voice during a pause, no estimate');
+assert.equal(clock2.predict(startAt+sectionDuration*1.1,verses,{music:true}),null,'ordinary same chords are still no signal to advance');
+assert.equal(clock2.predict(startAt+sectionDuration*1.1,verses,{music:true,sharedSection:transition}),transition);
+assert.equal(clock2.predict(startAt+sectionDuration*2,verses,{music:true,sharedSection:transition}),null,'tempo may preview only one line');
+assert.equal(entry.row,transition-1,'a tempo preview does not move the chord tracker');
+assert.equal(entry.hear(same,verses),null);
+assert.equal(entry.hear(verses[transition].chords.find(c=>c!==same),verses),transition,'the next distinct chord confirms the entrance');
+console.log('Real Milionář section: inherited chord, bounded timed preview, and independent chord confirmation: OK');
