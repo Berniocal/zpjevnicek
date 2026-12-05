@@ -18,3 +18,6 @@ assert.equal(findLine(lyrics,'drobne kapky padaji mezi stromy',4),null);
 assert.equal(findLine(lyrics,'kapky',0),null);
 assert.equal(findLine(lyrics,'nesouvisi to s pisnickou',0),null);
 console.log('Local matching, accents, later lines, double refrain and silence/false matches: OK');
+assert.equal(findLine(lyrics,'drobna kapky dnes padaji mezi stromy',0),1);
+assert.equal(findLine(lyrics,'ranni svetlo zari nad zelenou loukou ... drobne kapky padaji',0),1);
+assert.equal(findLine(lyrics,'neznámé zvuky',2),null);

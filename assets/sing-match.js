@@ -1,10 +1,13 @@
-/* Local matching of short recognized snippets to the lyric lines of this song. */
+/* Match approximate Czech words in order; the freshest credible phrase wins. */
 export function words(raw){
  return String(raw??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().match(/[\p{L}\p{N}]+/gu)??[];
 }
 const editOne=(a,b)=>{
  if(a===b)return true;
- if(a.length<5||b.length<5||Math.abs(a.length-b.length)>1)return false;
+ if(a.length<5||b.length<5)return false;
+ const [short,long]=a.length<=b.length?[a,b]:[b,a];
+ if(long.length-short.length<=2&&(long.startsWith(short)||long.endsWith(short)))return true;
+ if(long.length-short.length>1)return false;
  let i=0,j=0,n=0;
  while(i<a.length&&j<b.length){
   if(a[i]===b[j]){i++;j++;continue;}
@@ -14,49 +17,48 @@ const editOne=(a,b)=>{
  }
  return n+Math.abs((a.length-i)-(b.length-j))<=1;
 };
-function bestFragment(a,b){
- let prev=new Array(b.length+1).fill(0), highest={score:0,run:0,span:0};
- for(let i=1;i<=a.length;i++){
-  const row=new Array(b.length+1).fill(0);
-  for(let j=1;j<=b.length;j++){
-   const exact=a[i-1]===b[j-1],similar=exact||editOne(a[i-1],b[j-1]);
-   if(!similar)continue;
-   row[j]=prev[j-1]+(exact?1:0.62);
-   const length=Math.min(i,j);
-   const fragmentScore=row[j];
-   if(fragmentScore>highest.score)highest={score:fragmentScore,run:Math.ceil(fragmentScore),span:length};
+const empty={score:0,matched:0,strong:0,edge:-1};
+const omit=(cell,cost)=>cell.score>cost?{...cell,score:cell.score-cost}:empty;
+const pick=(a,b)=>a.score>b.score? a : b;
+function bestLine(line,heard,isNear){
+ const prev=new Array(heard.length+1).fill(empty);
+ let best=null, old=prev;
+ for(const word of line){
+  const row=new Array(heard.length+1).fill(empty);
+  for(let j=1;j<=heard.length;j++){
+   const h=heard[j-1],exact=h===word,close=exact||editOne(word,h);
+   const from=old[j-1];
+   const aligned=close?{score:from.score+(exact?(word.length>3?1.12:.9):.7),matched:from.matched+1,strong:from.strong+(word.length>=4),edge:j-1}:omit(from,.8);
+   const cell=pick(aligned,pick(omit(old[j],.64),omit(row[j-1],.72)));
+   row[j]=cell;
+   if(!close||cell!==aligned)continue;
+   const lag=heard.length-1-cell.edge;
+   const goodShort=line.length<=3 && cell.matched===line.length && cell.strong>=2;
+   const goodNear=isNear && ((cell.matched>=3 && cell.strong>=1 && cell.score>=1.8)||(cell.matched>=2 && cell.strong>=2 && cell.score>=1.75 && lag<=2));
+   const goodAnywhere=cell.matched>=4 && cell.strong>=2 && cell.score>=3.0;
+   if(lag>6||!(goodShort||goodNear||goodAnywhere))continue;
+   const rank=Math.min(cell.score,5.5)+.46*Math.min(1,cell.matched/line.length)-lag*.90;
+   if(!best||rank>best.rank)best={...cell,rank,lag};
   }
-  prev=row;
+  old=row;
  }
- return highest.score;
+ return best;
 }
 export function findLine(lines,transcript,cursor=-1){
  const heard=words(transcript).slice(-24);
  if(heard.length<2)return null;
- const useful=heard.filter(t=>t.length>=4).length;
- if(useful<2&&heard.length<4)return null;
- const score=(line,i)=>{
-  const single=bestFragment(line,heard);
-  const a=lines[i-1]??[];
-  const previous=a.length?bestFragment([...a.slice(-5),...line.slice(0,8)],heard)-Math.min(3,a.length):0;
-  let points=Math.max(single,previous);
-  // A two-word match must cover the whole short line, not merely two common words.
-  if(points<2.6&&!(points>=2&&line.length===2&&line.every(w=>w.length>=4)))return null;
-  let edge=Infinity;
-  for(let k=heard.length-1;k>=0;k--)if(line.some(w=>editOne(w,heard[k]))){edge=heard.length-1-k;break;}
-  if(edge>6)return null;
-  return {i,points,total:points+Math.min(points/Math.max(3,line.length),1)*0.45-edge*.24};
- };
- const hits=lines.map((l,i)=>score(l,i)).filter(Boolean);
- if(!hits.length)return null;
- const band=cursor<0?hits.filter(x=>x.i<=8):hits.filter(x=>x.i>=cursor&&x.i<=cursor+7);
- const rank=a=>a.sort((x,y)=>y.total-x.total||x.i-y.i);
- let top=rank(band)[0];
- const far=rank(hits.filter(x=>cursor<0?x.i>8:x.i>cursor+7));
- if(!top||far[0]?.points>=top.points+2){
-  if(!far[0]||far[0].points<4||far[1]?.total>=far[0].total-.35)return null;
-  top=far[0];
+ const hits=[];
+ for(let i=Math.max(0,cursor);i<lines.length;i++){
+  const near=cursor<0?i<8:i<=cursor+6;
+  const best=bestLine(lines[i],heard,near);
+  if(!best)continue;
+  if(!near&&(best.matched<4||best.strong<2||best.lag>3))continue;
+  const distance=cursor<0?i:i-cursor;
+  hits.push({...best,i,rank:best.rank-(near?distance*.062:.70)});
  }
- if(cursor>=0&&top.i<=cursor)return null;
- return top.i;
+ hits.sort((a,b)=>b.rank-a.rank||a.i-b.i);
+ const hit=hits[0];if(!hit||hit.i===cursor)return null;
+ // For repeated refrains preserve position unless a newer part of the snippet resolves the tie.
+ if(cursor>=0&&hits.some(x=>x.i===cursor&&x.edge===hit.edge&&x.rank>=hit.rank-.20))return null;
+ return hit.i;
 }

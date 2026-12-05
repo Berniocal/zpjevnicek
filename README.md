@@ -26,9 +26,9 @@
 
 ## Posun podle zpěvu
 
-U skladby s textem ve formátu ChordPro rozbal **Posun podle zpěvu**. První tlačítko načte rozpoznávač (přibližně 65 MB včetně běhových souborů). Teprve samostatným zapnutím mikrofonu se začne živě poslouchat. Na kartách bez textu se ovládání nezobrazuje.
+U skladby s textem ve formátu ChordPro rozbal **Posun podle zpěvu**. První tlačítko načte rozpoznávač (přesnější asi 100 MB, úsporný asi 65 MB včetně běhových souborů). Teprve samostatným zapnutím mikrofonu se začne živě poslouchat. Na kartách bez textu se ovládání nezobrazuje.
 
-Záznam se neposílá na server, není nahráván do souboru a nepřepisuje se do uloženého nastavení. První načtení vyžaduje internet; lokální model a knihovna se ukládají do cache podle možností zařízení. Posouvání je zkušební: přesnost záleží na výslovnosti, hluku, doprovodu a výkonu zařízení. Klepnutí na jiný řádek posun srovná. Při skrytí stránky se mikrofon vypne.
+Záznam se neposílá na server, není nahráván do souboru a nepřepisuje se do uloženého nastavení. První načtení vyžaduje internet; lokální model a knihovna se ukládají do cache podle možností zařízení. Posouvání je zkušební: přesnost záleží na výslovnosti, hluku, doprovodu a výkonu zařízení. Klepnutí na jiný řádek posun srovná. Stav rozlišuje ticho na vstupu, probíhající rozpoznání a chybějící shodu s řádkem. Při skrytí stránky se mikrofon vypne.
 
 ## Odkazové položky
 
