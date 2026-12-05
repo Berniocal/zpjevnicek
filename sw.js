@@ -2,11 +2,11 @@
    - STATIC = verziované jen pro shell
    - DYNAMIC = neverziované (zůstává mezi deployi), drží /songs/* a data
    - HTML navigace: network-first + fallback
-   - /data/songs.json: stale-while-revalidate
-   - /songs/*: cache-first (offline-ready)
+   - /data/songs.json: network-first
+   - /songs/*.pro|*.cho: network-first + offline fallback; ostatní noty cache-first
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-05-song-screen-awake';
+const VERSION = '2026-12-05-refresh-chordpro';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -110,7 +110,7 @@ self.addEventListener('fetch', (e) => {
 
   // všechny song soubory pod /zpjevnicek/songs/
   if (path.startsWith(`${BASE}/songs/`)) {
-    e.respondWith(cacheFirstDynamic(req));
+    e.respondWith(/\.(pro|cho)$/i.test(path) ? networkFirstChordPro(req) : cacheFirstDynamic(req));
     return;
   }
 
@@ -142,6 +142,22 @@ async function cacheFirstDynamic(req) {
   const res = await fetch(req);
   if (res && res.ok) cache.put(req, res.clone());
   return res;
+}
+
+async function networkFirstChordPro(req) {
+  // Keep the installed offline copy, but never let it hide a newer chart when online.
+  const cache = await caches.open(CACHE_DYNAMIC);
+  let live;
+  try {
+    live = await fetch(req, { cache: 'no-store' });
+    if (live.ok) {
+      try { await cache.put(req, live.clone()); } catch {}
+      return live;
+    }
+    // A missing chart is a real deletion, not a network outage.
+    if (live.status === 404 || live.status === 410) return live;
+  } catch {}
+  return (await cache.match(req, { ignoreSearch: true })) || live || Response.error();
 }
 
 async function networkFirstHTML(req) {
