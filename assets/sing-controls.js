@@ -11,7 +11,7 @@ const trash=document.getElementById('sing-delete'),storage=document.getElementBy
 const params=new URLSearchParams(location.search);
 const guitar={sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),enabled:false,at:0,shape:'',harmonyAt:-Infinity,support:null};
 const scroller=lyricScroller(view);
-let preferences=readSingPreferences(),leaving=false,restoreTicket=0;
+let preferences=readSingPreferences(),leaving=false,tunerOpen=false,restoreTicket=0;
 function remember(enabled,microphone){preferences=saveSingPreferences({enabled,microphone});++restoreTicket;}
 let remoteMark=null,lastLocalKey='',shown=null;
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
@@ -219,7 +219,7 @@ function chunk(buffer,rate,instance){
  worker.postMessage({type:'decode',id:instance,audio:clip,lines:rows().map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,lookahead:lookaheadForStall((written-lastConfirmedAt)/RATE)}},[clip.buffer]);
 }
 async function start(){
- if(!active||!preferences.microphone||remoteMark||leaving||document.hidden||phase!=='idle')return;
+ if(!active||!preferences.microphone||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;
  if(rows().length<2)return;
  const AUDIO=window.AudioContext||window.webkitAudioContext;
  const instance=++run, audio={};res=audio;
@@ -257,13 +257,13 @@ async function start(){
 }
 const supported=window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.Worker&&(window.AudioContext||window.webkitAudioContext)&&window.AudioWorkletNode;
 button.onclick=()=>{
- if(remoteMark||leaving)return;
+ if(remoteMark||tunerOpen||leaving)return;
  if(active){remember(false,false);deactivate();void inspect();return;}
  remember(true,true);active=true;focus=-1;loadModel();
  void start();
 };
 mic.onclick=()=>{
- if(remoteMark||leaving||!active)return;
+ if(remoteMark||tunerOpen||leaving||!active)return;
  if(phase!=='idle'){remember(true,false);stop();}
  else{remember(true,true);loadModel();void start();}
 };
@@ -278,7 +278,7 @@ if(!supported)say('Tento prohlížeč nepodporuje místní posun podle zpěvu.',
 async function restorePreferences({autoMic=true}={}){
  const ticket=++restoreTicket;
  preferences=readSingPreferences();
- if(leaving||remoteMark||!supported||!window.zpjSongLoaded||rows().length<2)return;
+ if(leaving||remoteMark||tunerOpen||!supported||!window.zpjSongLoaded||rows().length<2)return;
  if(!preferences.enabled){if(active)deactivate();return;}
  active=true;
  if(!preferences.microphone&&phase!=='idle')stop();
@@ -286,7 +286,7 @@ async function restorePreferences({autoMic=true}={}){
  if(!preferences.microphone||!autoMic||phase!=='idle'||document.hidden)return;
  try{
   const permission=await navigator.permissions.query({name:'microphone'});
-  if(ticket!==restoreTicket||leaving||document.hidden||remoteMark||!active||!preferences.microphone)return;
+  if(ticket!==restoreTicket||leaving||document.hidden||remoteMark||tunerOpen||!active||!preferences.microphone)return;
   if(permission.state!=='granted')return; // Don't prompt just from opening a song.
   loadModel();
   void start();
@@ -348,4 +348,9 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('pagehide',()=>{leaving=true;++restoreTicket;deactivate();});
 window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;void restorePreferences();}});
+window.addEventListener('zpj-tuner',e=>{
+ tunerOpen=e.detail===true;++restoreTicket;
+ if(tunerOpen){if(phase!=='idle')stop();}
+ else if(!document.hidden&&!leaving)void restorePreferences();
+});
 window.addEventListener('storage',e=>{if(e.key===SING_PREF_KEY||e.key===null)void restorePreferences({autoMic:false});});

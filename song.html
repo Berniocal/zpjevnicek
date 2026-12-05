@@ -139,6 +139,24 @@
   #sing-mic[aria-pressed=true]{background:#781b26;border-color:#fa8d95}
   #sing-mic[aria-pressed=true] .mic-slash{display:none}
   #sing-floating[hidden]{display:none}
+  #tuner-open{width:37px;height:37px;padding:0;display:grid;place-items:center}
+  #tuner-open svg{width:20px;height:20px}
+  #tuner-dialog{box-sizing:border-box;width:min(380px,calc(100vw - 24px));padding:16px}
+  .tuner-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .tuner-readout{text-align:center;margin:10px 0}
+  #tuner-note{font-size:1.04rem;min-height:1.5em;color:var(--ink);opacity:.85}
+  #tuner-hz{display:block;font-size:clamp(2rem,10vw,3rem);font-weight:750;font-variant-numeric:tabular-nums;line-height:1.16}
+  #tuner-target,#tuner-message{display:block;min-height:1.45em;margin:4px 0}
+  #tuner-target{color:var(--ink);opacity:.8;font-size:.88rem}
+  #tuner-meter{position:relative;height:9px;margin:17px 5px 7px;border-radius:20px;background:#344563}
+  #tuner-meter::before{content:"";position:absolute;inset:0 45%;background:#437761;border-radius:4px}
+  #tuner-needle{position:absolute;left:50%;top:50%;width:14px;height:14px;transform:translate(-50%,-50%);border-radius:50%;background:#ffcb6d;box-shadow:0 0 0 2px var(--card)}
+  #tuner-meter.in-tune #tuner-needle{background:#84e4a8}
+  .tuner-scale{display:flex;justify-content:space-between;gap:4px;font-size:.78rem;color:var(--ink);opacity:.85}
+  .tuner-strings{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0;justify-content:center}
+  .tuner-strings button{min-width:30px;padding:5px 7px}
+  .tuner-strings [aria-pressed=true]{border-color:#84e4a8;color:#a6f1c7}
+  #tuner-start[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -185,6 +203,9 @@
 <div class="chrome-row">
   <a id="backLink" href="#">← Zpět</a>
   <div style="display:flex;gap:8px;align-items:center">
+    <button type="button" class="ghost" id="tuner-open" title="Kytarová ladička" aria-label="Kytarová ladička" aria-haspopup="dialog">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3v6a4 4 0 0 0 8 0V3m-4 10v8M6 3h4m4 0h4"/></svg>
+    </button>
     <button id="btnShare" class="ghost" title="Sdílení ovládání (host / připojit se)">Sdílení</button>
     <button id="btnSettings" class="ghost" title="Nastavení posuvu a akordů">⚙️</button>
   </div>
@@ -272,6 +293,31 @@
       </button></div>
     </div>
   </div>
+
+  <dialog id="tuner-dialog" aria-labelledby="tuner-title">
+    <div class="tuner-head">
+      <strong id="tuner-title">Kytarová ladička</strong>
+      <button type="button" id="tuner-close">Zavřít</button>
+    </div>
+    <div class="tuner-readout">
+      <div id="tuner-note">—</div>
+      <output id="tuner-hz" aria-live="off">— Hz</output>
+      <small id="tuner-target"></small>
+      <div id="tuner-meter" aria-hidden="true"><span id="tuner-needle" hidden></span></div>
+      <div class="tuner-scale" aria-hidden="true"><span>Nízko</span><span>Naladěno</span><span>Vysoko</span></div>
+      <p id="tuner-message" role="status">Brnkni na jednu strunu.</p>
+      <button type="button" id="tuner-start" hidden>Zapnout mikrofon</button>
+    </div>
+    <div class="tuner-strings" role="group" aria-label="Výběr struny">
+      <button type="button" data-tune-string="0" aria-pressed="true">Auto</button>
+      <button type="button" data-tune-string="6" aria-label="6. struna E" aria-pressed="false">E</button>
+      <button type="button" data-tune-string="5" aria-label="5. struna A" aria-pressed="false">A</button>
+      <button type="button" data-tune-string="4" aria-label="4. struna D" aria-pressed="false">D</button>
+      <button type="button" data-tune-string="3" aria-label="3. struna G" aria-pressed="false">G</button>
+      <button type="button" data-tune-string="2" aria-label="2. struna H" aria-pressed="false">H</button>
+      <button type="button" data-tune-string="1" aria-label="1. struna E" aria-pressed="false">e</button>
+    </div>
+  </dialog>
 
   <!-- Dialog pro SDÍLENÍ (host/připojit) – stejné jako na hlavní stránce -->
   <dialog id="dlgShare">
@@ -1686,5 +1732,6 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 
   
 <script type="module" src="/zpjevnicek/assets/sing-controls.js"></script>
+<script type="module" src="/zpjevnicek/assets/tuner.js"></script>
 </body>
 </html>

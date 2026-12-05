@@ -42,3 +42,8 @@ Soubor v `songs/` může obsahovat pouze značky `{title: …}`, `{artist: …}`
 ### Sdílení posuvu s dalšími zařízeními
 
 V dialogu **Sdílení** na stránce písně může hlavní zařízení zapnout **Sdílet i posuv textu**. Každý schválený účastník se může nezávisle rozhodnout volbou **Posouvat text podle hlavního**. Bez zaškrtnutí se dál přepínají písničky, ale text si účastník posouvá sám. Sdílí se číslo aktuálního řádku, ne zvuk, přepis ani poloha v pixelech. To funguje pro celý automatický posuv; účastník nepotřebuje mikrofon ani stažený model.
+
+
+### Kytarová ladička
+
+Ikonka ladičky v horní liště stránky písně otevře měření přes mikrofon. Ladička ukazuje okamžitou frekvenci v Hz, cílovou frekvenci a pokyn, zda strunu přitáhnout nebo povolit. Umí automaticky vybrat nejbližší strunu ve standardním ladění E–A–D–G–H–e, nebo lze strunu zvolit ručně. Zvuk zpracovává v zařízení, bez nahrávání a stahování modelu. Po otevření ladičky se posuv pozastaví; po zavření se dříve aktivní posuv obnoví podle uložených nastavení.
