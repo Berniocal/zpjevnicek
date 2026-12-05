@@ -3,7 +3,7 @@ import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {words} from './sing-match.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
-import {stashSing,takeSing} from './sing-session.js';
+import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from './sing-preferences.js';
 const button=document.getElementById('sing-toggle');
 const note=document.getElementById('sing-status'),view=document.getElementById('view');
 const floating=document.getElementById('sing-floating'),mic=document.getElementById('sing-mic');
@@ -11,7 +11,8 @@ const trash=document.getElementById('sing-delete'),storage=document.getElementBy
 const params=new URLSearchParams(location.search);
 const guitar={sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),enabled:false,at:0,shape:'',harmonyAt:-Infinity,support:null};
 const scroller=lyricScroller(view);
-const handoff=takeSing();
+let preferences=readSingPreferences(),leaving=false,restoreTicket=0;
+function remember(enabled,microphone){preferences=saveSingPreferences({enabled,microphone});++restoreTicket;}
 let remoteMark=null,lastLocalKey='',shown=null;
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
@@ -218,7 +219,7 @@ function chunk(buffer,rate,instance){
  worker.postMessage({type:'decode',id:instance,audio:clip,lines:rows().map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,lookahead:lookaheadForStall((written-lastConfirmedAt)/RATE)}},[clip.buffer]);
 }
 async function start(){
- if(!active||document.hidden||phase!=='idle')return;
+ if(!active||!preferences.microphone||remoteMark||leaving||document.hidden||phase!=='idle')return;
  if(rows().length<2)return;
  const AUDIO=window.AudioContext||window.webkitAudioContext;
  const instance=++run, audio={};res=audio;
@@ -256,32 +257,44 @@ async function start(){
 }
 const supported=window.isSecureContext&&navigator.mediaDevices?.getUserMedia&&window.Worker&&(window.AudioContext||window.webkitAudioContext)&&window.AudioWorkletNode;
 button.onclick=()=>{
- if(remoteMark)return;
- if(active){deactivate();void inspect();return;}
- active=true;focus=-1;loadModel();
+ if(remoteMark||leaving)return;
+ if(active){remember(false,false);deactivate();void inspect();return;}
+ remember(true,true);active=true;focus=-1;loadModel();
  void start();
 };
-mic.onclick=()=>{if(phase!=='idle')stop();else{loadModel();void start();}};
+mic.onclick=()=>{
+ if(remoteMark||leaving||!active)return;
+ if(phase!=='idle'){remember(true,false);stop();}
+ else{remember(true,true);loadModel();void start();}
+};
 trash.onclick=async()=>{
  if(!confirm('Smazat český model z tohoto zařízení? Písničky zůstanou uložené.'))return;
- deleting=true;deactivate();
+ deleting=true;remember(false,false);deactivate();
  try{const erased=await eraseModel();say(erased?'Model je smazaný. Písničky zůstaly uložené.':'Model se nepodařilo smazat celý.',!erased);}
  catch{say('Model se nepodařilo smazat.',true);}
  finally{deleting=false;await inspect();}
 };
 if(!supported)say('Tento prohlížeč nepodporuje místní posun podle zpěvu.',true);
+async function restorePreferences({autoMic=true}={}){
+ const ticket=++restoreTicket;
+ preferences=readSingPreferences();
+ if(leaving||remoteMark||!supported||!window.zpjSongLoaded||rows().length<2)return;
+ if(!preferences.enabled){if(active)deactivate();return;}
+ active=true;
+ if(!preferences.microphone&&phase!=='idle')stop();
+ else renderControls();
+ if(!preferences.microphone||!autoMic||phase!=='idle'||document.hidden)return;
+ try{
+  const permission=await navigator.permissions.query({name:'microphone'});
+  if(ticket!==restoreTicket||leaving||document.hidden||remoteMark||!active||!preferences.microphone)return;
+  if(permission.state!=='granted')return; // Don't prompt just from opening a song.
+  loadModel();
+  void start();
+ }catch{} // Where a permission query is unavailable, the microphone button still works.
+}
 async function initialize(){
  await inspect();
- if(remoteMark||!supported||document.hidden||!handoff||active)return;
- if(rows().length<2){active=true;return;}
- if(!cacheState.stored){say('Uložený model není dostupný. Stáhneš ho tlačítkem nahoře.',true);return;}
- active=true;loadModel();
- if(!handoff.listen)return;
- try{
-  const ticket=run;
-  const permission=await navigator.permissions.query({name:'microphone'});
-  if(permission.state==='granted'&&active&&run===ticket)void start();
- }catch{} // Browsers without a permission query require an explicit tap.
+ void restorePreferences();
 }
 function applyRemoteLyric(scroll=true){
  if(!remoteMark)return;
@@ -297,17 +310,15 @@ window.addEventListener('zpj-share-lyric',e=>{
   if(!remoteMark)return;
   remoteMark=null;scroller.stop();clearAnchors();
   if(phase!=='on')view.classList.remove('sing-active');
-  renderControls();return;
+  renderControls();void restorePreferences();return;
  }
+ ++restoreTicket;
  if(active)deactivate();
  remoteMark=mark;applyRemoteLyric();renderControls();
 });
 window.addEventListener('zpj-song-loaded',()=>applyRemoteLyric(),{once:true});
 if(window.zpjSongLoaded)void initialize();
 else window.addEventListener('zpj-song-loaded',initialize,{once:true});
-window.addEventListener('zpj-sing-navigate',e=>{
- if(active&&!document.hidden)stashSing(e.detail,{listen:phase==='on'||phase==='starting'||(!rows().length&&handoff?.listen===true)});
-});
 view.addEventListener('wheel',()=>scroller.stop(),{passive:true});
 view.addEventListener('touchstart',()=>scroller.stop(),{passive:true});
 view.addEventListener('click',e=>{
@@ -331,5 +342,10 @@ new MutationObserver(()=>{
 
  anchors(shown?.index??focus,scroller.moving(),{...shown,lyrics});
 }).observe(view,{childList:true});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(phase!=='idle')stop();else ++run;}});
-window.addEventListener('pagehide',()=>deactivate());
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){++restoreTicket;if(phase!=='idle')stop();else ++run;}
+ else void restorePreferences();
+});
+window.addEventListener('pagehide',()=>{leaving=true;++restoreTicket;deactivate();});
+window.addEventListener('pageshow',e=>{if(e.persisted){leaving=false;void restorePreferences();}});
+window.addEventListener('storage',e=>{if(e.key===SING_PREF_KEY||e.key===null)void restorePreferences({autoMic:false});});

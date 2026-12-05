@@ -707,7 +707,6 @@ function wireSwipeNavigation(){
 
 
 function replaceInSongbook(destination){
-  window.dispatchEvent(new CustomEvent('zpj-sing-navigate',{detail:destination}));
   location.replace(destination);
 }
 function goNextSong(){

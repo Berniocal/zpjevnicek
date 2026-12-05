@@ -16,7 +16,7 @@ const nodes=lines.map((raw,i)=>({...make(),textContent:raw,dataset:{singRow:Stri
 const view=get('view');view.firstElementChild={};view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
 const session={...guitar,...windowing,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){},stop(){},moving:()=>false}),
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
- savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,stashSing(){},takeSing(){return null;},
+ savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,SING_PREF_KEY:'test',readSingPreferences:()=>({enabled:false,microphone:false}),saveSingPreferences:value=>value,
  document:{getElementById:get,body:make(),addEventListener(){}},
  window:{isSecureContext:true,Worker:true,AudioContext:true,AudioWorkletNode:true,addEventListener:(k,cb)=>callbacks.set(k,cb),dispatchEvent:e=>ev.push(e.detail)},
  Worker:class {postMessage(){}},MutationObserver:class {observe(){}},
