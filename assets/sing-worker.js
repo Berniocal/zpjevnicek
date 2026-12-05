@@ -8,7 +8,7 @@ self.onmessage=async({data})=>{
  try{
   if(data.type==='load'){await load();postMessage({type:'ready'});return;}
   if(data.type!=='decode')return;
-  const reply=step=>postMessage({type:'decoded',id:data.id,step,lookahead:data.timing?.lookahead});
+  const reply=step=>postMessage({type:'decoded',id:data.id,step,cursor:data.cursor,lookahead:data.timing?.lookahead});
   if(busy){reply(null);return;}
   busy=true;
   try{

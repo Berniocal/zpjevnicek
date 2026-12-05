@@ -18,79 +18,85 @@ function median(values){
  const a=[...values].sort((a,b)=>a-b),mid=a.length>>1;
  return a.length%2?a[mid]:(a[mid-1]+a[mid])/2;
 }
-export class GuitarGuide {
- constructor(){this.reset();}
- reset(){this.index=-1;this.at=0;this.fraction=.5;this.paces=[];this.prediction=null;}
- confirm(index,time,lines,progress=.5){
-  if(!Number.isFinite(time)||index<0||index>=lines.length||index<=this.index)return;
-  const fraction=Math.max(.10,Math.min(.95,Number.isFinite(progress)?progress:.5));
-  if(this.index>=0){
-   const delta=time-this.at,steps=index-this.index;
-   if(steps<=2&&delta>steps*1.1&&delta<steps*10){
-    let weight=(1-this.fraction)*lineWeight(lines[this.index])+fraction*lineWeight(lines[index]);
-    for(let i=this.index+1;i<index;i++)weight+=lineWeight(lines[i]);
-    const pace=delta/weight;
-    if(pace>=.13&&pace<=1.05){
-     this.paces.push(pace);
-     if(this.paces.length>5)this.paces.shift();
+// Chord progression knows where it heard the last change. A repeated marker
+// is timing information, not another acoustic event and never realigns it.
+export class ChordSequence {
+ reset(index=0){
+  this.row=index;this.offset=-1;this.current=null;this.last=null;this.synchronized=false;
+  this.entered=null;this.enteredFromChord=false;this.changed=null;this.paces=[];this.guessed=null;
+ }
+ pace(){return this.paces.length>=2?median(this.paces):null;}
+ estimate(chord,time,lines){
+  const pace=this.pace(),current=lines[this.row],next=lines[this.row+1];
+  if(!pace||!this.synchronized||this.guessed!==null||this.entered===null||this.changed===null||
+   !Number.isFinite(time)||!current||!next||next.barrier||chord!==this.current||
+   current.chords.at(-1)!==chord||next.chords[0]!==chord)return null;
+  if(time-this.entered<span(current,pace)*1.02||time-this.changed<.5)return null;
+  return this.guessed=this.row+1;
+ }
+ followVoice(index,lines,chord,time,fraction=.5){
+  if(!lines[index]||!Number.isFinite(time))return;
+  const pace=this.pace(),line=lines[index];
+  if(index===this.row&&this.synchronized){
+   if(this.guessed!==null){
+    this.guessed=null;this.changed=Math.max(this.changed??0,time);
+    if(pace!==null){
+     this.entered=Math.max(this.entered??0,time-span(line,pace)*Math.max(0,Math.min(.95,fraction)));
+     this.enteredFromChord=false;
     }
    }
+   return;
   }
-  this.index=index;this.at=time;this.fraction=fraction;this.prediction=null;
+  this.row=index;this.current=null;this.last=null;this.offset=-1;this.synchronized=false;this.guessed=null;
+  this.enteredFromChord=false;
+  this.entered=pace===null?time:time-span(line,pace)*Math.max(0,Math.min(.95,fraction));
+  this.changed=time;
+  const offset=chord==null?-1:line.chords.indexOf(chord);
+  if(offset>=0){
+   this.offset=offset;this.current=chord;this.last=chord;this.synchronized=true;
+  }
  }
- chord({from,to,time},lines){
-  if(!this.paces.length||this.index<0||!Number.isFinite(time)||from==null||to==null||from===to||time<=this.at)return null;
-  const lastIndex=this.prediction?.index??this.index;
-  const next=lastIndex+1;
-  if(next>this.index+2||next>=lines.length)return null;
-  const current=lines[lastIndex],upcoming=lines[next];
-  // Do not guess through unmarked chord changes, section headers or instrumental bars.
-  if(upcoming.barrier||!current.chords.length||!upcoming.chords.length)return null;
-  const heardLast=current.chords.at(-1)===from;
-  // A strong sung fragment already pins the current line. Its own chord
-  // may have been obscured by voice, so the preceding row may be the last
-  // stable harmony on that first fallback transition.
-  const preceded=!this.prediction&&!current.barrier&&this.index>0&&lines[this.index-1].chords.at(-1)===from;
-  if(!(heardLast||preceded)||upcoming.chords[0]!==to)return null;
-  const previousTime=this.prediction?.time??this.at;
-  const duration=span(current,median(this.paces));
-  const elapsed=time-previousTime;
-  const expected=this.prediction?duration:duration*Math.max(.28,1-this.fraction+.15);
-  if(elapsed<Math.max(.55,expected*(heardLast?.40:.58))||elapsed>Math.min(12,expected*1.6+(this.prediction?.55:1.55)))return null;
-  this.prediction={index:next,time};
-  return next;
- }
-}
-
-// Chord-only mode: the user supplies position, the microphone supplies ordered
-// chord changes. Identical markers and chordless rows do not create events.
-export class ChordSequence {
- reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.synchronized=false;}
- hear(chord,lines){
+ hear(chord,lines,time=null){
   if(chord==null||chord===this.last||!lines[this.row])return null;
   this.last=chord;
   if(this.offset<0){
    const line=lines[this.row];
    const start=line.chords[0]??(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
-   if(chord===start){this.current=chord;this.offset=line.chords.length?0:line.chords.length;this.synchronized=true;}
+   if(chord===start){
+    this.current=chord;this.offset=0;this.synchronized=true;
+    if(this.entered===null){this.entered=time;this.enteredFromChord=time!==null;}this.changed=time;
+   }
    return null;
   }
-  if(chord===this.current){this.synchronized=true;return null;}
+  if(chord===this.current){this.synchronized=true;this.changed=time;return null;}
   if(!this.synchronized)return null;
   for(let row=this.row;row<=Math.min(this.row+2,lines.length-1);row++){
    if(row>this.row&&lines[row].barrier)break;
    for(let j=row===this.row?this.offset+1:0;j<lines[row].chords.length;j++){
     const expected=lines[row].chords[j];
     if(expected===this.current)continue;
-    if(chord!==expected){this.synchronized=false;return null;}
+    if(chord!==expected){this.synchronized=false;this.entered=null;this.enteredFromChord=false;return null;}
     const moved=row!==this.row;
-    this.row=row;this.offset=j;this.current=chord;
+    if(moved){
+     // Learn timing only between actual chord-guided row starts, not guesses.
+     if(row===this.row+1&&this.enteredFromChord&&this.entered!==null&&time!==null){
+      const pace=(time-this.entered)/lineWeight(lines[this.row]);
+      if(pace>=.14&&pace<=1.05){this.paces.push(pace);if(this.paces.length>5)this.paces.shift();}
+     }
+     this.entered=time;this.enteredFromChord=time!==null;this.guessed=null;
+    }
+    this.row=row;this.offset=j;this.current=chord;this.changed=time;
     return moved?row:null;
    }
   }
-  this.synchronized=false;
+  this.synchronized=false;this.entered=null;this.enteredFromChord=false;
   return null;
  }
+}
+
+// Late inference from old audio must not rewind a newer chord or tempo mark.
+export function voiceWins(index,time,shown){
+ return !shown||index>=shown.index||shown.source==='voice'||shown.source==='manual'||time>=shown.time-.28;
 }
 
 const size=CHORD_SAMPLES, bits=Math.log2(size);

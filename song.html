@@ -120,6 +120,7 @@
   .sing-controls summary{cursor:pointer;line-height:1.55;width:max-content;max-width:100%}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
   .sing-note{margin:4px 0 0;opacity:.85}
+  a.sing-note:not([hidden]){display:block;width:max-content;max-width:100%}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
   .sing-active .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
@@ -260,6 +261,7 @@
                 </div>
                 <p class="sing-note" id="sing-storage"></p>
                 <a class="sing-note" id="sing-guitar-mode" hidden></a>
+                <a class="sing-note" id="sing-combined-mode" hidden></a>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>
             </div>

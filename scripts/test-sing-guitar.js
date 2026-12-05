@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CHORD_SAMPLES,RATE,chordId,ChordDetector,GuitarGuide,ChordSequence} from '../assets/sing-guitar.js';
+import {CHORD_SAMPLES,RATE,chordId,ChordDetector,ChordSequence,lineWeight,voiceWins} from '../assets/sing-guitar.js';
 const guitar={F:[41,48,53,57,60,65],C:[48,52,55,60,64],Am:[45,52,57,60,64],G:[43,47,50,55,59,67],D:[50,57,62,66]};
 function pluck(voicing,{vocal=0,offset=0}={}){
  return Float32Array.from({length:CHORD_SAMPLES},(_,i)=>{
@@ -22,39 +22,10 @@ for(const [name,voicing] of Object.entries(guitar)){
 }
 assert.equal(detector.classify(pluck([57],{vocal:0})),null,'single pitch is not a chord');
 assert.equal(detector.classify(new Float32Array(CHORD_SAMPLES)),null);
-const transition=(a,b,t)=>({from:chordId(a),to:chordId(b),time:t});
-const lines=Array.from({length:8},(_,i)=>({raw:'Modrý potok tiše běží',chords:(i%2===0?['F','C']:['Am','G']).map(chordId)}));
-const guide=new GuitarGuide();
-assert.equal(guide.chord(transition('C','Am',5),lines),null,'instrument alone cannot start');
-guide.confirm(1,4,lines);assert.equal(guide.chord(transition('G','F',6),lines),null,'one lyric does not supply tempo');
-guide.confirm(2,7,lines);assert.equal(guide.chord(transition('C','Am',7.4),lines),null,'too early');
-assert.equal(guide.chord(transition('C','G',9.4),lines),null,'wrong harmony');
-assert.equal(guide.chord(transition('C','Am',10),lines),3);
-assert.equal(guide.chord(transition('G','F',13),lines),4);
-assert.equal(guide.chord(transition('C','Am',16),lines),null,'never extrapolate a third lyric');
-guide.confirm(3,14,lines);
-assert.equal(guide.prediction,null,'a returning lyric overrides the estimate');
-lines[4].barrier=true;assert.equal(guide.chord(transition('G','F',17),lines),null,'instrumental bar');
-guide.reset();
-assert.equal(guide.chord(transition('C','Am',20),lines),null,'pause or manual re-anchor clears the predictor');
-console.log('Guitar triads with a vocal tone, firm lyric anchor, tempo, bounded prediction, recovery: OK');
-const recovered=new GuitarGuide();
-const partial=[
- {raw:'Modrý potok tiše běží',chords:[chordId('Am'),chordId('G')]},
- {raw:'Svítá nad řekou',chords:[chordId('F')]},
- {raw:'Slunce nad horou',chords:[chordId('C')]},
- {raw:'Vysoko nad lesem letí bílý pták',chords:[chordId('Am'),chordId('G')]}
-];
-recovered.confirm(0,4,partial,.6);
-recovered.confirm(1,7,partial,.83);
-assert.equal(recovered.chord(transition('G','C',7.9),partial),2,'a recently confirmed line survives one obscured strum');
-assert.equal(recovered.chord(transition('C','Am',10.3),partial),3);
-assert.equal(recovered.chord(transition('Am','G',13),partial),null);
-
 const {readFileSync}=await import('node:fs');
 const actual=readFileSync(new URL('../songs/152-srdce-jako-knize-rohan-richard-muller.pro',import.meta.url),'utf8').split(/\r?\n/)
  .filter(line=>line.trim()&&!line.startsWith('{'))
- .map(line=>({chords:[...line.matchAll(/\[([^\]]+)\]/g)].map(m=>chordId(m[1]))}));
+ .map(line=>({raw:line.replace(/\[[^\]]*\]/g,''),chords:[...line.matchAll(/\[([^\]]+)\]/g)].map(m=>chordId(m[1]))}));
 const solo=new ChordSequence();
 const instrument=new ChordDetector();
 solo.reset(0);
@@ -93,3 +64,31 @@ assert.equal(solo.hear(5,repeat),null);
 assert.equal(solo.hear(5,repeat),null,'same sounding chord cannot locate the next lyric');
 assert.equal(solo.hear(0,repeat),2,'the next distinct boundary can identify the following lyric');
 console.log('Rohan real chord layout with modeled guitar audio, no speech, re-anchor and unreliable changes: OK');
+
+const follow=new ChordSequence();
+const endG=actual.findIndex((line,i)=>line.chords.at(-1)===chordId('G')&&actual[i+1]?.chords.length===1&&actual[i+1].chords[0]===chordId('G')&&actual[i+2]?.chords[0]===chordId('F'));
+assert.ok(endG>=2,'actual Rohan chart has the reported G -> G -> F case');
+follow.reset(endG-2);
+let start=1;
+for(let row=endG-2;row<=endG;row++){
+ const duration=lineWeight(actual[row])*.37;
+ actual[row].chords.forEach((c,j)=>follow.hear(c,actual,start+duration*j/actual[row].chords.length));
+ if(row<endG)start+=duration;
+}
+const end=start+lineWeight(actual[endG])*.37;
+assert.equal(follow.estimate(chordId('G'),end-.2,actual),null,'do not advance before the measured pace');
+assert.equal(follow.hear(chordId('G'),actual,end+.12),null,'another G strum is not a change');
+assert.equal(follow.estimate(chordId('G'),end+.12,actual),endG+1,'temporarily show the G-only lyric');
+assert.equal(follow.estimate(chordId('G'),end+1.6,actual),null,'never extrapolate two lines from one held chord');
+assert.equal(follow.hear(chordId('F'),actual,end+1.65),endG+2,'different chord confirms the following row');
+assert.equal(follow.guessed,null);
+follow.reset(endG);
+assert.equal(follow.hear(actual[endG].chords[0],actual,3),null);
+assert.equal(follow.hear(chordId('G'),actual,4),null);
+assert.equal(follow.estimate(chordId('G'),7,actual),null,'no timing estimate before tempo is learned');
+follow.followVoice(endG+1,actual,chordId('G'),7,.45);
+assert.equal(follow.row,endG+1,'clear words can resolve an unchanged chord without waiting');
+assert.equal(follow.hear(chordId('F'),actual,8),endG+2,'chords resume from the voice anchor');
+assert.equal(voiceWins(endG,7,{index:endG+1,time:8,source:'tempo'}),false,'late result from old audio does not rewind');
+assert.equal(voiceWins(endG,8.05,{index:endG+1,time:8,source:'tempo'}),true,'fresh words can correct a timing estimate');
+console.log('Real G -> G -> F chart: learned tempo, one tentative row, next-chord resync and voice correction: OK');
