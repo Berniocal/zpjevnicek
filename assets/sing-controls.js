@@ -10,7 +10,7 @@ const floating=document.getElementById('sing-floating'),mic=document.getElementB
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
 const params=new URLSearchParams(location.search);
 const guitarPilot=params.get('kytara')==='1'&&params.get('id')==='songs/152-srdce-jako-knize-rohan-richard-muller.pro';
-const guitar=guitarPilot?{guide:new GuitarGuide(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:''}:null;
+const guitar=guitarPilot?{guide:new GuitarGuide(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:'',pending:null}:null;
 const scroller=lyricScroller(view);
 const handoff=takeSing(),prefKey='zpj-sing-preferences';
 const allowed={czech:['ctc','base','tiny'],slovak:['base','tiny'],english:['base','tiny']};
@@ -20,7 +20,7 @@ let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,b
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0;
 let consumed=0,lastConfirmedAt=0,repeatPrimed=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.guide.reset();guitar.at=0;guitar.shape='';}};
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.guide.reset();guitar.at=0;guitar.shape='';guitar.pending=null;}};
 // Only model operations and problems are shown, inside the settings the user opens.
 const say=(message='',error=false)=>{
  note.hidden=!message;note.textContent=message;
@@ -89,11 +89,21 @@ function guitarProbe(){
  if(!guitar||written<CHORD_SAMPLES||written-guitar.at<CHORD_HOP)return;
  guitar.at=written;
  for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(written-CHORD_SAMPLES+i)%ring.length];
- const transition=guitar.detector.push(guitar.sample,(written-CHORD_SAMPLES/2)/RATE);
- if(!transition||!guitar.guide.paces.length)return;
+ const time=(written-CHORD_SAMPLES/2)/RATE;
+ const transition=guitar.detector.push(guitar.sample,time);
+ if(transition)guitar.pending=transition;
+ const cue=guitar.pending;
+ if(!cue||!guitar.guide.paces.length)return;
+ // A strum can land slightly before the model confirms the preceding lyric.
+ // Give it a short retry window, and only while its chord is still audible.
+ if(time-cue.time>.80||cue.time<guitar.guide.at-.55||guitar.detector.stable!==cue.to){guitar.pending=null;return;}
+ if(time-guitar.detector.last>.36)return;
  const lyrics=rows();
- const index=guitar.guide.chord(transition,lyrics);
- if(index!==null)anchors(index,true,{estimated:true,lyrics});
+ const index=guitar.guide.chord({...cue,time},lyrics);
+ if(index!==null){
+  guitar.pending=null;
+  anchors(index,true,{estimated:true,lyrics});
+ }
 }
 function initWorker(){
  if(worker)return;
@@ -277,7 +287,7 @@ new MutationObserver(()=>{
  const lyrics=rows();
  if(guitar){
   const shape=lyrics.map(l=>l.chords.join(',')).join('|');
-  if(guitar.shape&&guitar.shape!==shape){guitar.guide.reset();guitar.detector.reset();}
+  if(guitar.shape&&guitar.shape!==shape){guitar.guide.reset();guitar.detector.reset();guitar.pending=null;}
   guitar.shape=shape;
  }
  const predicted=guitar?.guide.prediction?.index;
