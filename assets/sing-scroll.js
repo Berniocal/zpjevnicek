@@ -8,9 +8,18 @@ export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null){
  const third=Math.max(v.top+v.height/3,upper+room*.22);
  const half=Math.max(v.top+v.height/2,upper+room*.43,third+24);
  const max=Math.max(0,view.scrollHeight-view.clientHeight);
- const raw=view.scrollTop+node.getBoundingClientRect().top;
- // Keep the entire preceding lyric visible, even when it wraps on mobile.
- const previous=previousNode?view.scrollTop+previousNode.getBoundingClientRect().top:raw;
+ const active=node.getBoundingClientRect(),raw=view.scrollTop+active.top;
+ // Keep the requested printed context. On a short screen drop the oldest
+ // context first so a wrapped active lyric still fits under the toolbar.
+ const context=Array.isArray(previousNode)?previousNode:[previousNode];
+ let previous=raw;
+ for(const candidate of context){
+  if(!candidate)continue;
+  const top=candidate.getBoundingClientRect().top;
+  if((active.bottom??active.top)-top<=v.bottom-upper){
+   previous=view.scrollTop+top;break;
+  }
+ }
  const limit=x=>Math.max(0,Math.min(max,x));
  let ceiling=previous-upper;
  if(pin?.start){
