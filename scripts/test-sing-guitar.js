@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CHORD_SAMPLES,RATE,chordId,ChordDetector,GuitarGuide} from '../assets/sing-guitar.js';
+import {CHORD_SAMPLES,RATE,chordId,ChordDetector,GuitarGuide,ChordSequence} from '../assets/sing-guitar.js';
 const guitar={F:[41,48,53,57,60,65],C:[48,52,55,60,64],Am:[45,52,57,60,64],G:[43,47,50,55,59,67],D:[50,57,62,66]};
 function pluck(voicing,{vocal=0,offset=0}={}){
  return Float32Array.from({length:CHORD_SAMPLES},(_,i)=>{
@@ -50,3 +50,46 @@ recovered.confirm(1,7,partial,.83);
 assert.equal(recovered.chord(transition('G','C',7.9),partial),2,'a recently confirmed line survives one obscured strum');
 assert.equal(recovered.chord(transition('C','Am',10.3),partial),3);
 assert.equal(recovered.chord(transition('Am','G',13),partial),null);
+
+const {readFileSync}=await import('node:fs');
+const actual=readFileSync(new URL('../songs/152-srdce-jako-knize-rohan-richard-muller.pro',import.meta.url),'utf8').split(/\r?\n/)
+ .filter(line=>line.trim()&&!line.startsWith('{'))
+ .map(line=>({chords:[...line.matchAll(/\[([^\]]+)\]/g)].map(m=>chordId(m[1]))}));
+const solo=new ChordSequence();
+const instrument=new ChordDetector();
+solo.reset(0);
+let t=0;
+function play(name){
+ let result=null;
+ for(const offset of [0,.16,.32]){
+  instrument.push(pluck(guitar[name],{offset}),t+=.16);
+  if(instrument.vote===instrument.stable&&instrument.stable!=null)result=solo.hear(instrument.stable,actual)??result;
+ }
+ return result;
+}
+assert.equal(play('Am'),null,'no unanchored jump from an arbitrary chord');
+assert.equal(play('F'),null);
+assert.equal(play('F'),null,'same chord is not a change');
+assert.equal(play('C'),null,'chord within the first lyric is not a row change');
+assert.equal(play('Am'),1,'instrument alone advances on the first boundary');
+assert.equal(play('G'),null);
+assert.equal(play('D'),null,'unexpected strum does not advance');
+assert.equal(play('F'),null,'do not advance until the known chord is heard again');
+assert.equal(play('G'),null);
+assert.equal(play('F'),2);
+assert.equal(play('C'),3);
+assert.equal(play('Am'),4);
+assert.equal(play('G'),null);
+solo.reset(3);
+assert.equal(solo.hear(chordId('C'),actual),null,'tap selects a later anchor');
+assert.equal(solo.hear(chordId('Am'),actual),4);
+const gap=[{chords:[5]},{chords:[5]},{chords:[]},{chords:[0]}];
+solo.reset(0);
+assert.equal(solo.hear(5,gap),null);
+assert.equal(solo.hear(0,gap),null,'long chordless or unchanged section is not skipped');
+solo.reset(0);
+const repeat=[{chords:[5,5]},{chords:[5]},{chords:[0]}];
+assert.equal(solo.hear(5,repeat),null);
+assert.equal(solo.hear(5,repeat),null,'same sounding chord cannot locate the next lyric');
+assert.equal(solo.hear(0,repeat),2,'the next distinct boundary can identify the following lyric');
+console.log('Rohan real chord layout with modeled guitar audio, no speech, re-anchor and unreliable changes: OK');

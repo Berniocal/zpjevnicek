@@ -62,6 +62,37 @@ export class GuitarGuide {
  }
 }
 
+// Chord-only mode: the user supplies position, the microphone supplies ordered
+// chord changes. Identical markers and chordless rows do not create events.
+export class ChordSequence {
+ reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.synchronized=false;}
+ hear(chord,lines){
+  if(chord==null||chord===this.last||!lines[this.row])return null;
+  this.last=chord;
+  if(this.offset<0){
+   const line=lines[this.row];
+   const start=line.chords[0]??(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
+   if(chord===start){this.current=chord;this.offset=line.chords.length?0:line.chords.length;this.synchronized=true;}
+   return null;
+  }
+  if(chord===this.current){this.synchronized=true;return null;}
+  if(!this.synchronized)return null;
+  for(let row=this.row;row<=Math.min(this.row+2,lines.length-1);row++){
+   if(row>this.row&&lines[row].barrier)break;
+   for(let j=row===this.row?this.offset+1:0;j<lines[row].chords.length;j++){
+    const expected=lines[row].chords[j];
+    if(expected===this.current)continue;
+    if(chord!==expected){this.synchronized=false;return null;}
+    const moved=row!==this.row;
+    this.row=row;this.offset=j;this.current=chord;
+    return moved?row:null;
+   }
+  }
+  this.synchronized=false;
+  return null;
+ }
+}
+
 const size=CHORD_SAMPLES, bits=Math.log2(size);
 const window=Float32Array.from({length:size},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(size-1)));
 const reverse=Uint16Array.from({length:size},(_,i)=>{let r=0;for(let b=0;b<bits;b++,i>>=1)r=(r<<1)|(i&1);return r;});
