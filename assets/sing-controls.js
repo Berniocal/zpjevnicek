@@ -54,7 +54,9 @@ async function inspect(){
  if(id!==check)return;
  cacheState=next;checking=false;renderControls();
 }
+let cachedRows=null;
 function rows(){
+ if(cachedRows?.container===view.firstElementChild&&cachedRows.result.length)return cachedRows.result;
  const result=[];let barrier=false;
  for(const node of view.querySelectorAll('.cp .line')){
   const parts=node.querySelectorAll('.ly');
@@ -67,6 +69,7 @@ function rows(){
   }
   result.push({node,raw,tokens,chords,barrier});barrier=false;
  }
+ cachedRows={container:view.firstElementChild,result};
  return result;
 }
 function clearAnchors(){
@@ -83,7 +86,7 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows()}={}){
  lyrics[which+1]?.node.classList.add('sing-next');
  if(!scroll)return;
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome')?.getBoundingClientRect().bottom??0;
- scroller.to(anchorTarget(view,node,chromeBottom));
+ scroller.to(anchorTarget(view,node,chromeBottom,lyrics[which-1]?.node));
 }
 function guitarProbe(){
  if(!guitar||written<CHORD_SAMPLES||written-guitar.at<CHORD_HOP)return;
@@ -137,7 +140,7 @@ function initWorker(){
     repeatPrimed=step.repeatPrimed;
     if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     if(step.anchor!==null){
-     lastConfirmedAt=written;
+     lastConfirmedAt=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
      if(guitar&&Number.isFinite(step.consumed))guitar.guide.confirm(step.anchor,step.consumed/RATE,lyrics,step.fraction);
      anchors(step.anchor,true,{lyrics});
     }
@@ -283,6 +286,7 @@ view.addEventListener('click',e=>{
  anchors(ix,false);
 });
 new MutationObserver(()=>{
+ cachedRows=null;
  if(phase!=='on'||focus<0)return;
  const lyrics=rows();
  if(guitar){

@@ -38,3 +38,8 @@ const farLines=['Ráno vyšlo slunce','Ó!','Hej!','Aj!','Bez shody','Tak všich
 assert.equal(stepFromTranscript(farLines,'Modrý potok tiše běží',0,false,6),null);
 assert.equal(stepFromTranscript(farLines,'Modrý potok tiše běží',0,false,9)?.anchor,8);
 assert.equal(stepFromTranscript(farLines,'Modrý potok',0,false,9),null);
+const extended=['Úvod',...Array.from({length:15},(_,i)=>'Nerozpoznaný řádek '+i),'Modrý potok tiše běží'].map(words);
+assert.equal(stepFromTranscript(extended,'modrý potok tiše běží',0,false,12),null);
+assert.equal(stepFromTranscript(extended,'modry potok tise bezi',0,false,18)?.anchor,16);
+assert.equal(stepFromTranscript([...extended,extended.at(-1)],'modrý potok tiše běží',0,false,18),null);
+assert.equal(stepFromTranscript([extended[0],extended.at(-1),...extended.slice(1)],'modrý potok tiše běží',0,false,18)?.anchor,1);
