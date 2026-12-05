@@ -2577,6 +2577,17 @@
     }
   },
   {
+    "id": "235-stanky-nedvedi",
+    "number": 235,
+    "title": "Stánky",
+    "author": "Nedvědi",
+    "file": "songs/235-stanky-nedvedi.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 84
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
