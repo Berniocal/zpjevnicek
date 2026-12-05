@@ -240,6 +240,34 @@ const spectra=({real,imag,power},input)=>{
 const rapidSize=2304;
 const rapidOffset=(size-rapidSize)/2;
 const rapidWindow=Float32Array.from({length:rapidSize},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(rapidSize-1)));
+// A nearby written harmony can be recognized by two independent low
+// notes. A single string (including its harmonics) is not sufficient.
+function lowFundamentals(power){
+ let loud=0;
+ for(let i=11;i<132;i++)loud=Math.max(loud,power[i]);
+ const peaks=[],notes=new Float32Array(12);
+ let total=0;
+ for(let i=11;i<132;i++){
+  const p=power[i];if(p<loud*.025||p<=power[i-1]||p<power[i+1])continue;
+  const lo=Math.log(power[i-1]+1e-12),mid=Math.log(p+1e-12),hi=Math.log(power[i+1]+1e-12);
+  const hz=(i+.5*(lo-hi)/Math.min(-1e-7,lo-2*mid+hi))*RATE/size;
+  const strength=Math.sqrt(p);
+  const overtone=peaks.some(q=>q.strength>=strength*.3&&[2,3,4,5].some(n=>Math.abs(hz-q.hz*n)<4.4));
+  peaks.push({hz,strength});
+  if(overtone)continue;
+  const midi=69+12*Math.log2(hz/440),near=Math.round(midi);
+  if(Math.abs(midi-near)>.38)continue;
+  notes[(near+120)%12]+=strength;total+=strength;
+ }
+ return {notes,total};
+}
+export function localHarmony(sequence,lines){
+ const here=lines[sequence.row];
+ if(!here)return null;
+ const matches=sequence.ahead(lines,sequence.row,sequence.offset,sequence.current,sequence.offset<0?2:1)
+  .filter(mark=>mark.row<=(sequence.offset<0?sequence.row:sequence.row+1));
+ return matches.length?{current:sequence.current,targets:matches.map(mark=>mark.id)}:null;
+}
 export class ChordDetector {
  constructor(templates=GUITAR_TEMPLATES){
   this.buffers={real:new Float32Array(size),imag:new Float32Array(size),power:new Float32Array(400)};
@@ -301,18 +329,49 @@ export class ChordDetector {
   }
   return similarity>=.91&&similarity-other>=.04?match:null;
  }
+ shortInput(input){
+  const short=this.rapidSample;
+  for(let i=0;i<rapidSize;i++)short[rapidOffset+i]=input[size-rapidSize+i]*rapidWindow[i];
+  return short;
+ }
+ guidedHarmony(input,guide){
+  const f=this.features(input);if(!f?.bassSum)return null;
+  const low=lowFundamentals(this.buffers.power);if(!low.total)return null;
+  const candidates=[];
+  for(const id of new Set([guide.current,...guide.targets])){
+   if(id==null)continue;
+   const root=id%12,third=(root+(id<12?4:3))%12,fifth=(root+7)%12;
+   const opposite=(root+(id<12?3:4))%12;
+   // Same-root major/minor changes still need the exact note, not a dyad.
+   if(id!==guide.current&&root===guide.current%12&&guide.current!==null&&low.notes[third]/low.total<.17)continue;
+   const r=low.notes[root]/low.total,other=Math.max(low.notes[third],low.notes[fifth])/low.total;
+   const full=(f.notes[root]+f.notes[third]+f.notes[fifth])/f.sum;
+   if(r<.15||other<.13||r+other<.47||full<.60||f.notes[opposite]/f.sum>.17)continue;
+   if(guide.current!==null&&id!==guide.current){
+    const was=guide.current%12,t=(was+(guide.current<12?4:3))%12,fifthBefore=(was+7)%12;
+    const previous=(f.notes[was]+f.notes[t]+f.notes[fifthBefore])/f.sum;
+    if(full-previous<.12)continue;
+   }
+   candidates.push({id,score:r*.55+other*.25+full*.20});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  const best=candidates[0];
+  return best&&(!candidates[1]||best.score-candidates[1].score>=.09)?{id:best.id,profile:f.profile}:null;
+ }
  canUseRapid(bpm=null){
   return this.rapidCount>=3||this.rapidCount>=1&&hintFitsChordInterval(bpm,this.lastInterval);
  }
- push(input,time,expected=null,bpm=null){
-  let next=null;
+ push(input,time,expected=null,bpm=null,guide=null){
+  let next=null,short=null;
   if(expected!==null&&this.stable!==null&&this.canUseRapid(bpm)&&time-this.since<.43&&input.length===size){
-   const short=this.rapidSample;
-   for(let i=0;i<rapidSize;i++)short[rapidOffset+i]=input[size-rapidSize+i]*rapidWindow[i];
-   const recent=this.classify(short);
+   const recent=this.classify(short=this.shortInput(input));
    if(this.confident&&(recent===expected||recent===this.stable))next=recent;
   }
   if(next===null)next=this.classify(input);
+  if(guide&&input.length===size&&(!this.confident||!guide.targets.includes(next))){
+   const guided=this.guidedHarmony(short??this.shortInput(input),guide);
+   if(guided){next=guided.id;this.confident=true;this.profile=guided.profile;}
+  }
   if(next==null){
    this.vote=null;this.votes=0;
    if(this.last!==null&&time-this.last>1.45){this.stable=null;this.since=null;this.reference=null;this.reliable=false;}

@@ -1,4 +1,4 @@
-import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,RowTempo,MusicActivity,voiceCanSupport} from './sing-guitar.js';
+import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,localHarmony,ChordDetector,ChordSequence,RowTempo,MusicActivity,voiceCanSupport} from './sing-guitar.js';
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {repeatParts,expandRepeats,repeatLimit,repeatWindow,RepeatChordSequence} from './sing-repeat.js';
 import {words} from './sing-match.js';
@@ -17,6 +17,8 @@ const bpmTap=document.getElementById('sing-bpm-tap'),bpmReset=document.getElemen
 const bpmSource=document.getElementById('sing-bpm-source'),songId=songTempoKey(params.get('id'));
 let ownBpm=readOwnBpm(songId),referenceBpm=null,taps=[];
 const bpm=()=>ownBpm??referenceBpm?.bpm??null;
+// Initially use score-aware partial harmonies on the song reported here.
+const guideGuitar=songId==='084-u-vcelina-divokej-bill';
 function showBpm(message=''){
  if(!bpmInput)return;
  bpmInput.value=bpm()??'';
@@ -264,7 +266,7 @@ function guitarProbe(end=written){
  const hint=bpm();
  const upcoming=d.canUseRapid(hint)&&seq.synchronized&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]:null;
  const expected=upcoming&&upcoming.row<=seq.row+1?upcoming.id:null;
- const change=d.push(guitar.sample,time,expected,hint);
+ const change=d.push(guitar.sample,time,expected,hint,guideGuitar?localHarmony(seq,lyrics):null);
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
   if(guitar.support)applyVoiceSupport(lyrics);
