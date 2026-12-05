@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from '../assets/sing-preferences.js';
 import * as guitar from '../assets/sing-guitar.js';
 import * as repeats from '../assets/sing-repeat.js';
+import * as songTempo from '../assets/sing-tempo.js';
 import * as windowing from '../assets/sing-window.js';
 import {words} from '../assets/sing-match.js';
 
@@ -50,7 +51,7 @@ function open(id,extra=''){
  }
  const window={...emitter(),isSecureContext:true,Worker:true,AudioContext,AudioWorkletNode:true,zpjSongLoaded:true};
  const sandbox=vm.createContext({
-  ...guitar,...windowing,...repeats,words,document,window,URL,URLSearchParams,setTimeout,clearTimeout,
+  ...guitar,...windowing,...repeats,...songTempo,words,document,window,URL,URLSearchParams,setTimeout,clearTimeout,
   location:new URL('https://bernio.cz/zpjevnicek/song.html?id='+id+extra),
   SING_PREF_KEY,readSingPreferences,saveSingPreferences,
   savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,

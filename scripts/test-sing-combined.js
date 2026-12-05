@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as guitar from '../assets/sing-guitar.js';
 import * as repeats from '../assets/sing-repeat.js';
+import * as songTempo from '../assets/sing-tempo.js';
 import * as windowing from '../assets/sing-window.js';
 import {words} from '../assets/sing-match.js';
 const ev=[],geometry=[],callbacks=new Map();
@@ -25,7 +26,7 @@ function tick(by){
  for(const [id,t] of timers)if(t.at<=ms){timers.delete(id);t.fn();}
 }
 view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
-const session={...guitar,...windowing,...repeats,words,anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
+const session={...guitar,...windowing,...repeats,...songTempo,words,anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
  Date:{now:()=>ms},setTimeout:(fn,delay)=>{timers.set(++tid,{fn,at:ms+delay});return tid;},clearTimeout:id=>timers.delete(id),
  justSwipedTs:0,setChromeHidden:b=>{hidden=b;session.document.body.classList[b?'add':'remove']('chrome-hidden');},
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
