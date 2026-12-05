@@ -8,102 +8,52 @@ export function chordId(symbol){
  const delta=!accidental?0:('#♯'.includes(accidental)?1:-1);
  return (pitch[m[1]]+delta+12)%12+(m[3]?12:0);
 }
-export function lineWeight(line){
- const text=String(line.raw??'').toLowerCase();
- const vowels=text.match(/[aeiouyáéěíóúůýäô]+/g)?.length??0;
- return Math.max(2,vowels)+0.4*Math.min(4,Math.max(0,(line.chords?.length??0)-1));
-}
-function span(line,pace){return Math.max(1.25,Math.min(10,lineWeight(line)*pace));}
-function median(values){
- const a=[...values].sort((a,b)=>a-b),mid=a.length>>1;
- return a.length%2?a[mid]:(a[mid-1]+a[mid])/2;
-}
-// Chord progression knows where it heard the last change. A repeated marker
-// is timing information, not another acoustic event and never realigns it.
+// Consecutive identical markers are one harmonic segment, even across lines.
+// Nothing moves the cursor until the next written distinct harmony is heard.
 export class ChordSequence {
- reset(index=0){
-  this.row=index;this.offset=-1;this.current=null;this.last=null;this.synchronized=false;
-  this.entered=null;this.enteredFromChord=false;this.changed=null;this.paces=[];this.guessed=null;
- }
- pace(){return this.paces.length>=2?median(this.paces):null;}
- estimate(chord,time,lines){
-  const pace=this.pace(),current=lines[this.row],next=lines[this.row+1];
-  if(!pace||!this.synchronized||this.guessed!==null||this.entered===null||this.changed===null||
-   !Number.isFinite(time)||!current||!next||next.barrier||chord!==this.current||
-   current.chords.at(-1)!==chord||next.chords[0]!==chord)return null;
-  if(time-this.entered<span(current,pace)*1.02||time-this.changed<.5)return null;
-  return this.guessed=this.row+1;
- }
- followVoice(index,lines,chord,time,fraction=.5){
-  if(!lines[index]||!Number.isFinite(time))return;
-  const pace=this.pace(),line=lines[index];
-  if(index===this.row&&this.synchronized){
-   if(this.guessed!==null){
-    this.guessed=null;this.changed=Math.max(this.changed??0,time);
-    if(pace!==null){
-     this.entered=Math.max(this.entered??0,time-span(line,pace)*Math.max(0,Math.min(.95,fraction)));
-     this.enteredFromChord=false;
-    }
-   }
-   return;
-  }
-  // If words resolve the next repeat of the same chord, carry the known
-  // harmony across even when its note tails faded before inference finished.
-  const inherited=chord==null&&this.synchronized&&index===this.row+1&&!line.barrier&&
-   lines[this.row]?.chords.at(-1)===this.current&&line.chords[0]===this.current?this.current:null;
-  chord??=inherited;
-  this.row=index;this.current=null;this.last=null;this.offset=-1;this.synchronized=false;this.guessed=null;
-  this.enteredFromChord=false;
-  this.entered=pace===null?time:time-span(line,pace)*Math.max(0,Math.min(.95,fraction));
-  this.changed=time;
+ reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.synchronized=false;}
+ followVoice(index,lines,chord){
+  const line=lines[index];
+  if(!line||(index===this.row&&this.synchronized))return;
+  // A voice-confirmed boundary can retain a known harmony across repeated chords.
+  if(chord==null&&this.synchronized&&index===this.row+1&&!line.barrier&&
+   lines[this.row]?.chords.at(-1)===this.current&&line.chords[0]===this.current)chord=this.current;
+  this.reset(index);
   const offset=chord==null?-1:line.chords.indexOf(chord);
   if(offset>=0){
    this.offset=offset;this.current=chord;this.last=chord;this.synchronized=true;
   }
  }
- hear(chord,lines,time=null){
+ hear(chord,lines){
   if(chord==null||chord===this.last||!lines[this.row])return null;
   this.last=chord;
   if(this.offset<0){
-   const line=lines[this.row];
-   const start=line.chords[0]??(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
-   if(chord===start){
-    this.current=chord;this.offset=0;this.synchronized=true;
-    if(this.entered===null){this.entered=time;this.enteredFromChord=time!==null;}this.changed=time;
-   }
+   const line=lines[this.row],start=line.chords[0]??(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
+   if(chord===start){this.current=chord;this.offset=0;this.synchronized=true;}
    return null;
   }
-  if(chord===this.current){this.synchronized=true;this.changed=time;return null;}
+  if(chord===this.current){this.synchronized=true;return null;}
   if(!this.synchronized)return null;
-  for(let row=this.row;row<=Math.min(this.row+2,lines.length-1);row++){
+  for(let row=this.row;row<lines.length;row++){
    if(row>this.row&&lines[row].barrier)break;
    for(let j=row===this.row?this.offset+1:0;j<lines[row].chords.length;j++){
     const expected=lines[row].chords[j];
     if(expected===this.current)continue;
-    if(chord!==expected){this.synchronized=false;this.entered=null;this.enteredFromChord=false;return null;}
+    if(chord!==expected){this.synchronized=false;return null;}
     const moved=row!==this.row;
-    if(moved){
-     // Learn timing only between actual chord-guided row starts, not guesses.
-     if(row===this.row+1&&this.enteredFromChord&&this.entered!==null&&time!==null){
-      const pace=(time-this.entered)/lineWeight(lines[this.row]);
-      if(pace>=.14&&pace<=1.05){this.paces.push(pace);if(this.paces.length>5)this.paces.shift();}
-     }
-     this.entered=time;this.enteredFromChord=time!==null;this.guessed=null;
-    }
-    this.row=row;this.offset=j;this.current=chord;this.changed=time;
+    this.row=row;this.offset=j;this.current=chord;
     return moved?row:null;
    }
   }
-  this.synchronized=false;this.entered=null;this.enteredFromChord=false;
+  this.synchronized=false;
   return null;
  }
 }
 
-// Late inference from old audio must not rewind a newer chord or tempo mark.
-export function voiceWins(index,time,shown){
- return !shown||index>=shown.index||shown.source==='voice'||shown.source==='manual'||time>=shown.time-.28;
+export function voiceCanSupport(mark,shown,time,synced,lastHarmony){
+ if(!mark||mark.index<=(shown?.index??-1)||mark.time<(shown?.time??-Infinity)-.24||time-mark.time>3.5)return false;
+ return !synced||time-lastHarmony>1.3;
 }
-
 const size=CHORD_SAMPLES, bits=Math.log2(size);
 const window=Float32Array.from({length:size},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(size-1)));
 const reverse=Uint16Array.from({length:size},(_,i)=>{let r=0;for(let b=0;b<bits;b++,i>>=1)r=(r<<1)|(i&1);return r;});

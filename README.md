@@ -32,14 +32,14 @@ Záznam se neposílá na server, není nahráván do souboru a nepřepisuje se d
 
 Text se při sledování pohybuje plynule. Rychlost se pomalu mění podle toho, jak daleko je označený řádek; po průchodu horní třetinou se pohyb nezastaví, jen zvolní. Zastaví se tak, aby u horního okraje pod lištou zůstal celý předchozí řádek. Zvýraznění řádku je okamžité; kolečko myši nebo dotyk přeruší pohyb. Systémová volba omezení animací má přednost.
 
-U skladby **Srdce jako kníže Rohan** lze v nastavení zkusit společný režim **Zpěv a akordy** (`kytara=spolu`, funguje i původní odkaz `kytara=1`). Poloha se zpřesňuje podle slov i pořadí stabilně slyšených akordů. Když stejný akord přechází do dalšího řádku, poslouchá dál slova. Bez nich může po získání tempa odhadnout právě jeden řádek (tečkované zvýraznění); další jasná změna akordu ho zase ukotví. Samotné opakované brnknutí na tentýž akord se nepočítá jako změna.
+U skladby **Srdce jako kníže Rohan** lze v nastavení zkusit společný režim **Zpěv a akordy** (`kytara=spolu`, funguje i původní odkaz `kytara=1`). Posuv vedou potvrzené změny akordů. Stejné akordy za sebou, i přes několik řádků, jsou jeden úsek bez časového odhadu; další odlišný akord označí svůj řádek. Zpěv se kontroluje průběžně, ale polohu upraví až při vynechané nebo nezachycené změně či když kytara ztichne. Bez kytary posouvá podle slov.
 
 ## Odkazové položky
 
 Soubor v `songs/` může obsahovat pouze značky `{title: …}`, `{artist: …}`, `{source: https://…}` a `{songbook: … | číslo}`. Taková skladba odkazuje na původní zápis, neobsahuje jeho kopii a pro otevření odkazu potřebuje internet. Pro automatické posouvání musí být text písničky přímo v aplikaci.
 
 
-V nastavení posunu u skladby **Srdce jako kníže Rohan** lze vyzkoušet také samostatný **posun jen podle akordů** (`kytara=akordy`). Nepoužívá ani nestahuje řečový model. Zapni mikrofon a začni od prvního napsaného akordu; případně klepni na řádek a nastav začátek ručně. Hraj ve stejné tónině, v jaké se akordy zobrazují. Posuv se orientuje podle pořadí stabilně rozpoznaných změn, ne podle samotného opakování téhož akordu. Nepokračuje naslepo přes delší úsek bez odlišného akordu nebo přes mezihru. Místní rozpoznávač poslouchá základní durové a mollové akordy a zvuk nikam neposílá.
+V nastavení posunu u skladby **Srdce jako kníže Rohan** lze vyzkoušet také samostatný **posun jen podle akordů** (`kytara=akordy`). Nepoužívá ani nestahuje řečový model. Zapni mikrofon a začni od prvního napsaného akordu; případně klepni na řádek a nastav začátek ručně. Hraj ve stejné tónině, v jaké se akordy zobrazují. Posuv se orientuje podle pořadí stabilně rozpoznaných změn, ne podle samotného opakování téhož akordu. Přes opakování a řádky bez změny dojde až k nejbližšímu odlišnému akordu; označenou mezihru nepřeskakuje. Místní rozpoznávač poslouchá základní durové a mollové akordy a zvuk nikam neposílá.
 
 
 ### Sdílení posuvu s dalšími zařízeními
