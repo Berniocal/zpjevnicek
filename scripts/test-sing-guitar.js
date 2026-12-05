@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {CHORD_SAMPLES,RATE,chordId,ChordDetector,ChordSequence,voiceCanSupport} from '../assets/sing-guitar.js';
+import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,RowTempo,rowUnits,voiceCanSupport} from '../assets/sing-guitar.js';
 const guitar={F:[41,48,53,57,60,65],C:[48,52,55,60,64],Am:[45,52,57,60,64],G:[43,47,50,55,59,67],D:[50,57,62,66]};
 function pluck(voicing,{vocal=0,offset=0}={}){
  return Float32Array.from({length:CHORD_SAMPLES},(_,i)=>{
@@ -89,3 +89,59 @@ assert.equal(voiceCanSupport(heard,shown,9.5,true,8.1),true,'clear words may con
 assert.equal(voiceCanSupport(heard,{index:endG+2,time:8.3},8.4,false,8.1),false,'past words never rewind a newer chord');
 assert.equal(voiceCanSupport(heard,shown,13,false,8.1),false,'do not show speech evidence that expired');
 console.log('Real G -> G -> F: no timed advance; nearest different chord; song lyrics only fill gaps: OK');
+
+const flags=readFileSync(new URL('../songs/178-nechte-vlajky-vlat-ales-brichta.pro',import.meta.url),'utf8').split(/\r?\n/)
+ .filter(line=>line.trim()&&!line.startsWith('{'))
+ .map(line=>{
+  const raw=line.replace(/\[[^\]]*\]/g,'').trim();
+  return {raw,instrumental:!raw,chords:[...line.matchAll(/\[([^\]]+)\]/g)].map(m=>chordId(m[1]))};
+ });
+const voicings={...guitar,[chordId('Am')]:guitar.Am,[chordId('F')]:guitar.F,[chordId('C')]:guitar.C,[chordId('G')]:guitar.G};
+const written=[];
+for(const [row,line] of flags.entries())for(const id of line.chords)
+ if(id!==written.at(-1)?.id)written.push({row,id});
+assert.ok(flags[0].instrumental&&flags.some((line,i)=>i>0&&line.instrumental));
+const riff=new ChordSequence();
+const mic=new ChordDetector();
+riff.reset(0);
+const duration=Math.round(RATE*.23);
+const recording=new Float32Array((written.length-1)*duration+CHORD_SAMPLES+CHORD_HOP);
+written.forEach(({id},i)=>recording.set(pluck(voicings[id]).subarray(0,i===written.length-1?CHORD_SAMPLES:duration),i*duration));
+const changes=[];
+const detected=[];
+for(let end=CHORD_SAMPLES;end<=recording.length;end+=CHORD_HOP){
+ const time=(end-CHORD_SAMPLES/2)/RATE;
+ mic.push(recording.subarray(end-CHORD_SAMPLES,end),time);
+ if(mic.stable!=null&&mic.vote===mic.stable){
+  if(mic.stable!==detected.at(-1))detected.push(mic.stable);
+  const moved=riff.hear(mic.stable,flags,time);
+  if(moved!==null)changes.push(moved);
+ }
+}
+assert.deepEqual(detected,written.map(c=>c.id),'track each full 230 ms chord with contiguous synthetic strums');
+assert.deepEqual(changes,flags.slice(1).map((_,i)=>i+1),'follow every row, including the intro and interlude');
+
+riff.reset(0);
+for(const c of flags[0].chords)riff.hear(c,flags);
+assert.equal(riff.hear(chordId('C'),flags,1.1),null,'after missing F, one chord is not enough to jump');
+assert.equal(riff.hear(chordId('G'),flags,1.3),1,'two distinct matches recover in the next written row');
+assert.equal(riff.hear(chordId('Am'),flags,1.54),null);
+assert.equal(riff.hear(chordId('F'),flags,1.77),2);
+
+const clock=new RowTempo();
+clock.reset();
+const timing=Array.from({length:6},()=>({raw:'Hezky se zpívá',chords:[0,7]}));
+const row=()=>rowUnits(timing[0])*.25;
+clock.confirm(0,0,timing);
+clock.confirm(1,row(),timing);
+clock.confirm(2,2*row(),timing);
+assert.ok(Math.abs(clock.seconds-.25)<1e-8);
+assert.equal(clock.predict(3*row(),timing,{searching:true,music:true}),null,'do not advance early');
+assert.equal(clock.predict(4*row(),timing,{searching:true,music:false}),null,'silence or a held chord is not a clock');
+assert.equal(clock.predict(4*row(),timing,{searching:false,music:true}),null,'tempo does not outrank a confirmed chord sequence');
+assert.equal(clock.predict(4*row(),timing,{searching:true,music:true}),3,'tempo can tentatively advance by one');
+assert.equal(clock.predict(5*row(),timing,{searching:true,music:true}),null,'do not keep scrolling without confirmation');
+clock.confirm(3,3*row(),timing);
+timing[4].instrumental=true;
+assert.equal(clock.predict(5*row(),timing,{searching:true,music:true}),null,'never estimate past an instrumental boundary');
+console.log('Real Vlajky chord chart: continuous 230 ms modeled strums, instrumental sections, two-chord recovery and bounded adaptive tempo: OK');
