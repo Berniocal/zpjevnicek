@@ -41,3 +41,6 @@ const chordControls=vm.createContext({HIDE_CHORDS:false,document:{
 vm.runInContext(visibility+'applyChordVisibility();HIDE_CHORDS=true;applyChordVisibility();',chordControls);
 assert.deepEqual(pressed,[['aria-pressed','true'],['aria-pressed','false']]);
 console.log('Flat control groups, divider, shared toggle indicators and chord visibility state: OK');
+
+assert.match(html,/\.cp-toggle-icon::before\{content:'❌'\}/);
+assert.match(html,/\[aria-pressed=true\] > \.cp-toggle-icon::before\{content:'✅'\}/);

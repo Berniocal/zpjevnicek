@@ -122,11 +122,10 @@
   #controls-cp :is(.cp-control,#sing-options>summary){box-sizing:border-box;min-width:24px;min-height:34px;padding:0 2px;border:0;border-radius:0;background:transparent;color:var(--chordColor);font:inherit;font-weight:750}
   #controls-cp :is(.cp-control,#sing-options>summary):focus-visible{outline:2px solid currentColor;outline-offset:-2px}
   #controls-cp .cp-control:disabled{cursor:default}
-  #controls-cp :is(#toggleChords,#sing-toggle){color:#ff858f}
-  #controls-cp :is(#toggleChords,#sing-toggle)[aria-pressed=true]{color:#70e1a3}
-  .cp-toggle-icon{display:inline-block;width:1em;text-align:center;font-size:1.16em;line-height:1}
-  .cp-toggle-icon::before{content:'×'}
-  [aria-pressed=true] > .cp-toggle-icon::before{content:'✓'}
+  /* Keep the original emoji, without adding a frame to either button. */
+  .cp-toggle-icon{display:inline-block;width:1.15em;text-align:center;font-size:1em;line-height:1}
+  .cp-toggle-icon::before{content:'❌'}
+  [aria-pressed=true] > .cp-toggle-icon::before{content:'✅'}
   #controls-cp .cp-stepper output{min-width:3ch;text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums}
   #controls-cp #fontValue{min-width:4ch}
   .sing-controls{flex:1 0 100%;min-width:0;font-size:.88rem}
