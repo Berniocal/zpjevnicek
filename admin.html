@@ -1017,6 +1017,7 @@ function buildChordProFromEditor(){
   if (eTitleEl.value.trim()) lines.push(`{title: ${eTitleEl.value.trim()}}`);
   if (eArtistEl.value.trim()) lines.push(`{artist: ${eArtistEl.value.trim()}}`);
   if (eKeyEl.value.trim())    lines.push(`{key: ${eKeyEl.value.trim()}}`);
+  if (eNumberEl.value.trim()) lines.push(`{number: ${Number(eNumberEl.value)}}`);
 
   const sbArr = collectSongbooks(sbEditList);
   setSongbookHint(sbEditHint, sbArr);
