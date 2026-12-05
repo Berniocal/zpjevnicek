@@ -31,7 +31,7 @@ export async function makeCzechAligner(){
    const frames=out.logprobs.dims[1];
    const perFrame=audio.length/frames;
    const start=Number(timing?.start)||0,after=Number(timing?.after)||0;
-   const step=stepFromCtc(out.logprobs.data,frames,labels,lines,cursor,(after-start)/perFrame,timing?.repeatPrimed===true,timing?.lookahead);
+   const step=stepFromCtc(out.logprobs.data,frames,labels,lines,cursor,(after-start)/perFrame,timing?.repeatPrimed===true,timing?.lookahead,timing?.rescue===true);
    if(!step)return null;
    // The next window may contain earlier audio. Mark the latest sample
    // already used, rather than assuming an entire analysis window is new.

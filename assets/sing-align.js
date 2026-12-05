@@ -23,7 +23,7 @@ function candidates(probs,frames,labels,blank){
  }
  return out;
 }
-function align(line,frames,{fragment=false,fromStart=false}={}){
+function align(line,frames,{fragment=false,fromStart=false,recover=false}={}){
  const n=line.length+1;if(n<(fragment?4:5))return null;
  const lineLetters=line.replace(/ /g,'').length;
  let prev=new Array(n).fill(null),best=null;
@@ -48,7 +48,7 @@ function align(line,frames,{fragment=false,fromStart=false}={}){
     const candidate={score:gain+Math.max(0,start),letters:len+(start>0?seed.letters:0),pieces:1+(start>0?seed.pieces:0),edge:t,last:key,begin:start>0?seed.begin:at,firstFrame:start>0?seed.firstFrame:t};
     const end=at+tok.text.length;
     if(!next[end]||candidate.score>next[end].score)next[end]=candidate;
-    const minLetters=fragment?Math.min(7,Math.max(3,Math.ceil(lineLetters*.46))):Math.min(10,Math.max(6,line.trim().length*.62));
+    const minLetters=recover?5:fragment?Math.min(7,Math.max(3,Math.ceil(lineLetters*.46))):Math.min(10,Math.max(6,line.trim().length*.62));
     const wholeShort=fragment&&lineLetters<=4&&candidate.begin<=1&&end===line.length&&candidate.letters===lineLetters&&tok.loss<.35;
     const fullWord=at===0||line[at]===' '||line[at-1]===' ';
    const endsWord=end===line.length||line[end]===' ';
@@ -59,7 +59,7 @@ function align(line,frames,{fragment=false,fromStart=false}={}){
     const lag=frames.length-1-candidate.edge;
     if(lag>(fragment?25:24))continue;
     const rank=Math.min(14,candidate.score)+Math.min(2,candidate.letters/line.length*2)-lag*.26;
-    if(!best||rank>best.rank)best={...candidate,rank,lag};
+    if(!best||rank>best.rank)best={...candidate,rank,lag,end};
    }
   }
   prev=next;
@@ -86,7 +86,7 @@ export function lineFromCtc(data,frameCount,rawLabels,lines,cursor=-1){
 
 // A nearby match can advance on a fragment. A recovery across a missed line
 // needs more distinct evidence and must not be a repetition of an earlier line.
-export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,repeatPrimed=false,lookahead=SING_LOOKAHEAD){
+export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,repeatPrimed=false,lookahead=SING_LOOKAHEAD,rescue=false){
  if(cursor<0||cursor>=lines.length-1||!frameCount||data.length!==frameCount*rawLabels.length)return null;
  const blank=rawLabels.indexOf('<blk>');if(blank<0)return null;
  const after=Math.max(0,Math.min(frameCount,Math.ceil(afterFrame)));
@@ -116,6 +116,25 @@ export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,
  }
  matches.sort((a,b)=>Number(a.far)-Number(b.far)||b.rank-a.rank||a.i-b.i);
  const hit=matches[0];
+ if(!hit&&rescue){
+  // Use only distinctive recent fragments nearby, and never decide between
+  // two rows that contain the same fragment (e.g. a repeated chorus).
+  const fragments=[];
+  for(let i=1;i<Math.min(neighborhood.length,5);i++){
+   const h=align(neighborhood[i],frames,{fragment:true,recover:true});
+   const key=cleanRows[i];
+   if(!h||h.pieces<2||h.letters<5||h.score<4.4||h.lag>15)continue;
+   const start=neighborhood[i].slice(0,h.begin).replace(/ /g,'').length;
+   const section=neighborhood[i].slice(h.begin,h.end).replace(/ /g,'');
+   if(section!==key.slice(start,start+h.letters)||section.length<5||cleanRows.some((row,j)=>j!==i&&row.includes(section)))continue;
+   if(hits.some((other,j)=>j!==i&&other&&other.edge>=h.edge-2&&other.firstFrame<=h.edge&&other.rank>=h.rank-.6))continue;
+   fragments.push({i,h,rank:h.rank-(i-1)*.35});
+  }
+  fragments.sort((a,b)=>b.rank-a.rank);
+  const match=fragments[0];
+  if(match&&(!fragments[1]||match.rank-fragments[1].rank>=.65))
+   return {anchor:cursor+match.i,edge:after+match.h.edge,fragment:true};
+ }
  if(!hit)return null;
  const checked=neighborhood[hit.i].slice(0,hit.h.begin).replace(/ /g,'').length+hit.h.letters;
  const fraction=Math.min(1,checked/Math.max(1,cleanRows[hit.i].length));

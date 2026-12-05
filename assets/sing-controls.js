@@ -101,12 +101,17 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome')?.getBoundingClientRect().bottom??0;
  scroller.to(anchorTarget(view,node,chromeBottom,lyrics[which-1]?.node));
 }
+function overdue(lyrics,now=written/RATE){
+ const mark=guitar.confirmed;
+ return guitar.tempo.overdue(now,lyrics[mark?.index??0],mark?.time??0);
+}
 function applyVoiceSupport(lyrics,now=written/RATE){
  if(!guitar.enabled)return;
  const seq=guitar.sequence,mark=guitar.support,current=guitar.confirmed;
  if(mark&&(now-mark.time>3.5||mark.index<=(current?.index??-1)||mark.time<(current?.time??-Infinity)-.24)){guitar.support=null;return;}
- if(!voiceCanSupport(mark,current,now,seq.synchronized,guitar.harmonyAt))return;
+ if(!voiceCanSupport(mark,current,now,seq.synchronized,guitar.harmonyAt,overdue(lyrics,now)))return;
  guitar.support=null;
+ if(Number.isFinite(mark.consumed))consumed=Math.max(consumed,mark.consumed);
  const d=guitar.detector;
  const fresh=d.last!==null&&now-d.last<1&&Math.abs(mark.time-d.last)<.7&&d.vote===d.stable?d.stable:null;
  seq.followVoice(mark.index,lyrics,fresh);
@@ -129,7 +134,7 @@ function guitarProbe(end=written){
   if(guitar.observed!==null)guitar.changeAt=time;
   guitar.observed=d.stable;
  }
- const index=seq.hear(d.stable,lyrics,time);
+ const index=seq.hear(d.stable,lyrics,time,overdue(lyrics,time));
  if(seq.synchronized&&seq.current===d.stable)guitar.harmonyAt=time;
  if(index!==null){
   lastConfirmedAt=time*RATE;
@@ -171,15 +176,17 @@ function initWorker(){
    const cursor=Number.isInteger(data.cursor)?data.cursor:focus;
    const step=data.step;
    if(step&&(step.anchor===null||(step.anchor>cursor&&step.anchor<=cursor+lookahead&&step.anchor<lyrics.length))){
-    repeatPrimed=step.repeatPrimed;
-    if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
+    if(!step.fragment)repeatPrimed=step.repeatPrimed;
+    if(!step.fragment&&Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     if(step.anchor!==null){
      const at=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
      const time=at/RATE;
+     if(step.fragment&&!overdue(lyrics,time))return;
      if(guitar.enabled){
-      if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time};
+      if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time,fragment:step.fragment===true,consumed:step.consumed};
       applyVoiceSupport(lyrics);
      }else{
+      if(step.fragment&&Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
       lastConfirmedAt=at;
       anchors(step.anchor,true,{lyrics,source:'voice',time});
      }
@@ -235,8 +242,10 @@ function chunk(buffer,rate,instance){
  const clip=new Float32Array(n);
  for(let i=0;i<n;i++)clip[i]=ring[(start+i)%ring.length];
  lastSent=written;signalInRequest=lastSignal;busy=true;
- const cursor=guitar.enabled?Math.max(focus,guitar.sequence.row-2):focus;
- worker.postMessage({type:'decode',id:instance,audio:clip,lines:rows().map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,lookahead:lookaheadForStall((written-lastConfirmedAt)/RATE)}},[clip.buffer]);
+ const lyrics=rows();
+ const late=overdue(lyrics);
+ const cursor=guitar.enabled?Math.max(focus,guitar.sequence.row-(late?0:2)):focus;
+ worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late,lookahead:Math.max(late?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }
 async function start(){
  if(!active||!preferences.microphone||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;
