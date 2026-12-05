@@ -1,6 +1,7 @@
 {title: Schody}
 {artist: Kabát}
 {key: D}
+{number: 234}
 {songbook: Zpjěvníček 2 | 83}
 
 Jeden [D]stoupá a jeho schody,

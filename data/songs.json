@@ -2566,6 +2566,17 @@
     }
   },
   {
+    "id": "420-schody-kabat",
+    "number": 234,
+    "title": "Schody",
+    "author": "Kabát",
+    "file": "songs/420-schody-kabat.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 83
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
@@ -2761,17 +2772,6 @@
     "type": "chordpro",
     "books": {
       "Já, písničkář I": 21
-    }
-  },
-  {
-    "id": "420-schody-kabat",
-    "number": 420,
-    "title": "Schody",
-    "author": "Kabát",
-    "file": "songs/420-schody-kabat.pro",
-    "type": "chordpro",
-    "books": {
-      "Zpjěvníček 2": 83
     }
   }
 ]
