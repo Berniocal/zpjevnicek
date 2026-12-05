@@ -1,5 +1,6 @@
 import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,RowTempo,MusicActivity,voiceCanSupport} from './sing-guitar.js';
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
+import {repeatParts,expandRepeats,repeatLimit} from './sing-repeat.js';
 import {words} from './sing-match.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
@@ -51,27 +52,34 @@ async function inspect(){
 let cachedRows=null;
 function rows(){
  if(cachedRows?.container===view.firstElementChild&&cachedRows.result.length)return cachedRows.result;
- let result=[];let barrier=false,sectionStart=false;
+ let entries=[];let barrier=false,sectionStart=false,previous=null;
  for(const node of view.querySelectorAll('.cp .line')){
   const parts=node.querySelectorAll('.ly');
   const raw=parts.length?[...parts].map(p=>p.textContent).join(''):node.textContent;
-  const tokens=words(raw);
-  const chords=(node.dataset.singChords??'').split(/\s+/).filter(Boolean).map(chordId);
-  const labeledSection=/^\s*(?:ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(raw);
-  const heading=/^\s*\{|^\s*(?:intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(raw);
+  const labels=(node.dataset.singChords??'').split(/\s+/).filter(Boolean);
+  const source=node.dataset.singSource;
+  const parsed=source?repeatParts(source,JSON.parse(node.dataset.singChordTokens||'[]')):null;
+  const pieces=parsed??[{raw,chords:labels}];
   sectionStart ||= node.previousElementSibling?.tagName==='BR';
-  const instrumental=!raw.trim()&&chords.length>0;
-  if(labeledSection&&!chords.length){sectionStart=true;continue;}
-  if(heading||(!instrumental&&!tokens.some(t=>/\p{L}/u.test(t)))){
-   if(chords.length||raw.trim())barrier=true;
-   continue;
+  for(const piece of pieces){
+   if(piece.marker){entries.push({marker:piece.marker,node,previous});continue;}
+   const text=piece.raw,tokens=words(text),chords=piece.chords.filter(x=>x.trim()).map(chordId);
+   const labeledSection=/^\s*(?:r\.|r(?=:)|ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka)(?:\s+\d+)?\s*:?\s*$/i.test(text);
+   const heading=/^\s*\{|^\s*(?:intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(text);
+   const instrumental=!text.trim()&&chords.length>0;
+   if(labeledSection&&!chords.length){sectionStart=true;continue;}
+   if(heading||(!instrumental&&!tokens.some(t=>/\p{L}/u.test(t)))){
+    if(chords.length||text.trim())barrier=true;
+    continue;
+   }
+   entries.push({node,raw:text,tokens,chords,barrier,sectionStart,instrumental,previous,sourceRow:Number(node.dataset.singRow)});
+   barrier=false;sectionStart=false;
   }
-  result.push({node,raw,tokens,chords,barrier,sectionStart,instrumental,sourceRow:Number(node.dataset.singRow)});
-  barrier=false;sectionStart=false;
+  previous=node;
  }
- // Instrumental rows carry the chord sequence through introductions and breaks.
- guitar.enabled=new Set(result.flatMap(line=>line.chords).filter(chord=>chord!==null)).size>=2;
- if(!guitar.enabled)result=result.filter(line=>!line.instrumental);
+ guitar.enabled=new Set(entries.flatMap(line=>line.chords??[]).filter(chord=>chord!==null)).size>=2;
+ if(!guitar.enabled)entries=entries.filter(line=>!line.instrumental);
+ const result=expandRepeats(entries);
  cachedRows={container:view.firstElementChild,result};
  return result;
 }
@@ -82,7 +90,7 @@ function clearAnchors(){
  });
 }
 function relayLocalLyric(mark){
- const key=mark?mark.row+':'+Number(mark.estimated):'';
+ const key=mark?mark.row+':'+(mark.visit??0)+':'+Number(mark.estimated):'';
  if(key===lastLocalKey)return;
  lastLocalKey=key;
  window.dispatchEvent(new CustomEvent('zpj-local-lyric',{detail:mark}));
@@ -102,19 +110,25 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
     lastConfirmedAt=Math.max(lastConfirmedAt,time*RATE);guitar.recoveryChord=null;
    }
   }
-  if(source==='voice'||source==='manual')focus=which;
+  if(source==='voice'||source==='manual'||lyrics[which].repeatFence&&!estimated){
+   if(which!==focus&&lyrics[which].repeatFence){
+    repeatPrimed=false;
+    consumed=Math.max(consumed,Math.round((time-.12)*RATE));
+   }
+   focus=which;
+  }
  }
  const node=lyrics[which].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
  if(estimated)node.classList.add('sing-estimated');
- lyrics[which+1]?.node.classList.add('sing-next');
- if(!remote&&!estimated&&phase==='on')relayLocalLyric({row:lyrics[which].sourceRow,estimated});
+ if(lyrics[which+1]?.node!==node)lyrics[which+1]?.node.classList.add('sing-next');
+ if(!remote&&!estimated&&phase==='on')relayLocalLyric({row:lyrics[which].sourceRow,estimated,...(lyrics[which].visit?{visit:lyrics[which].visit}:{})});
  if(scroll)scrollToLine(which,lyrics);
  return true;
 }
 function scrollToLine(which,lyrics){
  const chrome=document.getElementById('chrome');
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:chrome?.offsetHeight??chrome?.getBoundingClientRect().bottom??0;
- if(lyrics[which])scroller.to(anchorTarget(view,lyrics[which].node,chromeBottom,lyrics[which-1]?.node));
+ if(lyrics[which])scroller.to(anchorTarget(view,lyrics[which].node,chromeBottom,lyrics[which].previous,lyrics[which].pin));
 }
 function overdue(lyrics,now=written/RATE){
  const mark=guitar.confirmed;
@@ -130,7 +144,7 @@ function sectionSupport(lyrics,now=written/RATE){
 function applyVoiceSupport(lyrics,now=written/RATE){
  if(!guitar.enabled)return;
  const seq=guitar.sequence,mark=guitar.support,current=guitar.confirmed;
- if(mark&&(now-mark.time>3.5||mark.index<=(current?.index??-1)||mark.time<(current?.time??-Infinity)-.24)){guitar.support=null;return;}
+ if(mark&&(mark.index>repeatLimit(lyrics,shown?.index??0)||now-mark.time>3.5||mark.index<=(current?.index??-1)||mark.time<(current?.time??-Infinity)-.24)){guitar.support=null;return;}
  const inRecovery=guitar.tempo.recovery?.moving&&mark?.index>=shown?.index&&mark.index<=shown.index+3&&mark.time>=shown.time-1.6;
  if(!voiceCanSupport(mark,current,now,seq.synchronized&&!inRecovery,guitar.harmonyAt,overdue(lyrics,now),mark?.index===sectionSupport(lyrics,mark?.time)))return;
  guitar.support=null;
@@ -163,7 +177,7 @@ function guitarProbe(end=written){
  }
  if(guitar.tempo.recovery?.moving&&shown?.estimated&&changed&&reliable&&(index===null||index<shown.index)){
   const prior=guitar.recoveryChord;
-  if(prior&&time-prior.time<=4.2)index=seq.recover(prior.id,d.stable,lyrics,shown.index)??index;
+  if(prior&&time-prior.time<=4.2)index=seq.recover(prior.id,d.stable,lyrics,shown.index,repeatLimit(lyrics,shown.index))??index;
   guitar.recoveryChord={id:d.stable,time};
  }
  if(index!==null&&anchors(index,true,{lyrics,source:'chord',time})&&guitar.support?.index<=index)guitar.support=null;
@@ -200,8 +214,9 @@ function initWorker(){
    if(focus>=lyrics.length-1)return;
    const lookahead=normalizeLookahead(data.lookahead);
    const cursor=Number.isInteger(data.cursor)?data.cursor:focus;
+   const limit=repeatLimit(lyrics,shown?.index??cursor);
    const step=data.step;
-   if(step&&(step.anchor===null||(step.anchor>cursor&&step.anchor<=cursor+lookahead&&step.anchor<lyrics.length))){
+   if(step&&(step.anchor===null||(step.anchor>cursor&&step.anchor<=cursor+lookahead&&step.anchor<lyrics.length&&step.anchor<=limit))){
     if(!step.fragment)repeatPrimed=step.repeatPrimed;
     if(!step.fragment&&Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     if(step.anchor!==null){
@@ -281,7 +296,8 @@ function chunk(buffer,rate,instance){
  const late=overdue(lyrics);
  let cursor=guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
  if(guitar.tempo.recovery?.moving&&shown?.estimated)cursor=Math.max(cursor,shown.index-2);
- worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late||(guitar.enabled&&sectionSupport(lyrics)!==null),lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
+ const limit=repeatLimit(lyrics,Math.max(cursor,shown?.index??-1));
+ worker.postMessage({type:'decode',id:instance,audio:clip,lines:lyrics.slice(0,limit+1).map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late||(guitar.enabled&&sectionSupport(lyrics)!==null),lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }
 async function start(){
  if(!active||!preferences.microphone||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;
@@ -361,10 +377,14 @@ async function initialize(){
  await inspect();
  void restorePreferences();
 }
+const remoteIndex=lyrics=>{
+ const index=lyrics.findIndex(line=>line.sourceRow===remoteMark.row&&line.visit===(remoteMark.visit??0));
+ return index>=0?index:lyrics.findIndex(line=>line.sourceRow===remoteMark.row);
+};
 function applyRemoteLyric(scroll=true){
  if(!remoteMark)return;
  const lyrics=rows();
- const index=lyrics.findIndex(line=>line.sourceRow===remoteMark.row);
+ const index=remoteIndex(lyrics);
  if(index<0)return;
  view.classList.add('sing-active');
  anchors(index,scroll,{estimated:remoteMark.estimated,lyrics,remote:true});
@@ -399,7 +419,7 @@ view.addEventListener('zpj-toolbar-double-tap',e=>{
  // Preserve the audio and the current lyric; only adjust scroll geometry.
  if(scroller.moving()){
   const lyrics=rows();
-  const index=remoteMark?lyrics.findIndex(line=>line.sourceRow===remoteMark.row):shown?.index;
+  const index=remoteMark?remoteIndex(lyrics):shown?.index;
   if(index!=null)scrollToLine(index,lyrics);
  }
 });
@@ -416,7 +436,9 @@ view.addEventListener('click',e=>{
  tapTimer=setTimeout(()=>{
   tapTimer=null;
   if(phase!=='on'||run!==tappedRun)return;
-  const lyrics=rows(),ix=lyrics.findIndex(l=>l.node===tapped);
+  const lyrics=rows(),current=lyrics[shown?.index];
+  const inPass=current?.pin?lyrics.findIndex(l=>l.node===tapped&&l.pin===current.pin&&l.repeatPass===current.repeatPass):-1;
+  const ix=inPass>=0?inPass:lyrics.findIndex(l=>l.node===tapped);
   if(ix<0)return;
   ++run;scroller.stop();resetAudio();
   const audio=res,instance=run;

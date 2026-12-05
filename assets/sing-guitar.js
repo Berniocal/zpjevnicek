@@ -28,14 +28,14 @@ export class ChordSequence {
  }
  // A separate local search can latch onto two consecutive, distinct written
  // chords near an estimated row. The estimate alone never updates the tracker.
- recover(previous,chord,lines,floor){
+ recover(previous,chord,lines,floor,ceiling=floor+3){
   if(previous===chord)return null;
   const matches=new Map();
-  for(let i=Math.max(0,floor-2);i<lines.length&&i<=floor+3;i++){
+  for(let i=Math.max(0,floor-2);i<lines.length&&i<=ceiling;i++){
    for(let j=0;j<lines[i].chords.length;j++){
     if(lines[i].chords[j]!==previous)continue;
     const fit=this.ahead(lines,i,j,previous,1)[0];
-    if(fit?.id===chord&&fit.row>=floor&&fit.row<=floor+3)matches.set(fit.row+':'+fit.offset,fit);
+    if(fit?.id===chord&&fit.row>=floor&&fit.row<=ceiling)matches.set(fit.row+':'+fit.offset,fit);
    }
   }
   if(matches.size!==1)return null;
@@ -46,7 +46,7 @@ export class ChordSequence {
  }
  sharedSection(lines){
   const next=lines[this.row+1],here=lines[this.row];
-  if(!this.synchronized||this.current==null||this.offset<0||!here||!next?.sectionStart||next.barrier||next.instrumental||here?.instrumental)return null;
+  if(!this.synchronized||this.current==null||this.offset<0||!here||!next||!(next.sectionStart||next.repeatFence)||next.barrier||next.instrumental||here?.instrumental)return null;
   if(next.chords[0]!==this.current||!here.chords.slice(this.offset).every(c=>c===this.current))return null;
   return this.row+1;
  }
@@ -54,13 +54,16 @@ export class ChordSequence {
   const out=[];
   for(let i=row;i<lines.length&&i<=row+4;i++){
    if(i>row&&lines[i].barrier)break;
+   const crossing=i>row&&lines[i].repeatFence;
+   if(crossing&&(i!==row+1||out.length))break;
    for(let j=i===row?offset+1:0;j<lines[i].chords.length;j++){
     const id=lines[i].chords[j];
     if(id===null)return out;
     if(id===previous)continue;
     out.push({id,row:i,offset:j});previous=id;
-    if(out.length>=limit)return out;
+    if(crossing||out.length>=limit)return out;
    }
+   if(crossing)return out;
   }
   return out;
  }

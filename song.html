@@ -578,18 +578,25 @@ function parseChordPro(text){
   for(const l of body){ const empty=!l.trim(); if(empty && prevEmpty) continue; lines.push(l); prevEmpty=empty; }
   return { meta, lines };
 }
-function lineChords(raw,transposeSemi){
-  return [...raw.matchAll(/\[([^\]]+)\]/g)].map(match=>transposeChord(match[1],transposeSemi)).join(' ');
+function lyricLineData(line,raw,transposeSemi){
+  const chords=[...raw.matchAll(/\[([^\]]+)\]/g)].map(match=>transposeChord(match[1],transposeSemi));
+  line.dataset.singChords=chords.join(' ');
+  // The recognition parser needs chord positions around inline repeat marks.
+  if(raw.includes('/')&&raw.includes(':')){
+    line.dataset.singSource=raw;
+    line.dataset.singChordTokens=JSON.stringify(chords);
+  }
 }
 function renderChordPro(text, transposeSemi=0){
   const {lines} = parseChordPro(text);
   const cont=document.createElement('div'); cont.className='cp';
   let sourceRow=0;
-  for(const raw of lines){
+  for(const original of lines){
+    const raw=original.replace(/\[\s*(\/:|:\/)\s*\]/g,'$1');
     if(!raw.trim()){ cont.appendChild(document.createElement('br')); continue; }
     const line=document.createElement('div'); line.className='line';
     line.dataset.singRow=String(sourceRow++);
-    line.dataset.singChords=lineChords(raw,transposeSemi);
+    lyricLineData(line,original,transposeSemi);
     let i=0, pending=null;
     while(i<raw.length){
       if(raw[i]=='['){
@@ -663,7 +670,8 @@ function renderChordProPlain(text,transposeSemi=0){
   cont.className = 'cp nochords'; // nochords kvůli CSS (padding apod.)
 
   let sourceRow=0;
-  for (const raw of lines){
+  for (const original of lines){
+    const raw=original.replace(/\[\s*(\/:|:\/)\s*\]/g,'$1');
     if(!raw.trim()){
       cont.appendChild(document.createElement('br'));
       continue;
@@ -675,7 +683,7 @@ function renderChordProPlain(text,transposeSemi=0){
     const line = document.createElement('div');
     line.className = 'line';
     line.dataset.singRow=String(sourceRow++);
-    line.dataset.singChords=lineChords(raw,transposeSemi);
+    lyricLineData(line,original,transposeSemi);
 
     // Tady už je to jeden textový uzel => slova se nikdy nerozseknou “zatáčk y”
     line.textContent = plain;
@@ -1333,7 +1341,7 @@ function listenToHostLyrics(){
  const mark=receivedLyric(latestRemoteCurrent,{
   following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong
  });
- const key=mark?mark.row+':'+Number(mark.estimated):'';
+ const key=mark?mark.row+':'+(mark.visit??0)+':'+Number(mark.estimated):'';
  if(key===renderedLyricKey)return;
  renderedLyricKey=key;
  window.dispatchEvent(new CustomEvent('zpj-share-lyric',{detail:mark}));
@@ -1346,7 +1354,7 @@ function clearHostLyrics(){
 function publishLyric(forceClear=false){
  if(!db||!state.attached||!state.isHost||!state.code||(!forceClear&&!hostShareLyrics.checked))return;
  const mark=!forceClear&&latestLocalLyric;
- const lyric=mark?lyricMessage(shareSong,mark.row,mark.estimated,state.clientId,serverTimestamp()):null;
+ const lyric=mark?lyricMessage(shareSong,mark.row,mark.estimated,state.clientId,serverTimestamp(),mark.visit):null;
  update(currentRef(state.code),{lyric}).catch(err=>console.warn('Sdílení posuvu není dostupné.',err));
 }
 window.addEventListener('zpj-local-lyric',e=>{

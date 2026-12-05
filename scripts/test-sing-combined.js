@@ -2,6 +2,7 @@ import vm from 'node:vm';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as guitar from '../assets/sing-guitar.js';
+import * as repeats from '../assets/sing-repeat.js';
 import * as windowing from '../assets/sing-window.js';
 import {words} from '../assets/sing-match.js';
 const ev=[],callbacks=new Map();
@@ -24,7 +25,7 @@ function tick(by){
  for(const [id,t] of timers)if(t.at<=ms){timers.delete(id);t.fn();}
 }
 view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
-const session={...guitar,...windowing,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
+const session={...guitar,...windowing,...repeats,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
  Date:{now:()=>ms},setTimeout:(fn,delay)=>{timers.set(++tid,{fn,at:ms+delay});return tid;},clearTimeout:id=>timers.delete(id),
  justSwipedTs:0,setChromeHidden:b=>{hidden=b;session.document.body.classList[b?'add':'remove']('chrome-hidden');},
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
@@ -263,3 +264,47 @@ assert.equal(ev.at(-1).row,4);
 vm.runInContext(`push('F',written/RATE+.6);`,session);
 assert.equal(line(),5,'normal guitar-first following resumes');
 console.log('Real capture pipeline: prolonged audio-supported recovery, silence and hum pause, CTC search, two-chord relock and no backwards movement: OK');
+
+function repeatFixture(raws){
+ nodes.forEach((n,i)=>{
+  const raw=raws[i]??'';
+  n.textContent=raw.replace(/\[([^\]]+)\]/g,(_,label)=>['/:',':/'].includes(label)?label:'');
+  const label=[...raw.matchAll(/\[([^\]]+)\]/g)].map(m=>m[1]);
+  n.dataset.singSource=raw;
+  n.dataset.singChordTokens=JSON.stringify(label);
+  n.dataset.singChords=label.join(' ');
+ });
+ vm.runInContext('newFixture();guitar.detector.reliable=true;',session);
+}
+const songWithRepeat=readFileSync(new URL('../songs/005-1-signalni-chinaski.pro',import.meta.url),'utf8').split('\n');
+const markedLine=songWithRepeat.find(x=>x.startsWith('/:'));
+assert.match(markedLine,/\[F\].*\[B\].*\[Dmi\].*:\//);
+repeatFixture(['[C]Před začátkem',markedLine,'[Am]Pokračujeme pryč']);
+vm.runInContext(`push('C',.4);push('F',1);push('B',1.45);push('Dmi',1.9);`,session);
+assert.equal(line(),1,'first pass of actual single-line repeat');
+assert.equal(ev.at(-1).visit,undefined);
+vm.runInContext(`push('F',2.4);`,session);
+assert.equal(line(),1,'the second pass stays on the same printed line');
+assert.equal(ev.at(-1).visit,1,'confirmed second traversal is distinguishable to viewers');
+vm.runInContext(`push('Am',2.7);`,session);
+assert.equal(line(),1,'the next section cannot steal the first chord of a second pass');
+vm.runInContext(`push('B',3);push('Dmi',3.4);push('Am',3.9);`,session);
+assert.equal(line(),2,'after both written passes the following line is reachable');
+
+repeatFixture(['Úvod písně','R: /:Mám rád víno','Moravská krev tudy proudí:/','Závěr za refrénem']);
+vm.runInContext(`sung(2,1.3,1.18,0);`,session);
+assert.equal(line(),0,'voice must not leap over the first repeat boundary');
+vm.runInContext(`sung(1,1.55,1.4,0);sung(2,2.7,2.5,1);`,session);
+assert.equal(line(),2);
+vm.runInContext(`sung(5,3.8,3.5,2);`,session);
+assert.equal(line(),2,'voice must not bypass the second pass');
+vm.runInContext(`sung(3,3.9,3.7,2);`,session);
+assert.equal(line(),1,'second entrance visibly returns to the start, using a forward logical cursor');
+assert.equal(ev.at(-1).visit,1);
+assert.equal(vm.runInContext('shown.index',session),3);
+vm.runInContext(`sung(2,4.2,4.1,1);sung(4,4.9,4.75,3);`,session);
+assert.equal(line(),2);
+vm.runInContext(`sung(5,5.9,5.75,4);`,session);
+assert.equal(line(),3,'after the second pass the visual cap is released');
+assert.equal(vm.runInContext('rows()[shown.index].pin',session),undefined);
+console.log('Real capture pipeline: one-line Chinaski repeat via chord order, multiline voice repeat, no bypass and correct shared pass: OK');
