@@ -36,11 +36,11 @@ self.onmessage=async({data})=>{
   try{
    const model=await load();
    if(model.locate){
-    const anchor=await model.locate(data.audio,data.lines??[],data.cursor??-1);
-    postMessage({type:'decoded',id:data.id,anchor});
+    const step=await model.locate(data.audio,data.lines??[],data.cursor??-1,data.timing);
+    postMessage({type:'decoded',id:data.id,step});
    }else{
     const out=await model(data.audio,{language:data.language,task:'transcribe',max_new_tokens:32,return_timestamps:false});
-    postMessage({type:'decoded',id:data.id,text:String(out.text??'')});
+    postMessage({type:'decoded',id:data.id,text:String(out.text??''),windowEnd:data.timing?.end});
    }
   }finally{busy=false;}
  }catch(e){postMessage({type:'error',stage:data.type});}

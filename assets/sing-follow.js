@@ -5,14 +5,15 @@ const floating=document.getElementById('sing-floating'),stopButton=document.getE
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0,lastTextAt=0,lastMatchAt=0,lastMeter=0,didHear=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;lastTextAt=0;lastMatchAt=0;lastMeter=0;didHear=false;busy=false;};
+let consumed=0,repeatPrimed=false;
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;lastTextAt=0;lastMatchAt=0;lastMeter=0;didHear=false;consumed=0;repeatPrimed=false;busy=false;};
 const say=s=>{note.textContent=s;};
 function rows(){
  return [...view.querySelectorAll('.cp .line')].map(node=>{
   const parts=node.querySelectorAll('.ly');
   const raw=parts.length?[...parts].map(p=>p.textContent).join(''):node.textContent;
   return {node,raw,tokens:words(raw)};
- }).filter(x=>x.tokens.length>1&&!/^\s*\{|^\s*(ref(?:ren|ren\.|\.)?|chorus|verse|sloka|intro|bridge|solo|mezihra)\s*:?\s*$/i.test(x.raw));
+ }).filter(x=>(x.tokens.length>1||x.tokens[0]?.length>=4)&&!/^\s*\{|^\s*(ref(?:r[eé]n|r[eé]n\.|\.)?|chorus|verse|sloka|intro|outro|bridge|s[oó]lo|mezihra|předehra|dohra)\s*:?\s*$/i.test(x.raw));
 }
 function anchors(which,scroll=true){
  const lyrics=rows();
@@ -37,12 +38,25 @@ function initWorker(){
   if(data.type==='decoded'){
    if(data.id!==run||phase!=='on')return;
    busy=false;
-   const aligned=Object.hasOwn(data,'anchor');
+   const aligned=Object.hasOwn(data,'step');
    if(!aligned&&!words(data.text).length)return;
    lastTextAt=Date.now();
-   const lyrics=rows(), hit=aligned?data.anchor:findLine(lyrics.map(l=>l.tokens),data.text,focus);
-   if(hit!==null){lastMatchAt=Date.now();anchors(hit);say('Sleduji řádek '+(hit+1)+'. Klepnutím na jiný řádek posun srovnáš.');}
-   else if(Date.now()-lastMatchAt>3500) say('Zvuk přijímám, ale zatím jsem nenašel odpovídající řádek. Zkus dvě nebo tři slova bez doprovodu.');
+   const lyrics=rows();
+   if(focus>=lyrics.length-1){say('Poslední řádek. Pro nový začátek klepni na první řádek.');return;}
+   let step=aligned?data.step:null;
+   if(!aligned&&focus>=0){
+    const from=lyrics[focus].tokens,to=lyrics[focus+1].tokens;
+    const same=from.join(' ')===to.join(' ');
+    const hit=same?findLine([to],data.text,-1)===0:findLine([from,to],data.text,0)===1;
+    if(hit)step={anchor:same&&!repeatPrimed?null:focus+1,consumed:data.windowEnd,repeatPrimed:true};
+   }
+   if(step&&(step.anchor===focus+1||step.anchor===null)){
+    repeatPrimed=step.repeatPrimed;
+    if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
+    lastMatchAt=Date.now();
+    if(step.anchor!==null)anchors(step.anchor);
+    say(focus===lyrics.length-1?'Poslední řádek. Pro nový začátek klepni na první řádek.':'Sleduji řádek '+(focus+1)+'; čekám na následující.');
+   }else if(Date.now()-lastMatchAt>3500) say('Řádek '+(focus+1)+': zvuk přijímám, čekám na úryvek dalšího řádku.');
   }
  };
  worker.onerror=()=>{disposeWorker();stop('Místní model se nepodařilo spustit. Zkus jiný prohlížeč nebo zařízení.');};
@@ -74,14 +88,18 @@ function chunk(buffer,rate,instance){
  if(rms>0.00125){lastSignal=written;didHear=true;}
  if(now-lastMeter>1100){
   lastMeter=now;
+  if(focus===rows().length-1&&lastMatchAt){say('Poslední řádek. Pro nový začátek klepni na první řádek.');return;}
   if(!didHear||written-lastSignal>16000*4)say('Mikrofon je zapnutý, ale neslyším dostatečný zvuk. Zkontroluj vstup nebo zazpívej blíž.');
   else if(now-lastTextAt>5500&&now-lastMatchAt>4500)say(busy?'Zvuk přijímám, rozpoznávám slova…':'Mikrofon přijímá zvuk; čekám na první slova.');
  }
  if(busy||written<16000*3.5||written-lastSent<16000*1.6||lastSignal<=signalInRequest)return;
- const n=Math.min(written,ring.length),clip=new Float32Array(n);
- for(let i=0;i<n;i++)clip[i]=ring[(written-n+i)%ring.length];
+ const ctc=modelSelect?.value==='ctc';
+ const start=Math.max(0,written-ring.length,ctc?0:consumed);
+ const n=written-start;if(n<16000*1.35||written-consumed<16000*.7)return;
+ const clip=new Float32Array(n);
+ for(let i=0;i<n;i++)clip[i]=ring[(start+i)%ring.length];
  lastSent=written;signalInRequest=lastSignal;busy=true;
- worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip,lines:modelSelect?.value==='ctc'?rows().map(l=>l.raw):undefined,cursor:focus},[clip.buffer]);
+ worker.postMessage({type:'decode',id:instance,language:language.value,audio:clip,lines:ctc?rows().map(l=>l.raw):undefined,cursor:focus,timing:{start,end:written,after:consumed,repeatPrimed}},[clip.buffer]);
 }
 async function start(){
  if(phase!=='idle')return;
@@ -107,10 +125,9 @@ async function start(){
   audio.tap.port.onmessage=({data})=>chunk(data,audio.ctx.sampleRate,instance);
   for(const t of audio.stream.getAudioTracks())t.addEventListener('ended',()=>{if(instance===run)stop();});
   phase='on';resetAudio();view.classList.add('sing-active');
-  const visible=rows().findIndex(l=>l.node.getBoundingClientRect().bottom>=Math.max(0,document.getElementById('chrome')?.getBoundingClientRect().bottom??0));
-  focus=visible>0?visible-1:-1;
+  anchors(0);
   floating.hidden=false;button.disabled=false;button.textContent='Vypnout mikrofon';button.setAttribute('aria-pressed','true');
-  say('Mikrofon je zapnutý. Čekám na zvuk…');
+  say('Začínám na prvním řádku. Klepnutím můžeš vybrat jiný.');
   audio.ctx.addEventListener('statechange',()=>{if(instance===run&&phase==='on'&&audio.ctx.state!=='running')say('Prohlížeč pozastavil zvuk. Vypni a znovu zapni mikrofon.');});
  }catch(e){
   release(audio);

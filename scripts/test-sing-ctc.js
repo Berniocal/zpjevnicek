@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {lineFromCtc,normalizedLine} from '../assets/sing-align.js';
+import {lineFromCtc,stepFromCtc,normalizedLine} from '../assets/sing-align.js';
 import {logMel} from '../assets/sing-mel.js';
 const labels=['▁rá','no','▁vy','šlo','▁slun','ce','▁mo','drý','▁po','tok','▁ti','še','▁bě','ží','<blk>'];
 const lines=['Ráno vyšlo slunce','Modrý potok tiše běží','Ráno vyšlo slunce'];
@@ -19,3 +19,19 @@ assert.equal(normalizedLine('Příliš žluťoučký kůň.'),' prilis zlutoucky
 const mel=logMel(new Float32Array(32000));assert.equal(mel.values.length,80*mel.length);
 assert.ok(mel.values.every(Number.isFinite));
 console.log('CTC token lattice, repeated line, silence, mel shape: OK');
+const step=(sequence,run,from,after=0,repeat=false)=>stepFromCtc(...values(sequence),labels,run,from,after,repeat);
+const pieces=[...blanks,6,14,7,14,8,14,9,...blanks]; // only “modrý potok”
+assert.equal(step(first,lines,0),null,'current line does not advance');
+assert.equal(step(first,lines,0,9),null,'later matching line is not a candidate');
+assert.equal(step(pieces,lines,0)?.anchor,1,'recognizing a part of next line is sufficient');
+assert.equal(step(second,lines,0,second.length),null,'already consumed audio cannot advance');
+assert.equal(step(second,lines,2),null,'no automatic wrap after the final line');
+const repeated=[lines[0],lines[0],lines[1]];
+const confirmed=step(first,repeated,0);
+assert.deepEqual([confirmed?.anchor,confirmed?.repeatPrimed],[null,true],'first performance of a repeated line does not advance');
+assert.equal(step(first,repeated,0,confirmed.edge+1,true),null,'overlapping window does not consume repetition twice');
+const twice=[...first,...blanks,...first];
+assert.equal(step(twice,repeated,0,first.length,true)?.anchor,1,'fresh second performance advances once');
+const skipped=['Modrý potok tiše běží','Nepodobná věta bez shody','Ráno vyšlo slunce'];
+assert.equal(step(first,skipped,0),null,'no jumping over an unmatched line');
+console.log('Strict sequence, line fragments, repeated lines, no wrap and no double consumption: OK');
