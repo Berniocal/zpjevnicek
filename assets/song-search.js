@@ -51,26 +51,28 @@ function typoDistance(a,b){
  return previous[b.length];
 }
 
-function similarTitle(title,needle,maxEdits){
+function similarTitle(title,needle,maxEdits=null){
  const words=title.split(' ');
  let best=0;
  for(let i=0;i<words.length;i++){
   let candidate='';
   for(let j=i;j<words.length;j++){
    candidate+=compact(words[j]);
-   if(candidate.length>needle.length+maxEdits)break;
-   if(candidate.length<needle.length-maxEdits)continue;
+   if(maxEdits!==null){
+    if(candidate.length>needle.length+maxEdits)break;
+    if(candidate.length<needle.length-maxEdits)continue;
+   }
    const distance=typoDistance(needle,candidate);
    const length=Math.max(needle.length,candidate.length);
-   if(distance<=maxEdits&&distance*5<=length)best=Math.max(best,1-distance/length);
+   if(maxEdits===null||distance<=maxEdits&&distance*5<=length)best=Math.max(best,1-distance/length);
   }
  }
  return best;
 }
 
-export function rankSongs(songs,term,{lyrics,book='',compare=()=>0}={}){
+export function searchSongs(songs,term,{lyrics,book='',compare=()=>0}={}){
  const query=fields(term);
- const results=[],suggestions=[];
+ const results=[],suggestions=[],unmatched=[];
  const needle=compact(query.folded);
  // Avoid approximating catalog numbers, short fragments and entire verses.
  const maxEdits=/^\p{L}{5,48}$/u.test(needle)?Math.min(3,Math.floor(needle.length/5)):0;
@@ -94,11 +96,26 @@ export function rankSongs(songs,term,{lyrics,book='',compare=()=>0}={}){
   else if(maxEdits){
    const similarity=similarTitle(title.folded,needle,maxEdits);
    if(similarity)suggestions.push({song,similarity});
+   else unmatched.push({song,title:title.folded});
   }
  }
  results.sort((a,b)=>a.rank-b.rank||compare(a.song,b.song));
  suggestions.sort((a,b)=>b.similarity-a.similarity||compare(a.song,b.song));
- return [...results,...suggestions.slice(0,5)].map(x=>x.song);
+ if(results.length||suggestions.length)return {songs:[...results,...suggestions.slice(0,5)].map(x=>x.song),fallback:false};
+ // Only relax the threshold when the ordinary search is empty; show all
+ // equally close titles instead of filling the list with weaker guesses.
+ let best=0,ties=[];
+ for(const {song,title} of unmatched){
+  const similarity=similarTitle(title,needle);
+  if(!similarity)continue;
+  if(similarity>best+1e-12){best=similarity;ties=[song];}
+  else if(Math.abs(similarity-best)<=1e-12)ties.push(song);
+ }
+ return {songs:ties.sort(compare),fallback:ties.length>0};
+}
+
+export function rankSongs(songs,term,options){
+ return searchSongs(songs,term,options).songs;
 }
 
 export function bindSearchClear(input,button,update){

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { asLyricsIndex, bindSearchClear, lyricText, rankSongs } from '../assets/song-search.js';
+import { asLyricsIndex, bindSearchClear, lyricText, rankSongs, searchSongs } from '../assets/song-search.js';
 const get=path=>JSON.parse(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
 const catalog=get('data/songs.json');
 const index=get('data/song-search.json');
@@ -45,6 +45,19 @@ const near=[{title:'Vcelina',file:'a'},{title:'Vcleina',file:'b'},{title:'Písni
 assert.deepEqual(rankSongs(near,'vcleina',{lyrics:asLyricsIndex({c:'vcleina'})}).map(s=>s.file),['b','c','a'],'literal results stay ahead of approximate suggestions');
 assert.deepEqual(rankSongs([{title:'Vlát'}],'valt'),[],'do not guess on four letters');
 assert.deepEqual(rankSongs([{title:'Štěstí 11824'}],'11825'),[],'catalog number lookup never guesses');
-assert.deepEqual(rankSongs([{title:'Zcela jiný název',file:'x'}],'vcleina',{lyrics:asLyricsIndex({x:'u vcelina'})}),[],'no fuzzy scan of whole lyrics');
+const unrelated=[{title:'Zcela jiný název',file:'x'}];
+assert.deepEqual(searchSongs(unrelated,'vcleina',{lyrics:asLyricsIndex({x:'u vcelina'})}),searchSongs(unrelated,'vcleina'),'fallback scores titles, not lyrics');
 assert.equal(rankSongs(Array.from({length:15},(_,i)=>({title:'vcelina '+i})), 'vcleina').length,5);
 console.log('Adjacent swaps, omissions, accent folding, minimum length, verified results first and bounded typo suggestions: OK');
+for(const [q,expected] of [['vcelnaa','U včelína'],['lachtnii','Lachtani']]){
+ const result=searchSongs(catalog,q,{lyrics:full});
+ assert.equal(result.fallback,true,q);
+ assert.equal(result.songs[0].title,expected,q);
+}
+const tied=[{title:'Abxdez',file:'a',books:{První:1}},
+ {title:'Abydew',file:'b',books:{První:2}},
+ {title:'Abzdzz',file:'c',books:{Jiný:1}}];
+assert.deepEqual(searchSongs(tied,'abcdef'),{songs:tied.slice(0,2),fallback:true});
+assert.deepEqual(searchSongs(tied,'abcdef',{book:'Jiný'}),{songs:[tied[2]],fallback:true});
+assert.deepEqual(searchSongs(tied,'abcdef',{lyrics:asLyricsIndex({c:'abcdef'})}),{songs:[tied[2]],fallback:false},'exact lyric results suppress the weak fallback');
+assert.deepEqual(searchSongs(tied,'abcde',{book:'Nedostupný'}),{songs:[],fallback:false},'no eligible titles when scope is empty');
