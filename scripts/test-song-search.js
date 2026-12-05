@@ -35,3 +35,16 @@ input.value='x';input.signal('input');let cancelled=false;
 input.signal('keydown',{key:'Escape',preventDefault(){cancelled=true},stopPropagation(){}});
 assert.equal(cancelled,true);assert.equal(input.value,'');
 console.log('251 real charts, accent and exact-title ranking, lyrics, book filter and one-tap clear: OK');
+for(const [typo,name] of [
+ ['vcleina','U včelína'], ['vcelna','U včelína'], ['u vcleina','U včelína'],
+ ['lachtni','Lachtani'],['dobré ráon','Dobré ráno'],['nechte vlajy vlat','Nechte vlajky vlát']
+]){
+ assert.equal(rankSongs(catalog,typo,{lyrics:full})[0]?.title,name,typo);
+}
+const near=[{title:'Vcelina',file:'a'},{title:'Vcleina',file:'b'},{title:'Písnička',file:'c'}];
+assert.deepEqual(rankSongs(near,'vcleina',{lyrics:asLyricsIndex({c:'vcleina'})}).map(s=>s.file),['b','c','a'],'literal results stay ahead of approximate suggestions');
+assert.deepEqual(rankSongs([{title:'Vlát'}],'valt'),[],'do not guess on four letters');
+assert.deepEqual(rankSongs([{title:'Štěstí 11824'}],'11825'),[],'catalog number lookup never guesses');
+assert.deepEqual(rankSongs([{title:'Zcela jiný název',file:'x'}],'vcleina',{lyrics:asLyricsIndex({x:'u vcelina'})}),[],'no fuzzy scan of whole lyrics');
+assert.equal(rankSongs(Array.from({length:15},(_,i)=>({title:'vcelina '+i})), 'vcleina').length,5);
+console.log('Adjacent swaps, omissions, accent folding, minimum length, verified results first and bounded typo suggestions: OK');
