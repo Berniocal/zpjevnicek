@@ -109,5 +109,7 @@ export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,
  matches.sort((a,b)=>b.rank-a.rank||a.i-b.i);
  const hit=matches[0];
  if(!hit)return null;
- return {anchor:hit.repeatsCurrent&&!repeatPrimed?null:cursor+hit.i,repeatPrimed:true,edge:after+hit.h.edge};
+ const checked=neighborhood[hit.i].slice(0,hit.h.begin).replace(/ /g,'').length+hit.h.letters;
+ const fraction=Math.min(1,checked/Math.max(1,cleanRows[hit.i].length));
+ return {anchor:hit.repeatsCurrent&&!repeatPrimed?null:cursor+hit.i,repeatPrimed:true,edge:after+hit.h.edge,fraction};
 }

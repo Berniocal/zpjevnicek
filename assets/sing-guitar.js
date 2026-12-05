@@ -2,7 +2,7 @@
 export const CHORD_SAMPLES=4096, CHORD_HOP=2560, RATE=16000;
 const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:11,H:11};
 export function chordId(symbol){
- const m=/^([A-H])([#♯b♭]?)(mi?n?)?(?:maj7|7|6|add9)?(?:\/[A-H][#b]?)?$/.exec(String(symbol??'').trim());
+ const m=/^([A-H])([#♯b♭]?)(m(?:i|in)?)?(?:maj7|7|6|add9)?(?:\/[A-H][#b]?)?$/.exec(String(symbol??'').trim());
  if(!m)return null;
  const accidental=m[2];
  const delta=!accidental?0:('#♯'.includes(accidental)?1:-1);
@@ -20,14 +20,15 @@ function median(values){
 }
 export class GuitarGuide {
  constructor(){this.reset();}
- reset(){this.index=-1;this.at=0;this.paces=[];this.prediction=null;}
- confirm(index,time,lines){
+ reset(){this.index=-1;this.at=0;this.fraction=.5;this.paces=[];this.prediction=null;}
+ confirm(index,time,lines,progress=.5){
   if(!Number.isFinite(time)||index<0||index>=lines.length||index<=this.index)return;
+  const fraction=Math.max(.10,Math.min(.95,Number.isFinite(progress)?progress:.5));
   if(this.index>=0){
    const delta=time-this.at,steps=index-this.index;
    if(steps<=2&&delta>steps*1.1&&delta<steps*10){
-    let weight=0;
-    for(let i=this.index;i<index;i++)weight+=lineWeight(lines[i]);
+    let weight=(1-this.fraction)*lineWeight(lines[this.index])+fraction*lineWeight(lines[index]);
+    for(let i=this.index+1;i<index;i++)weight+=lineWeight(lines[i]);
     const pace=delta/weight;
     if(pace>=.13&&pace<=1.05){
      this.paces.push(pace);
@@ -35,7 +36,7 @@ export class GuitarGuide {
     }
    }
   }
-  this.index=index;this.at=time;this.prediction=null;
+  this.index=index;this.at=time;this.fraction=fraction;this.prediction=null;
  }
  chord({from,to,time},lines){
   if(!this.paces.length||this.index<0||!Number.isFinite(time)||from==null||to==null||from===to||time<=this.at)return null;
@@ -45,11 +46,17 @@ export class GuitarGuide {
   const current=lines[lastIndex],upcoming=lines[next];
   // Do not guess through unmarked chord changes, section headers or instrumental bars.
   if(upcoming.barrier||!current.chords.length||!upcoming.chords.length)return null;
-  if(current.chords.at(-1)!==from||upcoming.chords[0]!==to)return null;
+  const heardLast=current.chords.at(-1)===from;
+  // A strong sung fragment already pins the current line. Its own chord
+  // may have been obscured by voice, so the preceding row may be the last
+  // stable harmony on that first fallback transition.
+  const preceded=!this.prediction&&!current.barrier&&this.index>0&&lines[this.index-1].chords.at(-1)===from;
+  if(!(heardLast||preceded)||upcoming.chords[0]!==to)return null;
   const previousTime=this.prediction?.time??this.at;
-  const expected=span(current,median(this.paces));
+  const duration=span(current,median(this.paces));
   const elapsed=time-previousTime;
-  if(elapsed<Math.max(.7,expected*.52)||elapsed>Math.min(12,expected*1.75+0.35))return null;
+  const expected=this.prediction?duration:duration*Math.max(.28,1-this.fraction+.15);
+  if(elapsed<Math.max(.55,expected*(heardLast?.40:.58))||elapsed>Math.min(12,expected*1.6+(this.prediction?.55:1.55)))return null;
   this.prediction={index:next,time};
   return next;
  }

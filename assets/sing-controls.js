@@ -128,7 +128,7 @@ function initWorker(){
     if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     if(step.anchor!==null){
      lastConfirmedAt=written;
-     if(guitar&&Number.isFinite(step.consumed))guitar.guide.confirm(step.anchor,step.consumed/RATE,lyrics);
+     if(guitar&&Number.isFinite(step.consumed))guitar.guide.confirm(step.anchor,step.consumed/RATE,lyrics,step.fraction);
      anchors(step.anchor,true,{lyrics});
     }
    }

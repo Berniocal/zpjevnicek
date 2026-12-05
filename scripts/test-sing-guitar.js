@@ -38,3 +38,15 @@ lines[4].barrier=true;assert.equal(guide.chord(transition('G','F',17),lines),nul
 guide.reset();
 assert.equal(guide.chord(transition('C','Am',20),lines),null,'pause or manual re-anchor clears the predictor');
 console.log('Guitar triads with a vocal tone, firm lyric anchor, tempo, bounded prediction, recovery: OK');
+const recovered=new GuitarGuide();
+const partial=[
+ {raw:'Modrý potok tiše běží',chords:[chordId('Am'),chordId('G')]},
+ {raw:'Svítá nad řekou',chords:[chordId('F')]},
+ {raw:'Slunce nad horou',chords:[chordId('C')]},
+ {raw:'Vysoko nad lesem letí bílý pták',chords:[chordId('Am'),chordId('G')]}
+];
+recovered.confirm(0,4,partial,.6);
+recovered.confirm(1,7,partial,.83);
+assert.equal(recovered.chord(transition('G','C',7.9),partial),2,'a recently confirmed line survives one obscured strum');
+assert.equal(recovered.chord(transition('C','Am',10.3),partial),3);
+assert.equal(recovered.chord(transition('Am','G',13),partial),null);
