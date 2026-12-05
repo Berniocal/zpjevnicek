@@ -1,4 +1,4 @@
-import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,GuitarGuide,ChordSequence} from './sing-guitar.js';
+import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,ChordDetector,ChordSequence,voiceWins} from './sing-guitar.js';
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {words} from './sing-match.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
@@ -11,25 +11,27 @@ const trash=document.getElementById('sing-delete'),storage=document.getElementBy
 const params=new URLSearchParams(location.search);
 const rohan=params.get('id')==='songs/152-srdce-jako-knize-rohan-richard-muller.pro';
 const chordOnly=rohan&&params.get('kytara')==='akordy';
-const guitarPilot=rohan&&params.get('kytara')==='1';
-const guitar=(chordOnly||guitarPilot)?{guide:new GuitarGuide(),sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:'',pending:null}:null;
+const combined=rohan&&['spolu','1'].includes(params.get('kytara'));
+const guitar=(chordOnly||combined)?{sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),at:0,shape:''}:null;
 const scroller=lyricScroller(view);
 const handoff=takeSing();
 if(rohan){
- const other=new URL(location.href);
- if(chordOnly)other.searchParams.delete('kytara');else other.searchParams.set('kytara','akordy');
- modeLink.href=other.href;
- modeLink.textContent=chordOnly?'Zpět na posun podle zpěvu':'Vyzkoušet posun jen podle akordů';
- modeLink.hidden=false;
+ function mode(link,value,label){
+  const target=new URL(location.href);
+  if(value)target.searchParams.set('kytara',value);else target.searchParams.delete('kytara');
+  link.href=target.href;link.textContent=label;link.hidden=false;
+ }
+ mode(modeLink,chordOnly?'':'akordy',chordOnly?'Jen zpěv':'Jen akordy');
+ mode(document.getElementById('sing-combined-mode'),combined?'':'spolu',combined?'Jen zpěv':'Zpěv a akordy');
 }
 modelName.hidden=chordOnly;
-let remoteMark=null,lastLocalKey='';
+let remoteMark=null,lastLocalKey='',shown=null;
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0;
 let consumed=0,lastConfirmedAt=0,repeatPrimed=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.guide.reset();guitar.at=0;guitar.shape='';guitar.pending=null;}};
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;if(guitar){guitar.detector.reset();guitar.at=0;guitar.shape='';}};
 // Only model operations and problems are shown, inside the settings the user opens.
 const say=(message='',error=false)=>{
  note.hidden=!message;note.textContent=message;
@@ -40,6 +42,7 @@ function renderControls(){
  button.setAttribute('aria-pressed',String(active||Boolean(remoteMark)));
  button.setAttribute('aria-busy',String(loading));
  button.textContent=remoteMark?'Posuv od hlavního':chordOnly?('Posun podle akordů: '+(active?'zapnutý':'vypnutý'))
+  :combined&&(active||cacheState.stored)?('Zpěv a akordy: '+(active?'zapnuto':'vypnuto'))
   :active?'Posun podle zpěvu: zapnutý':cacheState.stored?'Posun podle zpěvu: vypnutý':'Stáhnout model pro posun';
  floating.hidden=!active||rows().length<2;
  mic.disabled=deleting;
@@ -88,10 +91,13 @@ function relayLocalLyric(mark){
  lastLocalKey=key;
  window.dispatchEvent(new CustomEvent('zpj-local-lyric',{detail:mark}));
 }
-function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false}={}){
+function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,source='voice',time=written/RATE}={}){
  if(!lyrics[which])return;
  clearAnchors();
- if(!remote&&!estimated)focus=which;
+ if(!remote){
+  shown={index:which,estimated,source,time};
+  if(source==='voice'||source==='manual')focus=which;
+ }
  const node=lyrics[which].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
  if(estimated)node.classList.add('sing-estimated');
  lyrics[which+1]?.node.classList.add('sing-next');
@@ -106,27 +112,19 @@ function guitarProbe(){
  for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(written-CHORD_SAMPLES+i)%ring.length];
  const time=(written-CHORD_SAMPLES/2)/RATE;
  const detector=guitar.detector;
- const transition=detector.push(guitar.sample,time);
- if(chordOnly){
-  if(detector.stable==null||detector.vote!==detector.stable||time-detector.last>.33)return;
-  const lyrics=rows();
-  const index=guitar.sequence.hear(detector.stable,lyrics);
-  if(index!==null)anchors(index,true,{lyrics});
-  return;
- }
- if(transition)guitar.pending=transition;
- const cue=guitar.pending;
- if(!cue||!guitar.guide.paces.length)return;
- // A strum can land slightly before the model confirms the preceding lyric.
- // Give it a short retry window, and only while its chord is still audible.
- if(time-cue.time>.80||cue.time<guitar.guide.at-.55||guitar.detector.stable!==cue.to){guitar.pending=null;return;}
- if(time-guitar.detector.last>.36)return;
- const lyrics=rows();
- const index=guitar.guide.chord({...cue,time},lyrics);
- if(index!==null){
-  guitar.pending=null;
-  anchors(index,true,{estimated:true,lyrics});
- }
+ detector.push(guitar.sample,time);
+ if(detector.stable==null||detector.vote!==detector.stable||time-detector.last>.33)return;
+ const lyrics=rows(),seq=guitar.sequence;
+ const index=seq.hear(detector.stable,lyrics,time);
+ if(index!==null){anchors(index,true,{lyrics,source:'chord',time});return;}
+ const guess=seq.estimate(detector.stable,time,lyrics);
+ if(guess!==null)anchors(guess,true,{lyrics,estimated:true,source:'tempo',time});
+}
+
+function workerFailed(message){
+ if(combined){disposeWorker();renderControls();say(message+' Posuv podle akordů zůstává zapnutý.',true);}
+ else deactivate(message);
+ void inspect();
 }
 function initWorker(){
  if(worker)return;
@@ -139,8 +137,7 @@ function initWorker(){
    return;
   }
   if(data.type==='error'){
-   deactivate(data.stage==='load'?'Model se nepodařilo načíst. Zkontroluj připojení.':'Místní rozpoznávání přestalo odpovídat.');
-   void inspect();return;
+   workerFailed(data.stage==='load'?'Model se nepodařilo načíst.':'Místní rozpoznávání zpěvu přestalo odpovídat.');return;
   }
   if(data.type==='decoded'){
    if(data.id!==run||phase!=='on')return;
@@ -148,19 +145,27 @@ function initWorker(){
    const lyrics=rows();
    if(focus>=lyrics.length-1)return;
    const lookahead=normalizeLookahead(data.lookahead);
+   const cursor=Number.isInteger(data.cursor)?data.cursor:focus;
    const step=data.step;
-   if(step&&(step.anchor===null||(step.anchor>focus&&step.anchor<=focus+lookahead&&step.anchor<lyrics.length))){
+   if(step&&(step.anchor===null||(step.anchor>cursor&&step.anchor<=cursor+lookahead&&step.anchor<lyrics.length))){
     repeatPrimed=step.repeatPrimed;
     if(Number.isFinite(step.consumed))consumed=Math.max(consumed,step.consumed);
     if(step.anchor!==null){
      lastConfirmedAt=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
-     if(guitar&&Number.isFinite(step.consumed))guitar.guide.confirm(step.anchor,step.consumed/RATE,lyrics,step.fraction);
-     anchors(step.anchor,true,{lyrics});
+     const time=lastConfirmedAt/RATE;
+     if(!guitar||voiceWins(step.anchor,time,shown)){
+      if(guitar){
+       const d=guitar.detector;
+       const fresh=d.last!==null&&Math.abs(time-d.last)<.55&&d.vote===d.stable?d.stable:null;
+       guitar.sequence.followVoice(step.anchor,lyrics,fresh,time,step.fraction);
+      }
+      anchors(step.anchor,true,{lyrics,source:'voice',time});
+     }
     }
    }
   }
  };
- worker.onerror=()=>{if(worker===current){deactivate('Místní model se nepodařilo spustit.');void inspect();}};
+ worker.onerror=()=>{if(worker===current)workerFailed('Místní model se nepodařilo spustit.');};
 }
 function disposeWorker(){worker?.terminate();worker=null;ready=false;loading=false;busy=false;}
 function release(audio){
@@ -171,6 +176,8 @@ function release(audio){
  if(audio.ctx&&audio.ctx.state!=='closed')audio.ctx.close().catch(()=>{});
 }
 function stop(message='',error=Boolean(message)){
+ if(shown&&!shown.estimated&&active)focus=shown.index;
+ shown=null;
  ++run; phase='idle'; scroller.stop();release(res);res=null;view.classList.remove('sing-active');resetAudio();
  clearAnchors();relayLocalLyric(null);
  renderControls();say(message,error);
@@ -184,10 +191,10 @@ function loadModel(){
   initWorker();loading=true;renderControls();
   say(cacheState.stored?'Načítám uložený model…':'Stahuji model do zařízení…');
   worker.postMessage({type:'load'});
- }catch{deactivate('Místní model se nepodařilo spustit.');}
+ }catch{workerFailed('Místní model se nepodařilo spustit.');}
 }
 function chunk(buffer,rate,instance){
- if((!ready&&!chordOnly)||phase!=='on'||instance!==run)return;
+ if((!ready&&!guitar)||phase!=='on'||instance!==run)return;
  let energy=0;
  for(const x of buffer){
   energy+=x*x;
@@ -196,13 +203,14 @@ function chunk(buffer,rate,instance){
  }
  if(Math.sqrt(energy/buffer.length)>0.00125)lastSignal=written;
  if(guitar)guitarProbe();
- if(chordOnly||busy||written<RATE*2.15||written-lastSent<RATE*.95||lastSignal<=signalInRequest)return;
+ if(!ready||chordOnly||busy||written<RATE*2.15||written-lastSent<RATE*.95||lastSignal<=signalInRequest)return;
  const start=Math.max(0,written-ring.length);
  const n=written-start;if(n<RATE||written-consumed<RATE*.52)return;
  const clip=new Float32Array(n);
  for(let i=0;i<n;i++)clip[i]=ring[(start+i)%ring.length];
  lastSent=written;signalInRequest=lastSignal;busy=true;
- worker.postMessage({type:'decode',id:instance,audio:clip,lines:rows().map(l=>l.raw),cursor:focus,timing:{start,end:written,after:consumed,repeatPrimed,lookahead:lookaheadForStall((written-lastConfirmedAt)/RATE)}},[clip.buffer]);
+ const cursor=combined?Math.max(focus,guitar.sequence.row-2):focus;
+ worker.postMessage({type:'decode',id:instance,audio:clip,lines:rows().map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,lookahead:lookaheadForStall((written-lastConfirmedAt)/RATE)}},[clip.buffer]);
 }
 async function start(){
  if(!active||document.hidden||phase!=='idle')return;
@@ -232,8 +240,8 @@ async function start(){
   phase='on';resetAudio();view.classList.add('sing-active');
   const lyrics=rows();
   if(guitar)guitar.shape=lyrics.map(l=>l.chords.join(',')).join('|');
-  anchors(focus<0?0:focus,true,{lyrics});
-  if(chordOnly)guitar.sequence.reset(focus);
+  anchors(focus<0?0:focus,true,{lyrics,source:'manual',time:0});
+  if(guitar)guitar.sequence.reset(focus);
   renderControls();
   audio.ctx.addEventListener('statechange',()=>{if(res===audio&&phase==='on'&&audio.ctx.state!=='running')stop('Prohlížeč pozastavil zvuk. Zapni mikrofon znovu.');});
  }catch(e){
@@ -246,7 +254,7 @@ button.onclick=()=>{
  if(remoteMark)return;
  if(active){deactivate();void inspect();return;}
  active=true;focus=-1;loadModel();
- if(chordOnly||cacheState.stored)void start();
+ if(guitar||cacheState.stored)void start();
 };
 mic.onclick=()=>{if(phase!=='idle')stop();else{loadModel();void start();}};
 trash.onclick=async()=>{
@@ -304,8 +312,8 @@ view.addEventListener('click',e=>{
  ++run;scroller.stop();resetAudio();
  const audio=res,instance=run;
  if(audio?.tap)audio.tap.port.onmessage=({data})=>chunk(data,audio.ctx.sampleRate,instance);
- anchors(ix,false);
- if(chordOnly){guitar.sequence.reset(ix);guitar.shape=rows().map(l=>l.chords.join(',')).join('|');}
+ anchors(ix,false,{source:'manual',time:0});
+ if(guitar){guitar.sequence.reset(ix);guitar.shape=rows().map(l=>l.chords.join(',')).join('|');}
 });
 new MutationObserver(()=>{
  cachedRows=null;
@@ -314,11 +322,10 @@ new MutationObserver(()=>{
  const lyrics=rows();
  if(guitar){
   const shape=lyrics.map(l=>l.chords.join(',')).join('|');
-  if(guitar.shape&&guitar.shape!==shape){guitar.guide.reset();guitar.detector.reset();guitar.pending=null;if(chordOnly)guitar.sequence.reset(focus);}
+  if(guitar.shape&&guitar.shape!==shape){guitar.detector.reset();guitar.sequence.reset(shown?.index??focus);}
   guitar.shape=shape;
  }
- const predicted=guitar?.guide.prediction?.index;
- anchors(predicted??focus,scroller.moving(),{estimated:predicted!=null,lyrics});
+ anchors(shown?.index??focus,scroller.moving(),{...shown,lyrics});
 }).observe(view,{childList:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(phase!=='idle')stop();else ++run;}});
 window.addEventListener('pagehide',()=>deactivate());
