@@ -28,8 +28,11 @@ export class ChordSequence {
  }
  // A separate local search can latch onto two consecutive, distinct written
  // chords near an estimated row. The estimate alone never updates the tracker.
- recover(previous,chord,lines,floor,ceiling=floor+3){
+ recover(previous,chord,lines,floor,fence=Infinity){
   if(previous===chord)return null;
+  // A repeat may shorten the local search, but never widen it: a later
+  // identical progression otherwise blocks re-locking at the actual row.
+  const ceiling=Math.min(floor+3,fence);
   const matches=new Map();
   for(let i=Math.max(0,floor-2);i<lines.length&&i<=ceiling;i++){
    for(let j=0;j<lines[i].chords.length;j++){

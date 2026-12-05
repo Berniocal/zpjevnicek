@@ -5,7 +5,7 @@ import * as guitar from '../assets/sing-guitar.js';
 import * as repeats from '../assets/sing-repeat.js';
 import * as windowing from '../assets/sing-window.js';
 import {words} from '../assets/sing-match.js';
-const ev=[],callbacks=new Map();
+const ev=[],geometry=[],callbacks=new Map();
 function make(){
  const cls=new Set();
  return {classList:{add:x=>cls.add(x),remove:(...a)=>a.forEach(x=>cls.delete(x)),contains:x=>cls.has(x)},
@@ -25,7 +25,7 @@ function tick(by){
  for(const [id,t] of timers)if(t.at<=ms){timers.delete(id);t.fn();}
 }
 view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
-const session={...guitar,...windowing,...repeats,words,anchorTarget:()=>({}),lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
+const session={...guitar,...windowing,...repeats,words,anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
  Date:{now:()=>ms},setTimeout:(fn,delay)=>{timers.set(++tid,{fn,at:ms+delay});return tid;},clearTimeout:id=>timers.delete(id),
  justSwipedTs:0,setChromeHidden:b=>{hidden=b;session.document.body.classList[b?'add':'remove']('chrome-hidden');},
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
@@ -308,3 +308,28 @@ vm.runInContext(`sung(5,5.9,5.75,4);`,session);
 assert.equal(line(),3,'after the second pass the visual cap is released');
 assert.equal(vm.runInContext('rows()[shown.index].pin',session),undefined);
 console.log('Real capture pipeline: one-line Chinaski repeat via chord order, multiline voice repeat, no bypass and correct shared pass: OK');
+
+
+// A recurring E–H pair farther down an ordinary song must not make the
+// identical pair just under the highlighted row ambiguous.
+const chart=Array.from({length:14},(_,i)=>' [C][G]Řádek '+i);
+chart[4]='[E][H]Tady se znovu chytí';
+chart[10]='[E][H]Stejné akordy daleko';
+while(nodes.length<chart.length)nodes.push({...make(),dataset:{singRow:String(nodes.length)},querySelectorAll:()=>[]});
+repeatFixture(chart);
+vm.runInContext(`
+anchors(4,false,{estimated:true,source:'tempo',time:4});
+guitar.tempo.recovery={moving:true};
+push('E',4.2);push('H',4.8);
+`,session);
+assert.equal(line(),4);
+assert.equal(ev.at(-1).row,4,'a far-away copy of a chord pair must not delay local relock on a plain chart');
+assert.equal(nodes[4].classList.contains('sing-estimated'),false);
+const plain=chart.slice(0,5);
+plain[1]='{komentář bez hraných slov}';
+repeatFixture(plain);
+vm.runInContext(`anchors(1,true,{source:'voice',time:1});`,session);
+assert.equal(line(),2);
+assert.equal(geometry.at(-1)[3],nodes[0],'normal scrolling uses the previous playable line, not a non-sung heading');
+assert.equal(geometry.at(-1)[4],undefined,'no repeat cap is used on ordinary charts');
+console.log('Plain chart regression: nearby chord pair re-locks despite a later duplicate; previous playable row anchors scroll: OK');
