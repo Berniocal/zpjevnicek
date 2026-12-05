@@ -864,6 +864,11 @@ function applyColumns(){
   relayoutChords();
 }
 
+function markSongPlayable(){
+  document.getElementById('view').dataset.songAwake='true';
+  window.dispatchEvent(new Event('zpj-playable-ready'));
+}
+
 async function load(){
   // 1) Načti seznam písní
   const data = await fetch('/zpjevnicek/data/songs.json', { cache:'no-store' })
@@ -1011,6 +1016,7 @@ render(); document.getElementById('transposeValue').textContent = trans;
 	    };
 	    updateModeUI();
 
+markSongPlayable();
 document.getElementById('toggleChords').onclick = ()=>{
   HIDE_CHORDS = !HIDE_CHORDS;
   saveChordVisibility(HIDE_CHORDS);
@@ -1040,7 +1046,7 @@ document.getElementById('toggleChords').onclick = ()=>{
     document.getElementById('play').onclick = ()=> at.playPause();
     document.getElementById('stop').onclick = ()=> at.stop();
     document.getElementById('tempo').oninput = e=> at.playbackSpeed = e.target.value/100;
-    at.renderFinished.on(()=> updateChromeHeight());
+    at.renderFinished.on(()=>{updateChromeHeight();markSongPlayable();});
   }
 
   // 6) Sloupce 1/2
@@ -1793,5 +1799,6 @@ window.addEventListener('DOMContentLoaded', async ()=>{
   
 <script type="module" src="/zpjevnicek/assets/sing-controls.js"></script>
 <script type="module" src="/zpjevnicek/assets/tuner.js"></script>
+<script type="module" src="/zpjevnicek/assets/song-awake.js"></script>
 </body>
 </html>
