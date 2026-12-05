@@ -10,6 +10,7 @@ const note=document.getElementById('sing-status'),view=document.getElementById('
 const floating=document.getElementById('sing-floating'),mic=document.getElementById('sing-mic');
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
 const params=new URLSearchParams(location.search);
+const CONTEXT_ROWS=3;
 const guitar={tempo:new RowTempo(),activity:new MusicActivity(),nextProbe:0,recoveryChord:null,observed:null,changeAt:-Infinity,confirmed:null,sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),enabled:false,at:0,shape:'',harmonyAt:-Infinity,support:null};
 const scroller=lyricScroller(view);
 let preferences=readSingPreferences(),leaving=false,tunerOpen=false,restoreTicket=0;
@@ -125,7 +126,11 @@ function rows(){
   guitar.sequence=repeats?new RepeatChordSequence():new ChordSequence();
   guitar.sequence.reset(Math.max(0,shown?.index??focus));
  }
- cachedRows={container:view.firstElementChild,result,repeats};
+ // A repeat may revisit the same printed node; context is by printed row,
+ // not by its index in the expanded performance.
+ const printed=[...new Map(result.map(line=>[line.sourceRow,line.node]))].sort(([a],[b])=>a-b);
+ const context=new Map(printed.map(([row],i)=>[row,printed.slice(Math.max(0,i-CONTEXT_ROWS),i).map(([,node])=>node)]));
+ cachedRows={container:view.firstElementChild,result,repeats,context};
  return result;
 }
 const lyricLimit=(lyrics,index)=>cachedRows?.repeats?repeatLimit(lyrics,index):lyrics.length-1;
@@ -172,9 +177,9 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
 function scrollToLine(which,lyrics){
  const chrome=document.getElementById('chrome');
  const chromeBottom=document.body.classList.contains('chrome-hidden')?0:chrome?.offsetHeight??chrome?.getBoundingClientRect().bottom??0;
- const line=lyrics[which],prior=lyrics[which-1]?.node;
+ const line=lyrics[which];
  if(!line)return;
- const context=line.pin||prior===line.node?line.previous:prior;
+ const context=cachedRows?.context.get(line.sourceRow)??[];
  scroller.to(anchorTarget(view,line.node,chromeBottom,context,line.pin));
 }
 function overdue(lyrics,now=written/RATE){

@@ -53,3 +53,13 @@ assert.equal(second.stopAt,74,'returning to the beginning of a repeat needs no s
 assert.ok(anchorTarget(view,node(650),150,node(540)).stopAt>cap.stopAt,'normal scrolling resumes after the second pass');
 const startsOnly={...block,end:{getBoundingClientRect:()=>({bottom:922-view.scrollTop})}};
 assert.equal(anchorTarget(view,node(890),150,node(839),startsOnly).stopAt,122,'when a block is too tall, favor keeping its opening marker in view');
+view.scrollTop=0;
+const box=(top,bottom)=>({getBoundingClientRect:()=>({top:top-view.scrollTop,bottom:bottom-view.scrollTop})});
+const requested=[box(250,300),box(310,345),box(355,410)];
+const active=box(420,490);
+assert.equal(anchorTarget(view,active,150,requested).stopAt,94,'leave all three preceding rows visible');
+const narrow={...view,clientHeight:336,getBoundingClientRect:()=>({top:0,bottom:336,height:336})};
+const visible=anchorTarget(narrow,active,150,requested);
+assert.equal(visible.stopAt,154,'drop the oldest row on a short screen');
+assert.ok(active.getBoundingClientRect().bottom-visible.stopAt<=336,'the active lyric still fits');
+assert.equal(anchorTarget(view,active,150,requested,block).stopAt,74,'the repeat start remains protected');

@@ -331,6 +331,12 @@ plain[1]='{komentář bez hraných slov}';
 repeatFixture(plain);
 vm.runInContext(`anchors(1,true,{source:'voice',time:1});`,session);
 assert.equal(line(),2);
-assert.equal(geometry.at(-1)[3],nodes[0],'normal scrolling uses the previous playable line, not a non-sung heading');
+assert.deepEqual([...geometry.at(-1)[3]],[nodes[0]],'normal scrolling uses preceding playable lines, not a non-sung heading');
 assert.equal(geometry.at(-1)[4],undefined,'no repeat cap is used on ordinary charts');
 console.log('Plain chart regression: nearby chord pair re-locks despite a later duplicate; previous playable row anchors scroll: OK');
+
+vm.runInContext(`anchors(3,true,{source:'voice',time:4});`,session);
+assert.deepEqual([...geometry.at(-1)[3]],[nodes[0],nodes[2],nodes[3]],'send three preceding playable lines in printed order');
+repeatFixture(['[F]Před začátkem','/:[F]Jedna [C]sloka','[G]Další [C]sloka:/','[Am]Pokračování']);
+vm.runInContext(`anchors(3,true,{source:'voice',time:2});`,session);
+assert.deepEqual([...geometry.at(-1)[3]],[nodes[0]],'at the repeat wrap, duplicate rows must not count as earlier printed context');
