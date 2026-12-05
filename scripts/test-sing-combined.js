@@ -59,3 +59,26 @@ vm.runInContext(`run++;resetAudio();cachedRows=null;anchors(0,true,{source:'manu
 assert.equal(vm.runInContext('guitar.enabled',session),false,'a chart with just one recognizable harmony relies on speech');
 assert.equal(line(),1,'one unchanging chord cannot block speech indefinitely');
 console.log('Default controls without a mode URL: chord-first, no repeated-chord timer, skipped chord recovery, voice only and shared row events: OK');
+nodes[0].textContent=' ';
+nodes[3].textContent=' ';
+nodes.forEach((n,i)=>{n.dataset.singChords=['Am F C G Am','F C G Am','F C G Am','F C G Am','F C G Am','F C G'][i];});
+vm.runInContext(`
+run++;resetAudio();cachedRows=null;guitar.sequence.reset(0);anchors(0,true,{source:'manual'});
+push('Am',.3);push('F',.6);push('C',.9);push('G',1.2);push('Am',1.5);
+`,session);
+assert.equal(line(),0,'the introductory chord-only row does not match the first lyric prematurely');
+vm.runInContext(`push('F',1.8);push('C',2.1);push('G',2.4);push('Am',2.7);push('F',3);`,session);
+assert.equal(line(),2);
+vm.runInContext(`push('C',3.3);push('G',3.6);push('Am',3.9);push('F',4.2);`,session);
+assert.equal(line(),3,'an instrumental line is part of the actual playback sequence');
+vm.runInContext(`push('C',4.5);push('G',4.8);push('Am',5.1);push('F',5.4);push('C',5.7);push('G',6);push('Am',6.3);
+guitar.tempo.reset();
+guitar.tempo.confirm(1,1.8,rows());guitar.tempo.confirm(2,3,rows());guitar.tempo.confirm(4,5.4,rows());
+guitar.tempo.count=2;guitar.tempo.seconds=.19;
+push('D',7.9);
+`,session);
+assert.equal(line(),5,'a stuck follower can tentatively move ahead when it still hears changes');
+assert.equal(ev.at(-1).row,4,'a local tempo guess is not broadcast as confirmed');
+vm.runInContext(`push('Am',8.2);`,session);
+assert.equal(line(),4,'a new harmonic confirmation can bring the tentative scroll back');
+console.log('Shipped controls: chord-only sections, local tentative row, and correction to a confirmed chord: OK');

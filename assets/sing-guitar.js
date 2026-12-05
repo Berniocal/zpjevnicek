@@ -1,5 +1,5 @@
 /* Local chord evidence. No recording or extra model. */
-export const CHORD_SAMPLES=4096, CHORD_HOP=2560, RATE=16000;
+export const CHORD_SAMPLES=4096, CHORD_HOP=1024, RATE=16000;
 const pitch={C:0,D:2,E:4,F:5,G:7,A:9,B:10,H:11};
 export function chordId(symbol){
  const m=/^([A-H])([#♯b♭]?)(m(?:i|in)?)?(?:maj7|7|6|add9)?(?:\/[A-H][#b]?)?$/.exec(String(symbol??'').trim());
@@ -13,11 +13,10 @@ export function chordId(symbol){
 // Consecutive identical markers are one harmonic segment, even across lines.
 // Nothing moves the cursor until the next written distinct harmony is heard.
 export class ChordSequence {
- reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.synchronized=false;}
+ reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.pending=null;this.synchronized=false;}
  followVoice(index,lines,chord){
   const line=lines[index];
   if(!line||(index===this.row&&this.synchronized))return;
-  // A voice-confirmed boundary can retain a known harmony across repeated chords.
   if(chord==null&&this.synchronized&&index===this.row+1&&!line.barrier&&
    lines[this.row]?.chords.at(-1)===this.current&&line.chords[0]===this.current)chord=this.current;
   this.reset(index);
@@ -26,29 +25,78 @@ export class ChordSequence {
    this.offset=offset;this.current=chord;this.last=chord;this.synchronized=true;
   }
  }
- hear(chord,lines){
-  if(chord==null||chord===this.last||!lines[this.row])return null;
-  this.last=chord;
-  if(this.offset<0){
-   const line=lines[this.row],start=line.chords.length?line.chords[0]:(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
-   if(chord===start){this.current=chord;this.offset=0;this.synchronized=true;}
-   return null;
-  }
-  if(chord===this.current){this.synchronized=true;return null;}
-  if(!this.synchronized)return null;
-  for(let row=this.row;row<lines.length;row++){
-   if(row>this.row&&lines[row].barrier)break;
-   for(let j=row===this.row?this.offset+1:0;j<lines[row].chords.length;j++){
-    const expected=lines[row].chords[j];
-    if(expected===this.current)continue;
-    if(expected===null||chord!==expected){this.synchronized=false;return null;}
-    const moved=row!==this.row;
-    this.row=row;this.offset=j;this.current=chord;
-    return moved?row:null;
+ ahead(lines,row,offset,previous,limit){
+  const out=[];
+  for(let i=row;i<lines.length&&i<=row+4;i++){
+   if(i>row&&lines[i].barrier)break;
+   for(let j=i===row?offset+1:0;j<lines[i].chords.length;j++){
+    const id=lines[i].chords[j];
+    if(id===null)return out;
+    if(id===previous)continue;
+    out.push({id,row:i,offset:j});previous=id;
+    if(out.length>=limit)return out;
    }
   }
+  return out;
+ }
+ lock(at){
+  const moved=this.row!==at.row;
+  this.row=at.row;this.offset=at.offset;this.current=at.id;this.synchronized=true;this.pending=null;
+  return moved?at.row:null;
+ }
+ hear(chord,lines,time=0){
+  if(chord==null||chord===this.last||!lines[this.row])return null;
+  this.last=chord;
+  if(chord===this.current){
+   this.pending=null;this.synchronized=true;return null;
+  }
+  if(this.offset<0){
+   const line=lines[this.row],start=line.chords.length?line.chords[0]:(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
+   if(chord===start)return this.lock({id:chord,row:this.row,offset:line.chords.length?0:-1});
+  }
+  const next=this.ahead(lines,this.row,this.offset,this.current,3);
+  if(this.synchronized&&next[0]?.id===chord)return this.lock(next[0]);
+  if(this.pending&&time-this.pending.time<=2.4){
+   const fits=this.pending.matches.map(at=>this.ahead(lines,at.row,at.offset,at.id,1)[0]).filter(at=>at?.id===chord);
+   if(fits.length===1)return this.lock(fits[0]);
+  }
+  // Recover at most two skipped markers. Two distinct matching chords
+  // are required; never jump across headings or unknown chord symbols.
+  const matches=next.filter(at=>at.id===chord&&(this.offset>=0||at.row===this.row));
+  this.pending=matches.length?{time,matches}:null;
   this.synchronized=false;
   return null;
+ }
+}
+
+// Czech vowel groups approximate relative lyric length; four chord changes
+// in a short line still take time. Learn only from actual adjacent anchors.
+export function rowUnits(line){
+ const vowels=(String(line?.raw??'').toLowerCase().match(/ou|au|eu|[aeiouyáéěíóúůý]/gu)??[]).length;
+ return Math.max(2,vowels,2*(line?.chords??[]).filter((id,i,a)=>id!=null&&id!==a[i-1]).length);
+}
+export class RowTempo {
+ reset(){this.seconds=null;this.count=0;this.anchor=null;this.guessed=false;}
+ confirm(index,time,lines){
+  const last=this.anchor;
+  const previous=last&&lines[last.index];
+  if(last&&index===last.index)return;
+  if(last&&index===last.index+1&&!lines[index]?.barrier&&!previous?.instrumental){
+   const rate=(time-last.time)/rowUnits(previous);
+   if(rate>=.095&&rate<=.8){
+    this.seconds=this.seconds==null?rate:this.seconds+.27*(Math.max(this.seconds*.6,Math.min(this.seconds*1.6,rate))-this.seconds);
+    this.count++;
+   }
+  }
+  this.anchor={index,time};this.guessed=false;
+ }
+ predict(now,lines,{searching=false,music=false}={}){
+  if(this.count<2||!this.anchor||this.guessed||!searching||!music)return null;
+  const {index,time}=this.anchor,row=lines[index],next=lines[index+1];
+  if(!next||row.instrumental||next.instrumental||next.barrier)return null;
+  if(now-time<Math.max(1.05,this.seconds*rowUnits(row)*1.3))return null;
+  this.guessed=true;
+  return index+1;
  }
 }
 
