@@ -35,3 +35,21 @@ scroller.to(context);
 for(let i=0;i<2400&&scroller.moving();i++)step();
 assert.equal(node(842).getBoundingClientRect().top,156);
 assert.equal(node(920).getBoundingClientRect().top,234);
+view.scrollTop=0;
+const block={
+ context:{getBoundingClientRect:()=>({top:230-view.scrollTop})},
+ start:{getBoundingClientRect:()=>({top:278-view.scrollTop})},
+ end:{getBoundingClientRect:()=>({bottom:574-view.scrollTop})}
+};
+const cap=anchorTarget(view,node(540),150,node(487),block);
+assert.equal(cap.stopAt,74,'keep the repeat marker and preceding row visible with later rows highlighted');
+scroller.to(cap);
+for(let i=0;i<1000&&scroller.moving();i++)step();
+assert.equal(view.scrollTop,74);
+assert.equal(block.context.getBoundingClientRect().top,156);
+assert.ok(block.end.getBoundingClientRect().bottom<800);
+const second=anchorTarget(view,block.start,150,block.context,block);
+assert.equal(second.stopAt,74,'returning to the beginning of a repeat needs no scroll jump');
+assert.ok(anchorTarget(view,node(650),150,node(540)).stopAt>cap.stopAt,'normal scrolling resumes after the second pass');
+const startsOnly={...block,end:{getBoundingClientRect:()=>({bottom:922-view.scrollTop})}};
+assert.equal(anchorTarget(view,node(890),150,node(839),startsOnly).stopAt,122,'when a block is too tall, favor keeping its opening marker in view');

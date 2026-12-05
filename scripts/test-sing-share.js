@@ -86,3 +86,12 @@ for(const client of [regular,pending])client.fromHost({path:next,ts:124,lyric:ac
 assert.deepEqual(regular.nav,[next],'clients without text following still switch songs');
 assert.deepEqual(pending.nav,[],'pending participants do not follow navigation before approval');
 console.log('Host broadcast, opt-in and regular viewer, pending/removed membership and song navigation: OK');
+host.choice('hostShareLyrics',true);
+follower.member('active');
+follower.choice('clientFollowLyrics',true);
+local(4);
+follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+host.window.dispatchEvent({type:'zpj-local-lyric',detail:{row:4,estimated:false,visit:1}});
+follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+assert.deepEqual(follower.renders.at(-1),{song,row:4,estimated:false,visit:1},'a second pass on the same printed lyric is a new share event');
+assert.equal(lyricMessage(song,4,false,'host',1000,-5).visit,undefined);
