@@ -46,4 +46,4 @@ V dialogu **Sdílení** na stránce písně může hlavní zařízení zapnout *
 
 ### Kytarová ladička
 
-Ikonka ladičky v horní liště stránky písně otevře měření přes mikrofon. Ladička ukazuje okamžitou frekvenci v Hz, cílovou frekvenci a pokyn, zda strunu přitáhnout nebo povolit. Umí automaticky vybrat nejbližší strunu ve standardním ladění E–A–D–G–H–e, nebo lze strunu zvolit ručně. Zvuk zpracovává v zařízení, bez nahrávání a stahování modelu. Po otevření ladičky se posuv pozastaví; po zavření se dříve aktivní posuv obnoví podle uložených nastavení.
+Ikonka ladičky na konci lišty u transpozice a velikosti písma otevře měření přes mikrofon. Ladička ukazuje okamžitou frekvenci v Hz, cílovou frekvenci a pokyn, zda strunu přitáhnout nebo povolit. Umí automaticky vybrat nejbližší strunu ve standardním ladění E–A–D–G–H–e, nebo lze strunu zvolit ručně. Zvuk zpracovává v zařízení, bez nahrávání a stahování modelu. Po otevření ladičky se posuv pozastaví; po zavření se dříve aktivní posuv obnoví podle uložených nastavení.
