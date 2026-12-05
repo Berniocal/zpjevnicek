@@ -205,13 +205,14 @@ function guitarProbe(end=written){
  if(!guitar.enabled||end<CHORD_SAMPLES)return;
  for(let i=0;i<CHORD_SAMPLES;i++)guitar.sample[i]=ring[(end-CHORD_SAMPLES+i)%ring.length];
  const time=(end-CHORD_SAMPLES/2)/RATE,d=guitar.detector,seq=guitar.sequence;
- const change=d.push(guitar.sample,time);
+ const lyrics=rows();
+ const expected=d.rapidCount>=3&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]?.id??null:null;
+ const change=d.push(guitar.sample,time,expected);
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
-  if(guitar.support)applyVoiceSupport(rows());
+  if(guitar.support)applyVoiceSupport(lyrics);
   return;
  }
- const lyrics=rows();
  const changed=d.stable!==guitar.observed;
  if(changed){
   if(guitar.observed!==null)guitar.changeAt=time;

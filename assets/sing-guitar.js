@@ -227,12 +227,17 @@ const spectra=({real,imag,power},input)=>{
  for(let i=0;i<power.length;i++)power[i]=real[i]*real[i]+imag[i]*imag[i];
  return true;
 };
+// A compact trailing window is consulted only after several fast, confident
+// changes, and only for the current or next written chord.
+const rapidSize=2304;
+const rapidOffset=(size-rapidSize)/2;
+const rapidWindow=Float32Array.from({length:rapidSize},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(rapidSize-1)));
 export class ChordDetector {
  constructor(templates=GUITAR_TEMPLATES){
   this.buffers={real:new Float32Array(size),imag:new Float32Array(size),power:new Float32Array(400)};
-  this.templates=templates;this.reset();
+  this.rapidSample=new Float32Array(size);this.templates=templates;this.reset();
  }
- reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;this.reliable=false;this.profile=null;this.reference=null;}
+ reset(){this.stable=null;this.since=null;this.vote=null;this.votes=0;this.required=2;this.last=null;this.confident=false;this.voteConfidence=0;this.reliable=false;this.profile=null;this.reference=null;this.rapidCount=0;this.lastChange=null;}
  features(input){
   if(input.length!==size||!spectra(this.buffers,input))return null;
   const p=this.buffers.power, notes=new Float32Array(12), bass=new Float32Array(12);
@@ -288,8 +293,15 @@ export class ChordDetector {
   }
   return similarity>=.91&&similarity-other>=.04?match:null;
  }
- push(input,time){
-  const next=this.classify(input);
+ push(input,time,expected=null){
+  let next=null;
+  if(expected!==null&&this.stable!==null&&this.rapidCount>=3&&time-this.since<.43&&input.length===size){
+   const short=this.rapidSample;
+   for(let i=0;i<rapidSize;i++)short[rapidOffset+i]=input[size-rapidSize+i]*rapidWindow[i];
+   const recent=this.classify(short);
+   if(this.confident&&(recent===expected||recent===this.stable))next=recent;
+  }
+  if(next===null)next=this.classify(input);
   if(next==null){
    this.vote=null;this.votes=0;
    if(this.last!==null&&time-this.last>1.45){this.stable=null;this.since=null;this.reference=null;this.reliable=false;}
@@ -321,6 +333,11 @@ export class ChordDetector {
   if((this.votes<this.required&&!fast)||next===this.stable)return null;
   const from=this.stable;
   this.stable=next;this.since=time;this.reference=this.profile;this.reliable=this.voteConfidence>=2;
+  if(this.reliable){
+   const interval=this.lastChange===null?Infinity:time-this.lastChange;
+   this.rapidCount=interval>=.10&&interval<=.39?Math.min(3,this.rapidCount+1):0;
+   this.lastChange=time;
+  }else{this.rapidCount=0;this.lastChange=null;}
   return from!==null?{from,to:next,time,confirmed:this.reliable}:null;
  }
 }
