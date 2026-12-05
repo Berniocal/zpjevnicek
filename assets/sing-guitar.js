@@ -25,13 +25,13 @@ export class ChordSequence {
    this.offset=offset;this.current=chord;this.last=chord;this.synchronized=true;
   }
  }
- ahead(lines,row,offset,previous,limit){
+ ahead(lines,row,offset,previous,limit,skipUnknown=false){
   const out=[];
   for(let i=row;i<lines.length&&i<=row+4;i++){
    if(i>row&&lines[i].barrier)break;
    for(let j=i===row?offset+1:0;j<lines[i].chords.length;j++){
     const id=lines[i].chords[j];
-    if(id===null)return out;
+    if(id===null){if(!skipUnknown)return out;previous=null;continue;}
     if(id===previous)continue;
     out.push({id,row:i,offset:j});previous=id;
     if(out.length>=limit)return out;
@@ -44,9 +44,15 @@ export class ChordSequence {
   this.row=at.row;this.offset=at.offset;this.current=at.id;this.synchronized=true;this.pending=null;
   return moved?at.row:null;
  }
- hear(chord,lines,time=0){
+ hear(chord,lines,time=0,catchingUp=false){
   if(chord==null||chord===this.last||!lines[this.row])return null;
   this.last=chord;
+  const exact=this.ahead(lines,this.row,this.offset,this.current,1);
+  if(this.synchronized&&exact[0]?.id===chord)return this.lock(exact[0]);
+  if(this.pending&&time-this.pending.time<=2.4){
+   const fits=this.pending.matches.map(at=>this.ahead(lines,at.row,at.offset,at.id,1,true)[0]).filter(at=>at?.id===chord);
+   if(fits.length===1)return this.lock(fits[0]);
+  }
   if(chord===this.current){
    this.pending=null;this.synchronized=true;return null;
   }
@@ -54,15 +60,11 @@ export class ChordSequence {
    const line=lines[this.row],start=line.chords.length?line.chords[0]:(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
    if(chord===start)return this.lock({id:chord,row:this.row,offset:line.chords.length?0:-1});
   }
-  const next=this.ahead(lines,this.row,this.offset,this.current,3);
-  if(this.synchronized&&next[0]?.id===chord)return this.lock(next[0]);
-  if(this.pending&&time-this.pending.time<=2.4){
-   const fits=this.pending.matches.map(at=>this.ahead(lines,at.row,at.offset,at.id,1)[0]).filter(at=>at?.id===chord);
-   if(fits.length===1)return this.lock(fits[0]);
-  }
-  // Recover at most two skipped markers. Two distinct matching chords
-  // are required; never jump across headings or unknown chord symbols.
-  const matches=next.filter(at=>at.id===chord&&(this.offset>=0||at.row===this.row));
+  const matches=this.ahead(lines,this.row,this.offset,this.current,4,true)
+   .filter(at=>at.id===chord&&(this.offset>=0||at.row===this.row));
+  // When the line is already late, one nearby unambiguous chord is enough.
+  // Otherwise require a second change, including after a missed marker.
+  if(catchingUp&&this.offset>=0&&matches.length===1&&matches[0].row<=this.row+1)return this.lock(matches[0]);
   this.pending=matches.length?{time,matches}:null;
   this.synchronized=false;
   return null;
@@ -90,6 +92,10 @@ export class RowTempo {
   }
   this.anchor={index,time};this.guessed=false;
  }
+ overdue(now,line,confirmedAt){
+  const duration=rowUnits(line)*(this.seconds??.31);
+  return now-confirmedAt>=Math.max(1.35,duration*1.35);
+ }
  predict(now,lines,{searching=false,music=false}={}){
   if(this.count<2||!this.anchor||this.guessed||!searching||!music)return null;
   const {index,time}=this.anchor,row=lines[index],next=lines[index+1];
@@ -100,9 +106,10 @@ export class RowTempo {
  }
 }
 
-export function voiceCanSupport(mark,shown,time,synced,lastHarmony){
+export function voiceCanSupport(mark,shown,time,synced,lastHarmony,late=false){
  if(!mark||mark.index<=(shown?.index??-1)||mark.time<(shown?.time??-Infinity)-.24||time-mark.time>3.5)return false;
- return !synced||time-lastHarmony>1.3;
+ if(mark.fragment)return late;
+ return late||!synced||time-lastHarmony>1.3;
 }
 const size=CHORD_SAMPLES, bits=Math.log2(size);
 const window=Float32Array.from({length:size},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(size-1)));

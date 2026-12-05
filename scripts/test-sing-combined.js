@@ -82,3 +82,21 @@ assert.equal(ev.at(-1).row,4,'a local tempo guess is not broadcast as confirmed'
 vm.runInContext(`push('Am',8.2);`,session);
 assert.equal(line(),4,'a new harmonic confirmation can bring the tentative scroll back');
 console.log('Shipped controls: chord-only sections, local tentative row, and correction to a confirmed chord: OK');
+
+nodes.forEach((n,i)=>{n.textContent=lines[i];n.dataset.singChords='F C G';});
+vm.runInContext(`
+run++;resetAudio();cachedRows=null;guitar.sequence.reset(0);anchors(0,true,{source:'manual'});
+guitar.tempo.seconds=.24;
+push('F',.4);push('C',.7);push('G',1);
+function heardFragment(at,voiceAt){
+ written=RATE*at;worker.onmessage({data:{type:'decoded',id:run,cursor:0,lookahead:4,step:{anchor:3,consumed:RATE*voiceAt,fragment:true}}});
+}
+heardFragment(1.05,1);
+`,session);
+assert.equal(line(),0,'a fragment never overrides chords while keeping up');
+vm.runInContext(`push('G',3.44);heardFragment(3.55,3.52);`,session);
+assert.equal(line(),3,'a recent fragment recovers even when a held chord is still recognized');
+assert.equal(ev.at(-1).row,3,'the voice reanchor drives the same position in sharing');
+vm.runInContext(`push('F',4);`,session);
+assert.equal(line(),4,'a known chord resumes leadership after the voice takes over');
+console.log('Shipped controls: ongoing guitar, voice fragment reanchoring after a tempo stall, chord-first resumes: OK');
