@@ -129,6 +129,7 @@
   #sing-toggle[aria-pressed=true]{border-color:#62d89f;color:#a6f1c7}
   #sing-options>summary{list-style:none;padding:7px;line-height:1;border:1px solid #536781;border-radius:6px}
   #sing-options>summary::-webkit-details-marker{display:none}
+  #sing-options[data-error]>summary{color:#ffb4ba;border-color:#fa8d95}
   #sing-options[open]{flex-basis:100%}
   #sing-delete svg,#sing-mic svg{width:21px;height:21px;display:block}
   #sing-delete{min-width:42px;min-height:38px;display:grid;place-items:center}
@@ -268,9 +269,9 @@
                   </button>
                 </div>
                 <p class="sing-note" id="sing-storage"></p>
+                <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>
             </div>
-            <p class="sing-note" id="sing-status" role="status" hidden></p>
           </div>
         </div>
       </div>
