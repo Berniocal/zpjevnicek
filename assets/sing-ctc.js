@@ -1,3 +1,4 @@
+import {ctcBase as base,ctcCache} from './sing-cache.js';
 import {logMel} from './sing-mel.js';
 import {stepFromCtc} from './sing-align.js';
 
@@ -5,15 +6,14 @@ import {stepFromCtc} from './sing-align.js';
 // https://huggingface.co/comodoro/stt_cs_fastconformer_ctc_small
 // The original model is loaded, without modification, directly from its author.
 const ortBase='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/';
-const base='https://huggingface.co/comodoro/stt_cs_fastconformer_ctc_small/resolve/48972df9209ab874a6d885cf4845f6c2c8c07dae/stt_cs_fastconformer_ctc_small_176_bf16';
 async function asset(url){
  let cache;
- try{cache=await caches.open('zpj-audio-fastconformer-1');}catch{}
+ try{cache=await caches.open(ctcCache);}catch{}
  const cached=cache?await cache.match(url):null;
  if(cached)return cached;
- const fresh=await fetch(url);
+ const fresh=await fetch(url,{cache:'no-store'});
  if(!fresh.ok)throw Error('Model download failed: '+fresh.status);
- if(cache)cache.put(url,fresh.clone()).catch(()=>{});
+ if(cache)await cache.put(url,fresh.clone()).catch(()=>{});
  return fresh;
 }
 export async function makeCzechAligner(){

@@ -1,9 +1,13 @@
+import {whisperModels as models} from './sing-cache.js';
 /* The only network requests are model/runtime downloads; microphone data is inferred in this worker. */
 const RUNTIME_BASE='https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.6/dist/';
 const RUNTIME=RUNTIME_BASE+'transformers.min.js';
-const models={
- tiny:['onnx-community/whisper-tiny','ff4177021cc41f7db950912b73ea4fdf7d01d8e7'],
- base:['onnx-community/whisper-base','27a07b4b52b3a4c5886134bb4320e93e1a4bbc7c']
+// Keep model weights in the named app-managed Cache Storage, not a second HTTP cache.
+const nativeFetch=self.fetch.bind(self);
+self.fetch=(resource,options)=>{
+ const url=new URL(resource instanceof Request?resource.url:resource,self.location.href);
+ const modelDownload=url.origin==='https://huggingface.co'&&Object.values(models).some(([id])=>url.pathname.startsWith('/'+id+'/resolve/'));
+ return nativeFetch(resource,modelDownload?{...options,cache:'no-store'}:options);
 };
 let pipelinePromise;
 async function load(key='base'){
