@@ -134,17 +134,16 @@
   .sing-note{margin:4px 0 0;opacity:.85}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
-  .sing-active .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
-  .sing-active .line.sing-next{background:rgba(81,175,255,.09);outline:1px dashed rgba(131,195,255,.72);outline-offset:-1px;border-radius:4px}
-  .sing-active .line.sing-estimated{background:rgba(32,143,242,.15);box-shadow:inset 3px 0 #77a6cf;outline:1px dotted #77a6cf;outline-offset:-1px}
+  .sing-active:not(.sing-no-highlight) .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
+  .sing-active:not(.sing-no-highlight) .line.sing-next{background:rgba(81,175,255,.09);outline:1px dashed rgba(131,195,255,.72);outline-offset:-1px;border-radius:4px}
+  .sing-active:not(.sing-no-highlight) .line.sing-estimated{background:rgba(32,143,242,.15);box-shadow:inset 3px 0 #77a6cf;outline:1px dotted #77a6cf;outline-offset:-1px}
   #sing-floating{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:6}
   .sing-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   #sing-options>summary::-webkit-details-marker{display:none}
   #controls-cp #sing-options[data-error]>summary{color:#ff858f}
   #sing-options[open]{flex-basis:100%}
-  .sing-tempo{flex-wrap:wrap;justify-content:flex-start;gap:.45rem}
-  #sing-bpm{width:5.2em;min-height:32px;font:inherit;color:inherit;background:transparent;border:1px solid currentColor;border-radius:4px;padding:0 .25em}
-  #sing-bpm-source:not([hidden]){color:inherit;text-decoration:underline}
+  .sing-highlight-option{display:flex;align-items:center;gap:.45rem;min-height:34px;cursor:pointer}
+  #sing-highlight{accent-color:var(--chordColor);width:1.05rem;height:1.05rem;margin:0}
   #sing-delete svg,#sing-mic svg{width:21px;height:21px;display:block}
   #sing-delete{min-width:42px;min-height:38px;display:grid;place-items:center}
   #sing-delete[hidden]{display:none}
@@ -301,15 +300,10 @@
                     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>
                   </button>
                 </div>
-                <div class="sing-actions sing-tempo">
-                  <label for="sing-bpm">Tempo (BPM)</label>
-                  <input id="sing-bpm" inputmode="numeric" type="number" min="40" max="250" step="1"
-                         aria-describedby="sing-bpm-info" placeholder="Auto">
-                  <button type="button" class="cp-control" id="sing-bpm-tap">Naťukat</button>
-                  <button type="button" class="cp-control" id="sing-bpm-reset" hidden>Vrátit</button>
-                </div>
-                <p class="sing-note" id="sing-bpm-info" role="status"></p>
-                <p class="sing-note"><a id="sing-bpm-source" rel="noopener noreferrer" target="_blank" hidden></a></p>
+                <label class="sing-highlight-option">
+                  <input id="sing-highlight" type="checkbox" checked>
+                  Zvýrazňovat aktuální řádek
+                </label>
                 <p class="sing-note" id="sing-storage"></p>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>

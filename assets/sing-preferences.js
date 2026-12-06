@@ -2,7 +2,7 @@
 export const SING_PREF_KEY='zpj-auto-follow-preferences-v1';
 function clean(value){
  const enabled=value?.enabled===true;
- return {enabled,microphone:enabled&&value?.microphone===true};
+ return {enabled,microphone:enabled&&value?.microphone===true,highlight:value?.highlight!==false};
 }
 function storageOptions(){
  const options=[];
