@@ -140,6 +140,14 @@
   #view .cp [data-section="chorus"]{background-color:#182435}
   #view .cp [data-section="bridge"]{background-color:#201d30}
   #view .cp [data-section="instrumental"]{background-color:#121b26}
+  /* Jeden blok může mít i jediný řádek; hrany nesmí měnit jeho výšku. */
+  #view .cp .line[data-section-start]::before,
+  #view .cp .line[data-section-end]::after {
+    content:""; position:absolute; inset-inline:0; height:1px;
+    background-color:#334056; pointer-events:none; z-index:1;
+  }
+  #view .cp .line[data-section-start]::before{top:0}
+  #view .cp .line[data-section-end]::after{bottom:0}
   #view.sing-active:not(.sing-no-highlight) .line.sing-line{background-color:#254669}
   #view.sing-active:not(.sing-no-highlight) .line.sing-next:not(.sing-line){background-color:#1a2c41}
   .sing-active:not(.sing-no-highlight) .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
