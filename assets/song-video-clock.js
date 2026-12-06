@@ -45,7 +45,8 @@ export function observePlayer(frame,{win,doc,video,onTick,onError}){
    if(playing&&playing!==video){onTick(null);return;}
    const duration=player.getDuration(),seconds=player.getCurrentTime();
    const state=player.getPlayerState();
-   if(Number.isFinite(seconds))onTick({seconds,duration,state});
+   const rate=typeof player.getPlaybackRate==="function"?player.getPlaybackRate():1;
+   if(Number.isFinite(seconds))onTick({seconds,duration,state,rate});
   }catch{}
  };
  youtubeAPI(win,doc).then(YT=>{
@@ -58,6 +59,7 @@ export function observePlayer(frame,{win,doc,video,onTick,onError}){
  }).catch(()=>{if(!closed)onError?.();});
  return ()=>{
   closed=true;if(timer!==null)win.clearInterval(timer);
+  try{player?.stopVideo();}catch{}
   try{player?.destroy();}catch{}player=null;
  };
 }
