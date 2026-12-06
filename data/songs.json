@@ -2654,6 +2654,105 @@
     }
   },
   {
+    "id": "242-a-ja-su-synek-z-polanky-lidova",
+    "number": 242,
+    "title": "A já su synek z Polánky",
+    "author": "Lidová",
+    "file": "songs/242-a-ja-su-synek-z-polanky-lidova.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 91
+    }
+  },
+  {
+    "id": "243-pisek-nezmari",
+    "number": 243,
+    "title": "Písek",
+    "author": "Nezmaři",
+    "file": "songs/243-pisek-nezmari.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 92
+    }
+  },
+  {
+    "id": "244-piskajici-cikan-spiritual-kvintet",
+    "number": 244,
+    "title": "Pískající cikán",
+    "author": "Spirituál Kvintet",
+    "file": "songs/244-piskajici-cikan-spiritual-kvintet.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 93
+    }
+  },
+  {
+    "id": "245-ruzicka-spiritual-kvintet",
+    "number": 245,
+    "title": "Růžička",
+    "author": "Spirituál Kvintet",
+    "file": "songs/245-ruzicka-spiritual-kvintet.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 94
+    }
+  },
+  {
+    "id": "246-salome-karel-kryl",
+    "number": 246,
+    "title": "Salome",
+    "author": "Karel Kryl",
+    "file": "songs/246-salome-karel-kryl.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 95
+    }
+  },
+  {
+    "id": "247-svata-katerina-zalman-spol",
+    "number": 247,
+    "title": "Svatá Kateřina",
+    "author": "Žalman & spol.",
+    "file": "songs/247-svata-katerina-zalman-spol.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 96
+    }
+  },
+  {
+    "id": "248-sipkova-ruzenka-jiri-schelinger",
+    "number": 248,
+    "title": "Šípková Růženka",
+    "author": "Jiří Schelinger",
+    "file": "songs/248-sipkova-ruzenka-jiri-schelinger.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 97
+    }
+  },
+  {
+    "id": "249-skladanka-nedvedi",
+    "number": 249,
+    "title": "Skládanka",
+    "author": "Nedvědi",
+    "file": "songs/249-skladanka-nedvedi.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 98
+    }
+  },
+  {
+    "id": "250-ukolebavka-karel-kryl",
+    "number": 250,
+    "title": "Ukolébavka",
+    "author": "Karel Kryl",
+    "file": "songs/250-ukolebavka-karel-kryl.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 99
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",

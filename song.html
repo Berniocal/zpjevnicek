@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=yes">
 <title>Píseň</title>
+<link rel="icon" type="image/png" sizes="192x192" href="/zpjevnicek/assets/icons/icon-192.png" />
 
 <link rel="stylesheet" href="/zpjevnicek/assets/style.css" />
 <link rel="manifest" href="/zpjevnicek/manifest.webmanifest" />
@@ -893,9 +894,11 @@ async function load(){
   // 3) Najdi právě otevřenou píseň
   song = data.find(s=>s.id===id);
   if(!song){
+    document.title = 'Píseň nenalezena';
     document.getElementById('title').textContent='Píseň nenalezena';
     return;
   }
+  document.title = [song.author?.trim(), song.title].filter(Boolean).join(' - ');
   const num = (book && song.books && song.books[book]) ? song.books[book] : (song.number ?? '–');
 document.getElementById('title').textContent = `${num} · ${song.title}`;
   document.getElementById('meta').textContent = song.author || '';
