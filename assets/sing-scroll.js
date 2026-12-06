@@ -42,7 +42,7 @@ export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null,s
  }
  if(tailRow){
   const lineHeight=parseFloat(tailRow.ownerDocument?.defaultView?.getComputedStyle(tailRow).lineHeight);
-  const gap=Number.isFinite(lineHeight)&&lineHeight>0?lineHeight:24;
+  const gap=3*(Number.isFinite(lineHeight)&&lineHeight>0?lineHeight:24);
   const current=limit(view.scrollTop);
   const tailStop=limit(view.scrollTop+tailBottom+gap-v.bottom);
   // Don't reposition a visible lyric at the end, even in reduced motion.

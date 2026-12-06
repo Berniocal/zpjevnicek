@@ -2643,6 +2643,17 @@
     }
   },
   {
+    "id": "241-ptacata-brontosauri",
+    "number": 241,
+    "title": "Ptáčata",
+    "author": "Brontosauři",
+    "file": "songs/241-ptacata-brontosauri.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 90
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
