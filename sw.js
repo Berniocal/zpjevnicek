@@ -6,7 +6,7 @@
    - /songs/*.pro|*.cho: network-first + offline fallback; ostatní noty cache-first
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-06-section-edges-dark-icon';
+const VERSION = '2026-12-06-song-youtube';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -18,6 +18,8 @@ const CORE_ASSETS = [
   `${BASE}/admin.html`,
   `${BASE}/assets/style.css`,
   `${BASE}/assets/song-search.js`,
+  `${BASE}/assets/song-youtube.js`,
+  `${BASE}/data/song-videos.json`,
   `${BASE}/assets/song-sections.js`,
   `${BASE}/assets/song-sections-catalog.js`,
   `${BASE}/assets/song-awake.js`,
@@ -105,7 +107,7 @@ self.addEventListener('fetch', (e) => {
   const path = url.pathname;
 
   // data & přehled
-  if (path === `${BASE}/data/songs.json` || path === `${BASE}/data/song-search.json`) {
+  if (path === `${BASE}/data/songs.json` || path === `${BASE}/data/song-search.json` || path === `${BASE}/data/song-videos.json`) {
     e.respondWith(networkFirstJSON(req));
     return;
   }
