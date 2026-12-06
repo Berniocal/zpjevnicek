@@ -26,7 +26,7 @@ for(const item of lib){
  const plain=render.renderChordProPlain(raw);
  const chords=render.renderChordPro(raw);
  const rows=x=>Array.from(x.children).filter(l=>l.tag==='div');
- const bits=x=>rows(x).map(l=>[l.dataset.singRow,l.dataset.singChords,l.dataset.section,!!l.classList['section-divider']]);
+ const bits=x=>rows(x).map(l=>[l.dataset.singRow,l.dataset.singChords,l.dataset.section]);
  assert.equal(JSON.stringify(bits(plain)),JSON.stringify(bits(chords)),item.file);
  assert.ok(rows(plain).every((n,i)=>n.dataset.singRow===String(i)&&n.dataset.section),item.file);
  checked++;
@@ -34,7 +34,9 @@ for(const item of lib){
 const labelChart='{title: Test}\n1. A to jsme my\n\n2. Tak jdeme dál\n\nR: /:[C]Hej hej [D]hej:/\n\nB: Všechno jinak\n\nNová sloka';
 const v=chart(labelChart,{});
 assert.equal(v.lines.filter(Boolean).join('|'),'A to jsme my|Tak jdeme dál|/:[C]Hej hej [D]hej:/|Všechno jinak|Nová sloka');
-assert.deepEqual(v.appearance.filter(Boolean).map(x=>[x.kind,x.divider]),[['verse',false],['verse',true],['chorus',false],['bridge',false],['verse',false]]);
+assert.deepEqual(v.appearance.filter(Boolean).map(x=>x.kind),['verse','verse','chorus','bridge','verse']);
+assert.equal(v.lines[1],'','consecutive verses keep their blank line');
+assert.ok(!HTML.includes('section-divider'),'no visual separators in the viewer');
 const directives='{start_of_chorus: Refrén}\n[C]Jedna věta\n\nJiná věta\n{end_of_chorus}\n\n[G]Pak pokračujeme';
 assert.deepEqual(chart(directives,{}).appearance.filter(Boolean).map(x=>x.kind),['chorus','chorus','verse']);
 const chorusOnly='[C]Přijdeš domů zas\nDlouhý bude tento čas\n\nTakhle ztrácí den\n\n[C]Přijdeš domů zas\nDlouhý bude tento čas';
@@ -42,5 +44,5 @@ assert.deepEqual(chart(chorusOnly,{}).appearance.filter(Boolean).map(x=>x.kind),
 const testChart=lib.find(x=>x.number===248);
 assert.equal(globalThis.ZpjReviewedSections[fingerprint(splitChart(read(testChart.file)).sections)],'vcvcb');
 for(const f of ['song-sections.js','song-sections-catalog.js'])assert.ok(read('sw.js').includes('/assets/'+f)); 
-for(const color of ['#111a2a','#182435','#201d30','#334056'])assert.ok(HTML.includes(color));
+for(const color of ['#111a2a','#182435','#201d30'])assert.ok(HTML.includes(color));
 console.log(checked+' charts: hidden structural labels, preserved chords/repeats, identical row IDs in both views; Šípková Růženka uses the approved pattern.');

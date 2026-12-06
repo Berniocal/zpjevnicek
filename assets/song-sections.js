@@ -83,8 +83,8 @@
     const lines=[],appearance=[];
     sections.forEach((s,i)=>{
       if(i){lines.push('');appearance.push(null);}
-      for(const [j,l] of s.lines.entries()){
-        lines.push(l);appearance.push({kind:types[i],divider:j===0&&i>0&&types[i]===types[i-1]&&types[i]!=='instrumental'});
+      for(const l of s.lines){
+        lines.push(l);appearance.push({kind:types[i]});
       }
     });
     return {meta,lines,appearance};
@@ -92,7 +92,6 @@
   function decorate(line,info){
     if(!info)return;
     line.dataset.section=info.kind;
-    if(info.divider)line.classList.add('section-divider');
   }
   root.ZpjSongSections={splitChart,fingerprint,infer,chart,decorate};
 })(globalThis);
