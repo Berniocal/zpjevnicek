@@ -1,5 +1,5 @@
 import {normalizeCues,cueAt,matchingDuration,observePlayer} from './song-video-clock.js';
-import {wordAt,phraseEnd,makeWordDisplay,followVideoScroll} from './song-video-words.js';
+import {wordPosition,phraseEnd,chordAt,makeWordDisplay,followVideoScroll} from './song-video-words.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
  const input=typeof value==='string'?value.trim():'';
@@ -22,7 +22,7 @@ export function bindSongVideo(doc,win){
  const hint=by('song-video-clock-note'),rowChords=by('song-video-row-chords'),progress=by('song-video-progress'),view=by('view');
  const capture=by('song-video-capture'),clear=by('song-video-clear'),tuner=by('tuner-open');
  const mini=by('song-video-mini-close'), words=makeWordDisplay(doc), motion=followVideoScroll(win,view);
- let manualScrollUntil=0;
+ let manualScrollUntil=0,sampleAt=0,clockFrame=0,lastPaint=-1,previousState=null;
  for(const name of ['wheel','touchmove'])view.addEventListener(name,()=>{manualScrollUntil=Date.now()+1400;motion.stop();},{passive:true});
  let frame=null,active=false,ticket=0,selected='',lookup,clockOff,clockData,manual=[],videoMode=false,currentTick=null,highlight=null,chordNode=null,tap=null,cueLookup;
  const emitMode=value=>{
@@ -32,47 +32,98 @@ export function bindSongVideo(doc,win){
   win.dispatchEvent(new CustomEvent('zpj-video-mode',{detail:value}));
  };
  const cueKey=()=>key+':cues:'+selected;
- const rows=()=>[...view.querySelectorAll('.cp .line[data-sing-row]')];
+ let chartRoot=null,chartRows=[];
+ const rows=()=>{
+  const root=view.querySelector('.cp');
+  if(root!==chartRoot){chartRoot=root;chartRows=root?[...root.querySelectorAll('.line[data-sing-row]')]:[];}
+  return chartRows;
+ };
  function unmark(){
   highlight?.classList.remove('video-current-row');chordNode?.classList.remove('video-current-chord');
   highlight=null;chordNode=null;rowChords.hidden=true;rowChords.textContent='';words.clear();
  }
+ let previousItems=null,previousCount=-1,cues=[];
+ function cancelClock(){
+  if(clockFrame)win.cancelAnimationFrame(clockFrame);
+  clockFrame=0;currentTick=null;lastPaint=-1;previousState=null;
+ }
  function tick(sample){
-  if(!sample){currentTick=null;unmark();motion.stop();return;}
-  currentTick=sample;
-  const {seconds,duration,state}=sample;
+  if(!sample){cancelClock();unmark();motion.stop();return;}
+  if(sample!==currentTick){
+   const rewound=currentTick&&sample.seconds<currentTick.seconds-.35;
+   if(rewound||sample.state!==previousState)lastPaint=-1;
+   currentTick=sample;
+   sampleAt=win.performance.now();previousState=sample.state;
+  }
+  if(sample.state!==1&&clockFrame){win.cancelAnimationFrame(clockFrame);clockFrame=0;}
+  paint(sample.state===1?Math.max(sample.seconds,lastPaint):sample.seconds,sample);
+  if(sample.state===1&&!clockFrame)clockFrame=win.requestAnimationFrame(clockStep);
+ }
+ function clockStep(now){
+  clockFrame=0;
+  const sample=currentTick;
+  if(!frame||!sample||sample.state!==1||doc.hidden)return;
+  const rate=Number.isFinite(sample.rate)&&sample.rate>0?sample.rate:1;
+  const seconds=Math.max(lastPaint,sample.seconds+Math.min(.24,Math.max(0,(now-sampleAt)/1000))*rate);
+  paint(seconds,sample);
+  clockFrame=win.requestAnimationFrame(clockStep);
+ }
+ function paint(seconds,sample){
+  lastPaint=seconds;
+  const {duration,state}=sample;
   if(duration>0){progress.hidden=false;progress.max=duration;progress.value=seconds;}
   if(state===0){unmark();motion.stop();return;}
   const chartRows=rows();
   const valid=clockData&&clockData.video===selected&&matchingDuration(duration,clockData.duration);
   const items=manual.length?manual:valid?clockData.rows:[];
-  const cues=normalizeCues(items,chartRows.length),candidate=cueAt(cues,seconds);
+  if(items!==previousItems||chartRows.length!==previousCount){
+   cues=normalizeCues(items,chartRows.length);previousItems=items;previousCount=chartRows.length;
+  }
+  const candidate=cueAt(cues,seconds);
   const matched=candidate&&(manual.length||seconds-candidate[0]<14)?candidate:null;
-  hint.textContent=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid?'Slova podle nahrávky · orientační':'Řádky zatím nemají časování.';
-  const row=matched?chartRows[matched[1]]:null, ch=row&&matched.length===3?row.querySelectorAll('.ch')[matched[2]]??null:null;
+  const note=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid?'Slova podle nahrávky · orientační':'Řádky zatím nemají časování.';
+  if(hint.textContent!==note)hint.textContent=note;
+  const row=matched?chartRows[matched[1]]:null;
   if(!row){unmark();motion.stop();return;}
-  if(highlight!==row||chordNode!==ch){
+  if(highlight!==row){
    unmark();
    row.classList.add('video-current-row');highlight=row;
    const labels=(row.dataset.singChords||'').split(/\s+/).filter(x=>/^[A-H]/.test(x));
    if(labels.length){rowChords.textContent='Akordy řádku: '+labels.join(' · ');rowChords.hidden=false;}
-   if(ch){ch.classList.add('video-current-chord');chordNode=ch;}
   }
   const cueIndex=cues.indexOf(matched),next=cues[cueIndex+1];
   const plan=words.plan(row),end=phraseEnd(matched,next,plan.words.length);
   const explicit=manual.length?null:clockData?.wordOffsets?.[cueIndex];
-  if(seconds<=end+.45||explicit)words.mark(row,wordAt(plan,seconds,matched[0],end,explicit));
-  else words.clear();
+  const position=wordPosition(plan,seconds,matched[0],end,explicit);
+  const showing=seconds<=end+.45||explicit;
+  if(showing)words.mark(row,position.index,position.fraction);else words.clear();
+  const chords=words.chords(row), word=plan.words[position.index];
+  const wordProgress=word?word.from+(word.to-word.from)*position.fraction:-1;
+  const chordIndex=matched.length===3?matched[2]:
+   plan.words.length?chordAt(chords.map(x=>x.offset),wordProgress):
+   Math.min(chords.length-1,Math.floor(chords.length*Math.max(0,seconds-matched[0])/Math.max(.15,end-matched[0])));
+  const newChord=showing?chords[chordIndex]?.node:null;
+  if(chordNode!==newChord){
+   chordNode?.classList.remove('video-current-chord');
+   chordNode=newChord;
+   chordNode?.classList.add('video-current-chord');
+  }
   if(Date.now()<manualScrollUntil)return;
   const localTop=el=>el.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop;
   const first=localTop(row), following=next?chartRows[next[1]]:null;
   const proportion=following?Math.max(0,Math.min(1,(seconds-matched[0])/Math.max(.15,end-matched[0]))):0;
-  const target=following?first+(localTop(following)-first)*proportion:first;
+  const nextTop=following?localTop(following):first;
+  const smoothNeighbor=following&&nextTop>=first&&Math.abs(following.offsetLeft-row.offsetLeft)<24;
+  const target=smoothNeighbor?first+(nextTop-first)*proportion:first;
   motion.set(target-view.clientHeight*.36);
  }
  function halt(){
-  currentTick=null;clockData=null;unmark();motion.stop();manualScrollUntil=0;clockOff?.();clockOff=null;
-  frame?.remove();frame=null;progress.hidden=true;hint.textContent='';capture.checked=false;
+  const stopPlayer=clockOff;clockOff=null;
+  frame=null;
+  // Empty the actual frame container, not just the original iframe reference.
+  // Some YouTube runtimes replace their iframe during initialization.
+  stopPlayer?.();frameBox.replaceChildren();
+  cancelClock();clockData=null;unmark();motion.stop();manualScrollUntil=0;progress.hidden=true;hint.textContent='';capture.checked=false;
   dock.classList.remove('video-has-frame');
   if(tap!==null){win.clearTimeout(tap);tap=null;}
   emitMode(false);
@@ -102,7 +153,8 @@ export function bindSongVideo(doc,win){
   const ready=!doc.hidden && active && !dock.hidden;
   doc.body.classList.toggle('song-video-visible',ready);
   doc.documentElement.style.setProperty('--song-video-height',ready?Math.ceil(dock.getBoundingClientRect().height)+'px':'0px');
-  if(ready&&frame&&(frame.clientWidth<200||frame.clientHeight<200||win.innerHeight<380)){halt();status.textContent='Na téhle velikosti obrazovky použij Otevřít na YouTube.';status.hidden=false;}
+  const mounted=frameBox.querySelector('iframe');
+  if(ready&&frame&&((mounted&&(mounted.clientWidth<200||mounted.clientHeight<200))||win.innerHeight<380)){halt();status.textContent='Na téhle velikosti obrazovky použij Otevřít na YouTube.';status.hidden=false;}
  };
  if(win.ResizeObserver)new win.ResizeObserver(sync).observe(dock);
  win.addEventListener('resize',sync);
@@ -161,8 +213,12 @@ export function bindSongVideo(doc,win){
   display(videoId(Object.hasOwn(map,currentId)?map[currentId]:''));
  }
  toggle.addEventListener('click',()=>active?hide():void show());
- close.addEventListener('click',()=>hide({focus:true}));
- mini?.addEventListener('click',()=>hide());
+ for(const [button,focus] of [[close,true],[mini,false]]){
+  if(!button)continue;
+  const dismiss=e=>{e.preventDefault();e.stopPropagation();if(active)hide({focus});};
+  button.addEventListener('click',dismiss);
+  button.addEventListener('pointerup',e=>{if(e.pointerType==='touch')dismiss(e);});
+ }
  form.addEventListener('submit',e=>{
   e.preventDefault();
   const id=videoId(input.value);
