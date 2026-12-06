@@ -146,6 +146,12 @@
   #song-video-dock.video-has-frame .song-video-tools{gap:4px}
   #view .cp .line.video-current-row{background-color:#254669;box-shadow:inset 3px 0 #51afff}
   #view .cp .line .video-current-chord{color:#fff4bb;text-decoration:underline}
+  #song-video-mini-close{display:none;flex:none;width:26px;height:26px;padding:0;line-height:1;font-size:1.15rem}
+  body.chrome-hidden #song-video-dock.video-has-frame{inset:auto max(6px,env(safe-area-inset-right,0px)) 0 auto;width:max-content;max-width:100%;border:0;border-radius:8px 8px 0 0;padding-inline:4px}
+  body.chrome-hidden #song-video-dock.video-has-frame #song-video-side{display:none}
+  body.chrome-hidden #song-video-dock.video-has-frame #song-video-inner{width:auto;gap:4px}
+  body.chrome-hidden #song-video-dock.video-has-frame #song-video-mini-close{display:block}
+  #view .cp .video-word-current{color:#fff2a1;background:#51471a;border-radius:2px}
   #song-video-frame iframe{display:block;width:100%;height:200px;border:0}
   .song-video-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.81rem}
   #song-video-dock a,#song-video-dock summary{color:#aec8f2}
@@ -359,6 +365,7 @@
       <section id="song-video-dock" hidden aria-label="YouTube přehrávač">
         <div id="song-video-inner">
           <div id="song-video-frame"></div>
+          <button type="button" class="ghost" id="song-video-mini-close" aria-label="Zavřít malé video">×</button>
           <div id="song-video-side">
           <div class="song-video-tools">
             <a id="song-video-watch" target="_blank" rel="noopener" hidden>Otevřít na YouTube</a>
