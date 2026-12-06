@@ -2632,6 +2632,17 @@
     }
   },
   {
+    "id": "240-prouzek-nedvedi",
+    "number": 240,
+    "title": "Proužek",
+    "author": "Nedvědi",
+    "file": "songs/240-prouzek-nedvedi.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 89
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
