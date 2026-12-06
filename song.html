@@ -136,12 +136,21 @@
   #song-video-toggle svg{width:20px;height:15px;display:block}
   #song-video-dock[hidden],#song-video-dock [hidden]{display:none}
   #song-video-dock{position:fixed;inset:auto 0 0;z-index:4;padding:4px 8px max(5px,env(safe-area-inset-bottom,0px));background:#0f1722;border-top:1px solid #25334b}
-  #song-video-inner{width:min(360px,100%);margin-inline:auto}
+  #song-video-inner{width:min(440px,100%);margin-inline:auto}
+  #song-video-dock.video-has-frame #song-video-inner{display:flex;align-items:flex-start;gap:8px}
+  #song-video-side{flex:1;min-width:0;font-size:.81rem}
+  #song-video-frame{flex:0 0 200px;max-width:100%}
+  #song-video-frame:empty{display:none}
+  #song-video-row-chords{color:#92e5ae;font-weight:650}
+  #song-video-progress{display:block;width:100%;height:4px;margin:6px 0;accent-color:#7bb0ff}
+  #song-video-dock.video-has-frame .song-video-tools{gap:4px}
+  #view .cp .line.video-current-row{background-color:#254669;box-shadow:inset 3px 0 #51afff}
+  #view .cp .line .video-current-chord{color:#fff4bb;text-decoration:underline}
   #song-video-frame iframe{display:block;width:100%;height:200px;border:0}
   .song-video-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:.81rem}
   #song-video-dock a,#song-video-dock summary{color:#aec8f2}
   #song-video-close{min-width:28px;min-height:28px;padding:1px 5px}
-  #song-video-dock input{width:min(220px,70%);padding:3px}
+  #song-video-dock input[type="url"]{width:min(220px,70%);padding:3px}
   #song-video-dock form{display:flex;gap:4px;margin-block:4px}
   body.song-video-visible #view{height:calc(100vh - var(--song-video-height,0px));max-height:calc(100vh - var(--song-video-height,0px))}
   @supports (height: 100dvh){body.song-video-visible #view{height:calc(100dvh - var(--song-video-height,0px));max-height:calc(100dvh - var(--song-video-height,0px))}}
@@ -349,16 +358,24 @@
       <div id="view"></div>
       <section id="song-video-dock" hidden aria-label="YouTube přehrávač">
         <div id="song-video-inner">
+          <div id="song-video-frame"></div>
+          <div id="song-video-side">
           <div class="song-video-tools">
             <a id="song-video-watch" target="_blank" rel="noopener" hidden>Otevřít na YouTube</a>
             <a id="song-video-search" target="_blank" rel="noopener">Najít nahrávku</a>
             <button type="button" class="ghost" id="song-video-close" aria-label="Zavřít přehrávač" title="Zavřít přehrávač">×</button>
           </div>
-          <div id="song-video-frame"></div>
+          <progress id="song-video-progress" aria-label="Průběh nahrávky" hidden></progress>
+          <small id="song-video-clock-note"></small><div id="song-video-row-chords" hidden></div>
           <p id="song-video-status" role="status" hidden></p>
           <details><summary>Vložit vlastní odkaz</summary>
             <form id="song-video-form"><input id="song-video-input" type="url" required placeholder="https://youtu.be/…" aria-label="Odkaz na video z YouTube"><button type="submit">Přehrát</button></form>
           </details>
+          <details><summary>Časování</summary>
+            <label><input id="song-video-capture" type="checkbox"> Zapisovat čas řádků</label>
+            <button type="button" id="song-video-clear" hidden>Smazat vlastní</button>
+          </details>
+          </div>
         </div>
       </section>
       <div id="sing-floating" hidden><button type="button" id="sing-mic" aria-label="Zapnout mikrofon" title="Zapnout mikrofon" aria-pressed="false">
