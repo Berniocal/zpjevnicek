@@ -2610,6 +2610,17 @@
     }
   },
   {
+    "id": "238-omnia-vincit-amor-klic",
+    "number": 238,
+    "title": "Omnia vincit Amor",
+    "author": "Klíč",
+    "file": "songs/238-omnia-vincit-amor-klic.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 87
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
