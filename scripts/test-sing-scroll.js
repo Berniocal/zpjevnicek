@@ -88,3 +88,31 @@ view.scrollTop=204;
 scroller.to(anchorTarget(view,opening,150,above,null,true));
 assert.equal(view.scrollTop,204,'reduced-motion second pass does not snap backward');
 console.log('First repeat pass holds three printed rows; second one scrolls forward without a jump: OK');
+
+essential=false;
+view.scrollTop=0;
+const endPrevious=[box(700,742),box(770,828),box(855,912)];
+const finalRows=[box(1010,1080),box(1110,1190),box(1200,1270)];
+const finishing=anchorTarget(view,finalRows[0],150,endPrevious,null,false,finalRows);
+assert.equal(finishing.stopAt,494,'leave one line of space below the song, not a viewport of padding');
+scroller.to(finishing);
+for(let i=0;i<1800&&scroller.moving();i++)step();
+assert.equal(view.scrollTop,494);
+for(const row of finalRows.slice(1)){
+ const fixed=anchorTarget(view,row,150,endPrevious,null,false,finalRows);
+ assert.deepEqual([fixed.stopAt,fixed.restAt],[494,494],'the next highlight leaves the screen still');
+ scroller.to(fixed);step();
+ assert.equal(view.scrollTop,494);
+}
+essential=true;
+scroller.to(anchorTarget(view,finalRows.at(-1),150,endPrevious,null,false,finalRows));
+assert.equal(view.scrollTop,494);
+view.scrollTop=0;
+const short=[box(220,280),box(300,360),box(380,445)];
+assert.equal(anchorTarget(view,short[0],150,[],null,false,short).stopAt,0,'a whole song that fits never scrolls');
+const columns=[box(1010,1080),box(1200,1270),box(950,1000)];
+assert.equal(anchorTarget(view,columns[0],150,endPrevious,null,false,columns).stopAt,494,'use the lowest row across columns');
+assert.equal(anchorTarget(view,firstEnd,150,[opening],firstPin,false,finalRows).stopAt,204,'first pass still respects the earlier repeat limit');
+view.scrollTop=494;
+assert.ok(anchorTarget(view,short[0],150,[],null,false,finalRows).stopAt<494,'a seek above the viewport can move back');
+console.log('Song end remains visible, including in columns and reduced motion, while highlighting can continue: OK');
