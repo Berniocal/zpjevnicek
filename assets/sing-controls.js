@@ -170,7 +170,7 @@ function rows(){
  // not by its index in the expanded performance.
  const printed=[...new Map(result.map(line=>[line.sourceRow,line.node]))].sort(([a],[b])=>a-b);
  const context=new Map(printed.map(([row],i)=>[row,printed.slice(Math.max(0,i-CONTEXT_ROWS),i).map(([,node])=>node)]));
- cachedRows={container:view.firstElementChild,result,repeats,context};
+ cachedRows={container:view.firstElementChild,result,repeats,context,endRows:[...nodes]};
  return result;
 }
 const lyricLimit=(lyrics,index)=>cachedRows?.repeats?repeatLimit(lyrics,index):lyrics.length-1;
@@ -233,7 +233,7 @@ function scrollToLine(which,lyrics){
  const firstPass=line.repeatPass===1&&line.pin?{
   ...line.pin,contextRows:cachedRows?.context.get(Number(line.pin.start?.dataset.singRow))??[]
  }:undefined;
- scroller.to(anchorTarget(view,line.node,chromeBottom,context,firstPass,line.repeatPass===2));
+ scroller.to(anchorTarget(view,line.node,chromeBottom,context,firstPass,line.repeatPass===2,cachedRows?.endRows));
 }
 function overdue(lyrics,now=written/RATE){
  const mark=guitar.confirmed;

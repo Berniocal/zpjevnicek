@@ -1,7 +1,7 @@
 export const MIN_SPEED=17, MAX_SPEED=125;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 
-export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null,secondPass=false){
+export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null,secondPass=false,endRows=[]){
  const v=view.getBoundingClientRect();
  const upper=Math.max(v.top,chromeBottom)+6;
  const room=Math.max(40,v.bottom-upper);
@@ -21,16 +21,36 @@ export function anchorTarget(view,node,chromeBottom,previousNode=null,pin=null,s
   }
  }
  const limit=x=>Math.max(0,Math.min(max,x));
- let reference=raw,ceiling=previous-upper;
+ let reference=raw,ceiling=previous-upper,repeatStart=Infinity;
  if(pin?.start){
   // The whole first pass uses the opening marker as its scroll anchor.
   // Never chase the active lyric away from the top of the repeat.
   const start=pin.start.getBoundingClientRect().top;
+  repeatStart=start;
   const end=pin.end?.getBoundingClientRect().bottom??start;
   const reserve=(pin.contextRows??[pin.context]).find(candidate=>candidate&&
    end-candidate.getBoundingClientRect().top<=v.bottom-upper);
   reference=view.scrollTop+start;
   ceiling=view.scrollTop+(reserve?.getBoundingClientRect().top??start)-upper;
+ }
+ // Use rendered rows, not scrollHeight: singing mode adds a large bottom
+ // padding and the last DOM row is not necessarily the lowest in columns.
+ let tailRow=null,tailBottom=-Infinity;
+ for(const row of endRows){
+  const box=row.getBoundingClientRect();
+  if(box.bottom>box.top&&box.bottom>tailBottom){tailRow=row;tailBottom=box.bottom;}
+ }
+ if(tailRow){
+  const lineHeight=parseFloat(tailRow.ownerDocument?.defaultView?.getComputedStyle(tailRow).lineHeight);
+  const gap=Number.isFinite(lineHeight)&&lineHeight>0?lineHeight:24;
+  const current=limit(view.scrollTop);
+  const tailStop=limit(view.scrollTop+tailBottom+gap-v.bottom);
+  // Don't reposition a visible lyric at the end, even in reduced motion.
+  // An intentional seek to a hidden row can still bring that row in view.
+  if(tailStop<=current+.5&&active.top>=upper&&(active.bottom??active.top)<=v.bottom&&repeatStart>=upper){
+   return {stopAt:current,restAt:current,third:third-upper,half:half-upper};
+  }
+  ceiling=Math.min(ceiling,Math.max(current,tailStop));
  }
  // If the user or a geometry change left the view farther down, do not
  // make the transition to the repeated print row scroll back on its own.
