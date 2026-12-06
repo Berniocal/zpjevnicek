@@ -10,8 +10,8 @@ import {words} from '../assets/sing-match.js';
 
 const cache=new Map();
 globalThis.localStorage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
-assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false});
-assert.deepEqual(saveSingPreferences({enabled:false,microphone:true}),{enabled:false,microphone:false});
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true});
+assert.deepEqual(saveSingPreferences({enabled:false,microphone:true}),{enabled:false,microphone:false,highlight:true});
 cache.clear();
 
 const list=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -36,6 +36,7 @@ function open(id,extra=''){
  const ids=new Map();
  const get=id=>{if(!ids.has(id))ids.set(id,element());return ids.get(id);};
  const view=get('view');
+ let moves=0;
  const lines=['G','F'].map((chord,i)=>({...element(),textContent:'Řádek '+i,dataset:{singRow:String(i),singChords:chord},querySelectorAll:()=>[]}));
  view.firstElementChild={};
  view.querySelectorAll=s=>s==='.cp .line'?lines:lines.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
@@ -55,7 +56,7 @@ function open(id,extra=''){
   location:new URL('https://bernio.cz/zpjevnicek/song.html?id='+id+extra),
   SING_PREF_KEY,readSingPreferences,saveSingPreferences,
   savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,
-  anchorTarget:()=>({}),lyricScroller:()=>({to(){},stop(){},moving:()=>false}),
+  anchorTarget:()=>({}),lyricScroller:()=>({to(){moves++;},stop(){},moving:()=>false}),
   navigator:{
    permissions:{query:async()=>permissionWait??{state:permissionState}},
    mediaDevices:{getUserMedia:async()=>{
@@ -70,7 +71,7 @@ function open(id,extra=''){
   MutationObserver:class{observe(){}},CustomEvent:class{constructor(type,{detail}){Object.assign(this,{type,detail});}}
  });
  vm.runInContext(controls,sandbox);
- return {get,document,window,state:()=>vm.runInContext('({active,phase})',sandbox),
+ return {get,document,window,lines,moves:()=>moves,mark:index=>vm.runInContext('anchors('+index+',true,{source:"manual"})',sandbox),state:()=>vm.runInContext('({active,phase})',sandbox),
   leave:()=>window.dispatchEvent({type:'pagehide'}),
   visible(value){document.hidden=!value;document.dispatchEvent({type:'visibilitychange'});}
  };
@@ -85,11 +86,11 @@ assert.equal(a.state().phase,'on');
 assert.equal(a.get('sing-toggle').getAttribute('aria-pressed'),'true');
 assert.equal(a.get('sing-label').textContent,'Automatický posuv','the visible label does not change toolbar width');
 a.leave();assert.equal(connections.live,0,'audio tracks close before the list');
-assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true});
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true,highlight:true});
 const b=open('b','&pl=band');await flush();
 assert.equal(b.state().phase,'on','direct playlist song reopens microphone after consent');
 b.get('sing-mic').onclick();assert.equal(connections.live,0);
-assert.deepEqual(readSingPreferences(),{enabled:true,microphone:false});
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:false,highlight:true});
 b.leave();
 const c=open('c');await flush();
 assert.equal(c.state().active,true);assert.equal(c.state().phase,'idle','mic off persists independently of posuv');
@@ -97,7 +98,7 @@ c.get('sing-mic').onclick();await flush();
 assert.equal(connections.live,1);
 c.window.dispatchEvent({type:'zpj-tuner',detail:true});
 assert.equal(connections.live,0,'opening tuner yields the mic without changing saved choice');
-assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true});
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true,highlight:true});
 c.window.dispatchEvent({type:'zpj-tuner',detail:false});await flush();
 assert.equal(connections.live,1,'closing tuner restores authorized lyrics microphone');
 c.visible(false);assert.equal(connections.live,0);
@@ -107,7 +108,7 @@ c.leave();assert.equal(connections.live,0);
 c.window.dispatchEvent({type:'pageshow',persisted:true});await flush();
 assert.equal(connections.live,1,'browser back/forward restores capture only on the song');
 c.get('sing-toggle').onclick();assert.equal(connections.live,0);
-assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false});
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true});
 c.leave();
 
 saveSingPreferences({enabled:true,microphone:true});
@@ -119,3 +120,32 @@ let grant;permissionWait=new Promise(resolve=>grant=resolve);
 const e=open('e');await flush();e.leave();grant({state:'granted'});await flush();
 assert.equal(connections.live,0,'late permissions cannot start capture after the song closes');
 console.log('Real lifecycle controls: playlist navigation, microphone off/on, page hide, back/forward and permission race: OK');
+
+const html=readFileSync(new URL('../song.html',import.meta.url),'utf8');
+assert.match(html,/id="sing-highlight" type="checkbox" checked/);
+assert.doesNotMatch(html,/id="sing-bpm|Tempo \(BPM\)/);
+for(const mark of ['sing-line','sing-next','sing-estimated']){
+ assert.ok(html.includes('.sing-active:not(.sing-no-highlight) .line.'+mark));
+}
+saveSingPreferences({enabled:true,microphone:false});
+const f=open('f');await flush();
+assert.equal(f.get('sing-highlight').checked,true);
+f.get('sing-highlight').checked=false;
+f.get('sing-highlight').dispatchEvent({type:'change'});
+assert.equal(f.get('view').classList.contains('sing-no-highlight'),true);
+const beforeMoves=f.moves(),beforeStarts=connections.started;
+f.mark(1);
+assert.ok(f.lines[1].classList.contains('sing-line'),'tracking state still advances');
+assert.ok(f.moves()>beforeMoves,'scroll continues without a visible highlight');
+assert.equal(connections.started,beforeStarts,'presentation setting does not touch the mic');
+f.get('sing-toggle').onclick();
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:false});
+f.leave();
+const g=open('g');await flush();
+assert.equal(g.get('sing-highlight').checked,false,'saved choice survives the next song');
+g.get('sing-highlight').checked=true;
+g.get('sing-highlight').dispatchEvent({type:'change'});
+assert.equal(g.get('view').classList.contains('sing-no-highlight'),false);
+assert.equal(readSingPreferences().highlight,true);
+g.leave();
+console.log('Highlight preference, migration, persistence and independent scroll: OK');

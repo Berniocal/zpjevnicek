@@ -2,7 +2,7 @@ import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,localHarmony,ChordDetector,ChordSeq
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
 import {repeatParts,expandRepeats,repeatLimit,repeatWindow,RepeatChordSequence} from './sing-repeat.js';
 import {words} from './sing-match.js';
-import {asBpm,songTempoKey,tempoRecord,tapBpm,readOwnBpm,saveOwnBpm,hintFitsChordInterval} from './sing-tempo.js';
+import {songTempoKey,tempoRecord,readOwnBpm,hintFitsChordInterval} from './sing-tempo.js';
 import {lookaheadForStall,normalizeLookahead} from './sing-window.js';
 import {savedModel,eraseModel} from './sing-cache.js';
 import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from './sing-preferences.js';
@@ -12,48 +12,34 @@ const floating=document.getElementById('sing-floating'),mic=document.getElementB
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
 const params=new URLSearchParams(location.search);
 const CONTEXT_ROWS=3;
-const bpmInput=document.getElementById('sing-bpm'),bpmInfo=document.getElementById('sing-bpm-info');
-const bpmTap=document.getElementById('sing-bpm-tap'),bpmReset=document.getElementById('sing-bpm-reset');
-const bpmSource=document.getElementById('sing-bpm-source'),songId=songTempoKey(params.get('id'));
-let ownBpm=readOwnBpm(songId),referenceBpm=null,taps=[];
+const highlightInput=document.getElementById('sing-highlight');
+const songId=songTempoKey(params.get('id'));
+// Keep previously saved tempos and the internal reference as hints only.
+let ownBpm=readOwnBpm(songId),referenceBpm=null;
 const bpm=()=>ownBpm??referenceBpm?.bpm??null;
 
-function showBpm(message=''){
- if(!bpmInput)return;
- bpmInput.value=bpm()??'';
- if(bpmReset)bpmReset.hidden=ownBpm===null;
- if(bpmInfo)bpmInfo.textContent=message||(ownBpm!==null?'Vlastní tempo pro tuto píseň.':referenceBpm
-  ?'Orientační tempo nahrávky. Posuv dál poslouchá tvoji hru.'
-  :'Bez údaje z nahrávky. Tempo můžeš zadat nebo naťukat.');
- if(bpmSource){bpmSource.hidden=!referenceBpm;if(referenceBpm){bpmSource.href=referenceBpm.url;bpmSource.textContent=referenceBpm.recording;}}
-}
 async function loadTempo(){
- showBpm();
- if(!songId||!bpmInput)return;
+ if(!songId)return;
  try{
   const response=await fetch(new URL('../data/song-tempos.json',import.meta.url));
   if(response.ok)referenceBpm=tempoRecord(await response.json(),songId);
  }catch{}
- showBpm();
 }
-bpmInput?.addEventListener('change',()=>{
- const next=asBpm(bpmInput.value);
- if(next===null&&bpmInput.value.trim()){showBpm('Zadej tempo od 40 do 250 BPM.');return;}
- ownBpm=saveOwnBpm(songId,next);taps=[];showBpm();
-});
-bpmReset?.addEventListener('click',()=>{ownBpm=saveOwnBpm(songId,null);taps=[];showBpm();});
-bpmTap?.addEventListener('click',()=>{
- const now=performance.now();
- if(taps.length&&now-taps.at(-1)>1700)taps=[];
- taps.push(now);if(taps.length>7)taps.shift();
- const tapped=tapBpm(taps);
- if(tapped!==null){ownBpm=saveOwnBpm(songId,tapped);showBpm('Naťukáno: '+tapped+' BPM.');}
- else showBpm(taps.length<4?'Ťukej rovnoměrně do rytmu ('+taps.length+'/4).':'Zkus pravidelně ťukat dál.');
-});
 const guitar={tempo:new RowTempo(),activity:new MusicActivity(),nextProbe:0,recoveryChord:null,observed:null,changeAt:-Infinity,confirmed:null,sequence:new ChordSequence(),detector:new ChordDetector(),sample:new Float32Array(CHORD_SAMPLES),enabled:false,at:0,shape:'',harmonyAt:-Infinity,support:null};
 const scroller=lyricScroller(view);
 let preferences=readSingPreferences(),leaving=false,tunerOpen=false,restoreTicket=0;
-function remember(enabled,microphone){preferences=saveSingPreferences({enabled,microphone});++restoreTicket;}
+function remember(enabled,microphone){preferences=saveSingPreferences({...preferences,enabled,microphone});++restoreTicket;}
+function renderHighlightPreference(){
+ const visible=preferences.highlight!==false;
+ if(highlightInput)highlightInput.checked=visible;
+ if(visible)view.classList.remove('sing-no-highlight');
+ else view.classList.add('sing-no-highlight');
+}
+highlightInput?.addEventListener('change',()=>{
+ preferences=saveSingPreferences({...readSingPreferences(),highlight:highlightInput.checked});
+ renderHighlightPreference();
+});
+renderHighlightPreference();
 let remoteMark=null,lastLocalKey='',shown=null;
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
@@ -475,6 +461,7 @@ if(!supported)say('Tento prohlížeč nepodporuje místní posun podle zpěvu.',
 async function restorePreferences({autoMic=true}={}){
  const ticket=++restoreTicket;
  preferences=readSingPreferences();
+ renderHighlightPreference();
  if(leaving||remoteMark||tunerOpen||!supported||!window.zpjSongLoaded||rows().length<2)return;
  if(!preferences.enabled){if(active)deactivate();return;}
  active=true;
