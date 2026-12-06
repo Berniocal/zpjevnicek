@@ -13,3 +13,14 @@ Nové písničky s textem a akordy ukládáme do `songs/` ve formátu ChordPro (
 7. **Před dokončením zkontroluj živý katalog.** Spusť `node scripts/indexer.js`, zkontroluj obě čísla, délky řádků a zarovnání akordů a ověř, že písnička jde najít a otevřít. Celé texty z cizích webů nestahuj a nezveřejňuj bez svolení či jiného oprávnění.
 
 8. **Po nasazení označ píseň zeleně v Google seznamu.** Zkontroluj všechny její výskyty ve sloupcích Zpěvníček 1, Zpěvníček 2 i Hlahol 1 + 2. Změň jen barvu buňky u potvrzené shody (pozor na stejné názvy různých písní). Píseň v seznamu nedoplňuj automaticky, pokud tam ještě není a uživatel o to nepožádal.
+
+## Sloky, refrény a mezihry na obrazovce
+
+Odděl přirozené části jedním prázdným řádkem. Do znějícího textu nepiš
+`Sloka`, `R:` ani `Bridge`; barvy při zobrazení tyto popisky nahrazují.
+Posloupnost při zobrazení není závislá na podbarvení. Jestliže automatické
+členění nesedí, upřesni blok v `data/song-section-overrides.json` nebo
+použij neviditelné ChordPro značky `{start_of_chorus}` / `{end_of_chorus}`
+(obdobně `verse`, `bridge` nebo `intro` / `outro`). Po změně spusť
+`node scripts/index-song-sections.js`. Na soubor bez odpovídajícího otisku
+se příruční mapování nepoužije, aby po úpravě nevznikly posunuté barvy.
