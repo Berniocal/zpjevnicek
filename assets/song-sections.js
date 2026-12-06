@@ -83,8 +83,8 @@
     const lines=[],appearance=[];
     sections.forEach((s,i)=>{
       if(i){lines.push('');appearance.push(null);}
-      for(const l of s.lines){
-        lines.push(l);appearance.push({kind:types[i]});
+      for(const [j,l] of s.lines.entries()){
+        lines.push(l);appearance.push({kind:types[i],start:j===0,end:j===s.lines.length-1});
       }
     });
     return {meta,lines,appearance};
@@ -92,6 +92,8 @@
   function decorate(line,info){
     if(!info)return;
     line.dataset.section=info.kind;
+    if(info.start)line.dataset.sectionStart="";
+    if(info.end)line.dataset.sectionEnd="";
   }
   root.ZpjSongSections={splitChart,fingerprint,infer,chart,decorate};
 })(globalThis);
