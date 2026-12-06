@@ -1,4 +1,5 @@
 import {normalizeCues,cueAt,matchingDuration,observePlayer} from './song-video-clock.js';
+import {wordAt,phraseEnd,makeWordDisplay,followVideoScroll} from './song-video-words.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
  const input=typeof value==='string'?value.trim():'';
@@ -20,6 +21,9 @@ export function bindSongVideo(doc,win){
  const frameBox=by('song-video-frame'),watch=by('song-video-watch'),search=by('song-video-search'),status=by('song-video-status'),form=by('song-video-form'),input=by('song-video-input'),close=by('song-video-close');
  const hint=by('song-video-clock-note'),rowChords=by('song-video-row-chords'),progress=by('song-video-progress'),view=by('view');
  const capture=by('song-video-capture'),clear=by('song-video-clear'),tuner=by('tuner-open');
+ const mini=by('song-video-mini-close'), words=makeWordDisplay(doc), motion=followVideoScroll(win,view);
+ let manualScrollUntil=0;
+ for(const name of ['wheel','touchmove'])view.addEventListener(name,()=>{manualScrollUntil=Date.now()+1400;motion.stop();},{passive:true});
  let frame=null,active=false,ticket=0,selected='',lookup,clockOff,clockData,manual=[],videoMode=false,currentTick=null,highlight=null,chordNode=null,tap=null,cueLookup;
  const emitMode=value=>{
   if(videoMode===value)return;
@@ -31,33 +35,43 @@ export function bindSongVideo(doc,win){
  const rows=()=>[...view.querySelectorAll('.cp .line[data-sing-row]')];
  function unmark(){
   highlight?.classList.remove('video-current-row');chordNode?.classList.remove('video-current-chord');
-  highlight=null;chordNode=null;rowChords.hidden=true;rowChords.textContent='';
+  highlight=null;chordNode=null;rowChords.hidden=true;rowChords.textContent='';words.clear();
  }
- function tick(sample,initial=false){
-  if(!sample){currentTick=null;unmark();return;}
+ function tick(sample){
+  if(!sample){currentTick=null;unmark();motion.stop();return;}
   currentTick=sample;
   const {seconds,duration,state}=sample;
   if(duration>0){progress.hidden=false;progress.max=duration;progress.value=seconds;}
-  if(state===0){unmark();return;}
+  if(state===0){unmark();motion.stop();return;}
   const chartRows=rows();
   const valid=clockData&&clockData.video===selected&&matchingDuration(duration,clockData.duration);
   const items=manual.length?manual:valid?clockData.rows:[];
-  const candidate=cueAt(normalizeCues(items,chartRows.length),seconds);
+  const cues=normalizeCues(items,chartRows.length),candidate=cueAt(cues,seconds);
   const matched=candidate&&(manual.length||seconds-candidate[0]<14)?candidate:null;
-  hint.textContent=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování':valid?'Podle nahrávky · orientační':'Řádky zatím nemají časování.';
-  const row=matched?chartRows[matched[1]]:null, ch=row&&matched.length===3?row.querySelectorAll('.ch')[matched[2]]:null;
-  if(highlight===row&&chordNode===ch)return;
-  unmark();
-  if(!row)return;
-  row.classList.add('video-current-row');highlight=row;
-  const labels=(row.dataset.singChords||'').split(/\s+/).filter(x=>/^[A-H]/.test(x));
-  if(labels.length){rowChords.textContent='Akordy řádku: '+labels.join(' · ');rowChords.hidden=false;}
-  if(ch){ch.classList.add('video-current-chord');chordNode=ch;}
-  const dest=row.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop-view.clientHeight*.36;
-  view.scrollTo({top:Math.max(0,dest),behavior:initial?'instant':'smooth'});
+  hint.textContent=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid?'Slova podle nahrávky · orientační':'Řádky zatím nemají časování.';
+  const row=matched?chartRows[matched[1]]:null, ch=row&&matched.length===3?row.querySelectorAll('.ch')[matched[2]]??null:null;
+  if(!row){unmark();motion.stop();return;}
+  if(highlight!==row||chordNode!==ch){
+   unmark();
+   row.classList.add('video-current-row');highlight=row;
+   const labels=(row.dataset.singChords||'').split(/\s+/).filter(x=>/^[A-H]/.test(x));
+   if(labels.length){rowChords.textContent='Akordy řádku: '+labels.join(' · ');rowChords.hidden=false;}
+   if(ch){ch.classList.add('video-current-chord');chordNode=ch;}
+  }
+  const cueIndex=cues.indexOf(matched),next=cues[cueIndex+1];
+  const plan=words.plan(row),end=phraseEnd(matched,next,plan.words.length);
+  const explicit=manual.length?null:clockData?.wordOffsets?.[cueIndex];
+  if(seconds<=end+.45||explicit)words.mark(row,wordAt(plan,seconds,matched[0],end,explicit));
+  else words.clear();
+  if(Date.now()<manualScrollUntil)return;
+  const localTop=el=>el.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop;
+  const first=localTop(row), following=next?chartRows[next[1]]:null;
+  const proportion=following?Math.max(0,Math.min(1,(seconds-matched[0])/Math.max(.15,end-matched[0]))):0;
+  const target=following?first+(localTop(following)-first)*proportion:first;
+  motion.set(target-view.clientHeight*.36);
  }
  function halt(){
-  currentTick=null;clockData=null;unmark();clockOff?.();clockOff=null;
+  currentTick=null;clockData=null;unmark();motion.stop();manualScrollUntil=0;clockOff?.();clockOff=null;
   frame?.remove();frame=null;progress.hidden=true;hint.textContent='';capture.checked=false;
   dock.classList.remove('video-has-frame');
   if(tap!==null){win.clearTimeout(tap);tap=null;}
@@ -71,7 +85,7 @@ export function bindSongVideo(doc,win){
  }
  clear.addEventListener('click',()=>updateManual([]));
  capture.addEventListener('change',()=>{if(currentTick)tick(currentTick,true);});
- view.addEventListener('zpj-toolbar-double-tap',()=>{if(tap!==null){win.clearTimeout(tap);tap=null;}});
+ view.addEventListener('zpj-toolbar-double-tap',()=>{if(tap!==null){win.clearTimeout(tap);tap=null;}sync();});
  view.addEventListener('click',e=>{
   if(!capture.checked||!currentTick||!frame||e.detail>1)return;
   const row=Number(e.target.closest?.('[data-sing-row]')?.dataset.singRow);
@@ -148,6 +162,7 @@ export function bindSongVideo(doc,win){
  }
  toggle.addEventListener('click',()=>active?hide():void show());
  close.addEventListener('click',()=>hide({focus:true}));
+ mini?.addEventListener('click',()=>hide());
  form.addEventListener('submit',e=>{
   e.preventDefault();
   const id=videoId(input.value);
