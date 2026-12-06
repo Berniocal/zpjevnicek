@@ -1,0 +1,530 @@
+{
+  "001-vanocni-otcenas-pavel-helan": {
+    "1": "v",
+    "9": "v"
+  },
+  "003-dubovy-stul-pavel-helan": {
+    "1": "v",
+    "6": "b"
+  },
+  "005-1-signalni-chinaski": {
+    "7": "b"
+  },
+  "009-kazdy-rano-chinaski": {
+    "1": "v",
+    "2": "b",
+    "5": "b",
+    "8": "b",
+    "9": "b"
+  },
+  "010-cudzinka-v-tvojej-zemi-xindlx": {
+    "1": "v",
+    "2": "v",
+    "5": "v",
+    "6": "v",
+    "10": "v"
+  },
+  "011-srouby-a-matice-mandrage": {
+    "6": "b"
+  },
+  "012-1970-chinaski": {
+    "2": "v",
+    "4": "v",
+    "5": "b"
+  },
+  "014-chci-ti-rict-mig-21": {
+    "5": "b",
+    "6": "b"
+  },
+  "015-kridla-z-mydla-krystof": {
+    "5": "b"
+  },
+  "016-tancime-spolu-jelen": {
+    "1": "v",
+    "5": "c",
+    "6": "c",
+    "7": "v"
+  },
+  "017-malovani-divokej-bill": {
+    "1": "v",
+    "2": "c",
+    "3": "c",
+    "4": "b"
+  },
+  "019-saro-traband": {
+    "9": "b",
+    "10": "c"
+  },
+  "020-nam-se-stalo-neco-prekrasneho-sverak-a-uhlir": {
+    "1": "v",
+    "2": "v",
+    "7": "v"
+  },
+  "023-nad-stadem-koni-buty": {
+    "1": "v",
+    "5": "v",
+    "6": "c",
+    "7": "b",
+    "8": "c"
+  },
+  "024-kdyz-si-te-divko-predstavim-sverak-a-uhlir": {
+    "1": "v",
+    "2": "c",
+    "3": "b",
+    "4": "b",
+    "5": "v",
+    "6": "c"
+  },
+  "025-svaz-ceskejch-bohemu-wohnout": {
+    "6": "b",
+    "7": "b"
+  },
+  "026-boky-jako-skrin-ewa-farna": {
+    "4": "v",
+    "7": "v"
+  },
+  "027-toulava-sebastian": {
+    "1": "v",
+    "4": "v",
+    "7": "v"
+  },
+  "029-jdevozem-tomas-klus": {
+    "4": "b"
+  },
+  "032-promeny-cechomor": {
+    "1": "v",
+    "2": "v",
+    "3": "v",
+    "4": "v",
+    "5": "v",
+    "6": "v",
+    "7": "v",
+    "8": "v",
+    "9": "v",
+    "10": "v"
+  },
+  "034-svarak-harlej": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "v",
+    "6": "c"
+  },
+  "036-gorale-cechomor": {
+    "1": "v",
+    "2": "v",
+    "3": "v",
+    "4": "v"
+  },
+  "038-andel-mirai": {
+    "3": "b"
+  },
+  "039-pulnocni-vaclav-neckar": {
+    "5": "c",
+    "9": "c"
+  },
+  "041-cekam-na-signal-nightwork": {
+    "10": "b"
+  },
+  "043-ty-a-ja-krystof": {
+    "2": "c",
+    "3": "c",
+    "5": "c",
+    "6": "c"
+  },
+  "044-vrchlabi-chinaski": {
+    "2": "v"
+  },
+  "045-venku-je-na-nule-chinaski": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "b"
+  },
+  "047-az-na-to-prijde-sebastian": {
+    "3": "b",
+    "5": "b"
+  },
+  "048-dobre-rano-tomas-klus": {
+    "1": "v",
+    "5": "c",
+    "6": "v",
+    "8": "c",
+    "11": "c"
+  },
+  "049-mars-a-venuse-jelen": {
+    "2": "c",
+    "3": "c",
+    "5": "c",
+    "6": "c",
+    "7": "b",
+    "8": "c",
+    "9": "c"
+  },
+  "057-jelen-jelen": {
+    "1": "v",
+    "5": "v"
+  },
+  "058-zejtra-mam-ready-kirken": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "v"
+  },
+  "060-lhuta-zarucni-slza": {
+    "1": "c",
+    "8": "c"
+  },
+  "063-cesta-mirai": {
+    "7": "b"
+  },
+  "064-do-roka-a-do-dne-divokej-bill": {
+    "1": "v",
+    "2": "b",
+    "3": "v",
+    "4": "c",
+    "5": "b",
+    "6": "v",
+    "7": "c",
+    "8": "b"
+  },
+  "066-duse-z-gumy-chinaski": {
+    "5": "b",
+    "6": "b",
+    "8": "c"
+  },
+  "067-nikdy-nebylo-nic-sto-zvirat": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "v",
+    "6": "c"
+  },
+  "068-zanedbany-sex-elan": {
+    "1": "v",
+    "5": "v"
+  },
+  "069-dribna-paralela-chinski": {
+    "7": "c"
+  },
+  "072-princezna-ze-mlejna-pohadkova": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "v",
+    "5": "v"
+  },
+  "074-dabel-a-syn-kabat": {
+    "1": "v",
+    "2": "v",
+    "6": "c",
+    "8": "v",
+    "9": "v"
+  },
+  "081-mravenci-ukolebavka-sverak-a-uhlir": {
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "b"
+  },
+  "083-cerni-andele-lucie": {
+    "3": "b",
+    "5": "b"
+  },
+  "085-touha-daniel-landa": {
+    "8": "b"
+  },
+  "086-trezor-karel-gott": {
+    "2": "c"
+  },
+  "087-jestli-to-nebude-laska-pohadkova": {
+    "1": "v",
+    "6": "v"
+  },
+  "092-mala-dama-kabat": {
+    "9": "b"
+  },
+  "093-na-sever-kabat": {
+    "6": "b"
+  },
+  "094-saman-kabat": {
+    "3": "c",
+    "6": "c"
+  },
+  "100-za-100-let-jananas": {
+    "9": "b",
+    "11": "b"
+  },
+  "102-mels-me-vubec-rad-ewa-farna": {
+    "1": "v",
+    "5": "v"
+  },
+  "105-klara-chinaski": {
+    "1": "b",
+    "9": "b"
+  },
+  "112-srdce-nehasnou-karel-gott": {
+    "3": "c",
+    "4": "v"
+  },
+  "114-cmelak-divokej-bill": {
+    "1": "v",
+    "3": "c",
+    "4": "v",
+    "5": "c"
+  },
+  "119-mnisi-pohadkova": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "v"
+  },
+  "122-slavici-z-madridu-waldemar-matuska": {
+    "1": "b",
+    "2": "v",
+    "4": "v",
+    "6": "v"
+  },
+  "123-slibuju-ze-nebudu-pit-rybicky-48": {
+    "7": "b"
+  },
+  "125-modlitba-ulrychovci": {
+    "1": "v",
+    "2": "v",
+    "3": "v",
+    "4": "v",
+    "5": "v",
+    "6": "v"
+  },
+  "127-dobre-rano-mila-david-stypka": {
+    "6": "b"
+  },
+  "131-milionar-jaromir-nohavice": {
+    "1": "v"
+  },
+  "135-kazdy-si-nese-sve-brime-jaromir-nohavica": {
+    "1": "v",
+    "5": "b"
+  },
+  "136-batalion-spiritual-kvintet": {
+    "1": "v",
+    "3": "c",
+    "5": "c",
+    "6": "v"
+  },
+  "142-jediny-co-chci-jelen": {
+    "5": "b"
+  },
+  "150-mamko-nedavej-me-cechomor": {
+    "1": "v",
+    "2": "v",
+    "3": "v",
+    "4": "c",
+    "5": "c",
+    "6": "c",
+    "7": "c"
+  },
+  "155-teplakova-souprava-nightwork": {
+    "3": "c",
+    "5": "b"
+  },
+  "157-kdo-vi-jestli-kabat": {
+    "2": "c",
+    "4": "c",
+    "5": "b"
+  },
+  "159-bratricku-karel-kryl": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c"
+  },
+  "162-v-lese-pokac": {
+    "4": "c",
+    "8": "c"
+  },
+  "169-frantisek-buty": {
+    "2": "c",
+    "3": "b"
+  },
+  "170-naveky-tomas-klus": {
+    "2": "c",
+    "4": "c",
+    "6": "b"
+  },
+  "174-sametova-zluty-pes": {
+    "3": "c",
+    "6": "c"
+  },
+  "179-ved-me-dal-cesto-ma-pavel-bobek": {
+    "5": "b"
+  },
+  "183-kometa-jaromir-nohavica": {
+    "4": "b"
+  },
+  "193-jeste-jednu-noc-jelen": {
+    "5": "b"
+  },
+  "202-litej-davidovi-mirai": {
+    "5": "b"
+  },
+  "207-morituri-te-salutant-karel-kryl": {
+    "1": "v",
+    "2": "v",
+    "3": "c",
+    "4": "v",
+    "5": "v",
+    "6": "c"
+  },
+  "208-jasna-zprava-olympic": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "b"
+  },
+  "210-sbohem-galanecko-vlasta-redl": {
+    "1": "v",
+    "2": "v",
+    "3": "v",
+    "4": "v"
+  },
+  "219-reklama-na-ticho-team": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "v"
+  },
+  "223-holubi-dum-jiri-schelinger": {
+    "1": "v",
+    "3": "c",
+    "4": "v",
+    "6": "c",
+    "7": "c"
+  },
+  "226-blaznova-ukolebavka-pavel-dydovic": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c"
+  },
+  "227-severni-vitr-sverak-a-uhlir": {
+    "3": "c",
+    "6": "c"
+  },
+  "228-rana-v-trave-zalman-a-spol": {
+    "1": "c",
+    "2": "v",
+    "3": "c",
+    "4": "v",
+    "5": "c"
+  },
+  "233-lachtani-jaromir-nohavica": {
+    "1": "c",
+    "2": "v",
+    "3": "c",
+    "4": "v",
+    "5": "c",
+    "6": "v",
+    "7": "c",
+    "8": "v"
+  },
+  "235-stanky-nedvedi": {
+    "1": "v",
+    "2": "v",
+    "3": "c",
+    "4": "v",
+    "5": "c"
+  },
+  "240-prouzek-nedvedi": {
+    "10": "b"
+  },
+  "241-ptacata-brontosauri": {
+    "1": "v",
+    "2": "v",
+    "3": "c",
+    "4": "v",
+    "5": "c",
+    "6": "v"
+  },
+  "243-pisek-nezmari": {
+    "1": "v",
+    "2": "c",
+    "3": "c",
+    "4": "v",
+    "5": "c",
+    "6": "c",
+    "7": "v",
+    "8": "c",
+    "9": "c",
+    "10": "v",
+    "11": "c"
+  },
+  "246-salome-karel-kryl": {
+    "1": "v",
+    "2": "c",
+    "3": "c",
+    "4": "v",
+    "5": "c",
+    "6": "c"
+  },
+  "248-sipkova-ruzenka-jiri-schelinger": {
+    "1": "v",
+    "2": "c",
+    "3": "v",
+    "4": "c",
+    "5": "b"
+  },
+  "249-skladanka-nedvedi": {
+    "1": "c",
+    "2": "v",
+    "3": "v",
+    "4": "c"
+  },
+  "250-ukolebavka-karel-kryl": {
+    "1": "v",
+    "2": "c",
+    "3": "c",
+    "4": "v",
+    "5": "c",
+    "6": "c",
+    "7": "v",
+    "8": "c",
+    "9": "c"
+  },
+  "403-chybis-mi-tomas-klus": {
+    "5": "b",
+    "6": "c"
+  },
+  "405-laska-tomas-klus": {
+    "1": "v",
+    "2": "c",
+    "3": "c",
+    "4": "b",
+    "5": "v"
+  },
+  "418-valecna-tomas-klus": {
+    "3": "c",
+    "4": "b",
+    "5": "c"
+  },
+  "419-kfjetina-tomas-klus": {
+    "3": "c",
+    "7": "b"
+  },
+  "420-schody-kabat": {
+    "1": "v",
+    "2": "v",
+    "3": "c",
+    "4": "v",
+    "5": "c",
+    "6": "c",
+    "7": "c"
+  }
+}

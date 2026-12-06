@@ -135,6 +135,14 @@
   .sing-note{margin:4px 0 0;opacity:.85}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
+  /* Tři tlumené odstíny; auto-posuv si ponechává vlastní zvýraznění. */
+  #view .cp [data-section="verse"]{background-color:#111a2a}
+  #view .cp [data-section="chorus"]{background-color:#182435}
+  #view .cp [data-section="bridge"]{background-color:#201d30}
+  #view .cp [data-section="instrumental"]{background-color:#121b26}
+  .cp .section-divider{box-shadow:inset 0 1px #334056}
+  #view.sing-active:not(.sing-no-highlight) .line.sing-line{background-color:#254669}
+  #view.sing-active:not(.sing-no-highlight) .line.sing-next:not(.sing-line){background-color:#1a2c41}
   .sing-active:not(.sing-no-highlight) .line.sing-line{background:rgba(32,143,242,.23);box-shadow:inset 3px 0 #51afff;border-radius:4px}
   .sing-active:not(.sing-no-highlight) .line.sing-next{background:rgba(81,175,255,.09);outline:1px dashed rgba(131,195,255,.72);outline-offset:-1px;border-radius:4px}
   .sing-active:not(.sing-no-highlight) .line.sing-estimated{background:rgba(32,143,242,.15);box-shadow:inset 3px 0 #77a6cf;outline:1px dotted #77a6cf;outline-offset:-1px}
@@ -173,7 +181,9 @@
 </style>
 </head>
 <body>
-  <script>
+  <script src="/zpjevnicek/assets/song-sections-catalog.js"></script>
+<script src="/zpjevnicek/assets/song-sections.js"></script>
+<script>
 (function () {
   const PASSWORD = "hutisko"; // ← změň heslo
   const KEY = "zpevnik_access_granted";
@@ -577,6 +587,7 @@ function transposeChord(token, semi){
 
 /* --- Parser + render --- */
 function parseChordPro(text){
+  if(globalThis.ZpjSongSections)return globalThis.ZpjSongSections.chart(text);
   const meta = {}, raw = text.replace(/\r/g,'').split('\n');
   const body=[]; for(const line of raw){ const m=line.match(/^\{(\w+)\s*:\s*(.*?)\s*\}$/); if(m){ meta[m[1].toLowerCase()]=m[2]; continue; } body.push(line); }
   while(body.length && !body[0].trim()) body.shift();
@@ -595,15 +606,16 @@ function lyricLineData(line,raw,transposeSemi){
   }
 }
 function renderChordPro(text, transposeSemi=0){
-  const {lines} = parseChordPro(text);
+  const {lines,appearance} = parseChordPro(text);
   const cont=document.createElement('div'); cont.className='cp';
   let sourceRow=0;
-  for(const original of lines){
+  for(const [row,original] of lines.entries()){
     const raw=original.replace(/\[\s*(\/:|:\/)\s*\]/g,'$1');
     if(!raw.trim()){ cont.appendChild(document.createElement('br')); continue; }
     const line=document.createElement('div'); line.className='line';
     line.dataset.singRow=String(sourceRow++);
     lyricLineData(line,original,transposeSemi);
+    globalThis.ZpjSongSections?.decorate(line,appearance?.[row]);
     let i=0, pending=null;
     while(i<raw.length){
       if(raw[i]=='['){
@@ -672,12 +684,12 @@ if(pending){
   return cont;
 }
 function renderChordProPlain(text,transposeSemi=0){
-  const { lines } = parseChordPro(text);
+  const {lines,appearance} = parseChordPro(text);
   const cont = document.createElement('div');
   cont.className = 'cp nochords'; // nochords kvůli CSS (padding apod.)
 
   let sourceRow=0;
-  for (const original of lines){
+  for (const [row,original] of lines.entries()){
     const raw=original.replace(/\[\s*(\/:|:\/)\s*\]/g,'$1');
     if(!raw.trim()){
       cont.appendChild(document.createElement('br'));
@@ -691,6 +703,7 @@ function renderChordProPlain(text,transposeSemi=0){
     line.className = 'line';
     line.dataset.singRow=String(sourceRow++);
     lyricLineData(line,original,transposeSemi);
+    globalThis.ZpjSongSections?.decorate(line,appearance?.[row]);
 
     // Tady už je to jeden textový uzel => slova se nikdy nerozseknou “zatáčk y”
     line.textContent = plain;
