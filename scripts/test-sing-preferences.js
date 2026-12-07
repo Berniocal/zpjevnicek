@@ -18,7 +18,6 @@ const list=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.doesNotMatch(list,/sing-controls\.js|sing-list\.js|getUserMedia|AudioContext/,'lists and playlists do not start capture');
 const controls=readFileSync(new URL('../assets/sing-controls.js',import.meta.url),'utf8').replace(/^import.*\n/gm,'').replaceAll('import.meta.url','location.href');
 const connections={started:0,stopped:0,live:0};
-let captureWait=null;
 let permissionState='granted',permissionWait=null;
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 
@@ -40,7 +39,6 @@ function open(id,extra=''){
  let moves=0;
  const lines=['G','F'].map((chord,i)=>({...element(),textContent:'Řádek '+i,dataset:{singRow:String(i),singChords:chord},querySelectorAll:()=>[]}));
  view.firstElementChild={};
- view.querySelector=()=>null;
  view.querySelectorAll=s=>s==='.cp .line'?lines:lines.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
  const document={...emitter(),hidden:false,getElementById:get,body:element()};
  const audioNode=()=>({...emitter(),connect(node){return node;},disconnect(){}});
@@ -63,9 +61,7 @@ function open(id,extra=''){
    permissions:{query:async()=>permissionWait??{state:permissionState}},
    mediaDevices:{getUserMedia:async()=>{
     assert.equal(document.hidden,false);
-    connections.started++;
-    if(captureWait)await captureWait;
-    connections.live++;
+    connections.started++;connections.live++;
     let live=true;
     const track={...emitter(),stop(){if(live){live=false;connections.stopped++;connections.live--;}}};
     return {getTracks:()=>[track],getAudioTracks:()=>[track]};
@@ -153,36 +149,3 @@ assert.equal(g.get('view').classList.contains('sing-no-highlight'),false);
 assert.equal(readSingPreferences().highlight,true);
 g.leave();
 console.log('Highlight preference, migration, persistence and independent scroll: OK');
-
-cache.clear();permissionWait=null;
-const y=open('video');await flush();
-const videoMode=value=>y.window.dispatchEvent({type:'zpj-video-mode',detail:value});
-const capture=y.get('song-video-mic');
-const startCount=connections.started, states=[];
-y.window.addEventListener('zpj-video-mic-state',e=>states.push(e.detail));
-videoMode(true);await flush();
-assert.equal(capture.hidden,false);
-assert.equal(connections.started,startCount,'opening YouTube does not access the mic');
-capture.onclick();await flush();
-assert.equal(y.state().phase,'on');
-assert.equal(connections.live,1);
-assert.deepEqual(states,[true]);
-assert.equal(y.get('sing-floating').hidden,false,'the stop control stays available in mini view');
-assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true});
-videoMode(false);await flush();
-assert.equal(y.state().phase,'idle');
-assert.equal(connections.live,0);
-assert.deepEqual(states,[true,false]);
-videoMode(true);await flush();
-assert.equal(connections.started,startCount+1,'reopening is off again');
-let grantCapture;
-captureWait=new Promise(resolve=>grantCapture=resolve);
-capture.onclick();await flush();
-assert.equal(y.state().phase,'starting');
-videoMode(false);grantCapture();await flush();captureWait=null;
-assert.equal(connections.live,0,'late browser permission cannot keep recording after video closes');
-videoMode(true);capture.onclick();await flush();
-y.visible(false);
-assert.equal(connections.live,0,'hiding the page stops video mic');
-y.leave();
-console.log('YouTube microphone: explicit opt-in, no preference changes, stop on close/hide, pending permission release: OK');
