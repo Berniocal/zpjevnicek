@@ -1,4 +1,5 @@
 import {normalizeCues,cueAt,matchingDuration,observePlayer} from './song-video-clock.js';
+import {chordId} from './sing-guitar.js';
 import {wordPosition,phraseEnd,chordAt,makeWordDisplay,followVideoScroll} from './song-video-words.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
@@ -42,13 +43,33 @@ export function bindSongVideo(doc,win){
   highlight?.classList.remove('video-current-row');chordNode?.classList.remove('video-current-chord');
   highlight=null;chordNode=null;rowChords.hidden=true;rowChords.textContent='';words.clear();
  }
+ let micFollow=false,micError='';
+ win.addEventListener('zpj-video-mic-state',e=>{
+  micFollow=e.detail===true;micError='';unmark();motion.stop();lastPaint=-1;
+  capture.disabled=micFollow;
+  if(!frame)return;
+  if(micFollow){capture.checked=false;hint.textContent='Posuv z mikrofonu · slova orientačně';}
+  else if(currentTick)tick(currentTick);
+ });
+ win.addEventListener('zpj-video-mic-error',e=>{if(frame){micError=e.detail;hint.textContent=micError;}});
+ win.addEventListener('zpj-video-mic-position',({detail:x})=>{
+  if(!frame||!micFollow||!x?.row||!view.contains(x.row))return;
+  if(!x.highlight){unmark();return;}
+  if(highlight!==x.row){unmark();highlight=x.row;}
+  const plan=words.plan(x.row),span=Math.max(.6,x.secondsPerWord*plan.words.length);
+  const position=wordPosition(plan,x.elapsed,0,span);
+  words.mark(x.row,position.index,position.fraction);
+  const chord=words.chords(x.row)[x.chordOffset]?.node;
+  const next=chord&&chordId(chord.textContent)===x.chord?chord:null;
+  if(chordNode!==next){chordNode?.classList.remove('video-current-chord');chordNode=next;chordNode?.classList.add('video-current-chord');}
+ });
  let previousItems=null,previousCount=-1,cues=[];
  function cancelClock(){
   if(clockFrame)win.cancelAnimationFrame(clockFrame);
   clockFrame=0;currentTick=null;lastPaint=-1;previousState=null;
  }
  function tick(sample){
-  if(!sample){cancelClock();unmark();motion.stop();return;}
+  if(!sample){cancelClock();if(!micFollow){unmark();motion.stop();}return;}
   if(sample!==currentTick){
    const rewound=currentTick&&sample.seconds<currentTick.seconds-.35;
    if(rewound||sample.state!==previousState)lastPaint=-1;
@@ -72,6 +93,7 @@ export function bindSongVideo(doc,win){
   lastPaint=seconds;
   const {duration,state}=sample;
   if(duration>0){progress.hidden=false;progress.max=duration;progress.value=seconds;}
+  if(micFollow)return;
   if(state===0){unmark();motion.stop();return;}
   const chartRows=rows();
   const valid=clockData&&clockData.video===selected&&matchingDuration(duration,clockData.duration);
@@ -81,7 +103,7 @@ export function bindSongVideo(doc,win){
   }
   const candidate=cueAt(cues,seconds);
   const matched=candidate&&(manual.length||seconds-candidate[0]<14)?candidate:null;
-  const note=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid?'Slova podle nahrávky · orientační':'Řádky zatím nemají časování.';
+  const note=micError|| (capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid?'Slova podle nahrávky · orientační':'Řádky zatím nemají časování.');
   if(hint.textContent!==note)hint.textContent=note;
   const row=matched?chartRows[matched[1]]:null;
   if(!row){unmark();motion.stop();return;}
@@ -123,7 +145,7 @@ export function bindSongVideo(doc,win){
   // Empty the actual frame container, not just the original iframe reference.
   // Some YouTube runtimes replace their iframe during initialization.
   stopPlayer?.();frameBox.replaceChildren();
-  cancelClock();clockData=null;unmark();motion.stop();manualScrollUntil=0;progress.hidden=true;hint.textContent='';capture.checked=false;
+  micError='';cancelClock();clockData=null;unmark();motion.stop();manualScrollUntil=0;progress.hidden=true;hint.textContent='';capture.checked=false;
   dock.classList.remove('video-has-frame');
   if(tap!==null){win.clearTimeout(tap);tap=null;}
   emitMode(false);
@@ -138,7 +160,7 @@ export function bindSongVideo(doc,win){
  capture.addEventListener('change',()=>{if(currentTick)tick(currentTick,true);});
  view.addEventListener('zpj-toolbar-double-tap',()=>{if(tap!==null){win.clearTimeout(tap);tap=null;}sync();});
  view.addEventListener('click',e=>{
-  if(!capture.checked||!currentTick||!frame||e.detail>1)return;
+  if(micFollow||!capture.checked||!currentTick||!frame||e.detail>1)return;
   const row=Number(e.target.closest?.('[data-sing-row]')?.dataset.singRow);
   if(!Number.isInteger(row))return;
   const t=Math.round(currentTick.seconds*20)/20;
