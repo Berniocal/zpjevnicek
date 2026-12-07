@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {wordPlan,wordAt,wordPosition,chordAt,phraseEnd,followVideoScroll} from '../assets/song-video-words.js';
+import fs from 'node:fs';
+import {wordPlan,wordAt,wordPosition,chordAt,phraseEnd,estimateVideoRows,chordsForWord,followVideoScroll} from '../assets/song-video-words.js';
 const p=wordPlan('Ještě spí a spí.');
 assert.equal(p.words.length,4);
 assert.equal(wordAt(p,0.99,1,5),-1);
@@ -26,3 +27,22 @@ for(let i=0;i<60;i++){
 assert.ok(v.scrollTop>100&&v.scrollTop<400);
 m.stop();assert.equal(q.size,0);
 console.log('Weighted/explicit words, instrumental gaps and smooth bounded scroll: OK.');
+
+const otcenase=fs.readFileSync(new URL('../songs/001-vanocni-otcenas-pavel-helan.pro',import.meta.url),'utf8')
+ .split(/\n/).filter(x=>x.trim()&&!x.startsWith('{'))
+ .map(x=>({text:x.replace(/\[[^\]]*\]/g,''),chordCount:[...x.matchAll(/\[/g)].length}));
+const full=estimateVideoRows(otcenase,160);
+assert.equal(full.rows.length,otcenase.length);
+assert.equal(full.rows[0][1],0);
+assert.ok(full.rows[0][0]>0&&full.rows[0][0]<6);
+assert.ok(full.rows.at(-1)[0]<full.end&&full.end<=160);
+assert.ok(full.rows.every(([sec,row],i)=>i===0||sec>full.rows[i-1][0]&&row===i));
+assert.deepEqual(estimateVideoRows(otcenase,0).rows,[]);
+assert.deepEqual(estimateVideoRows([{text:'/:',chordCount:0}],160).rows,[]);
+const grouped=wordPlan('Tvůj syn se narodil');
+const chordList=[{offset:0,name:'G'},{offset:4,name:'C'},{offset:6,name:'D'},{offset:19,name:'Am'}];
+assert.deepEqual(chordsForWord(chordList,grouped,0).map(x=>x.name),['G']);
+assert.deepEqual(chordsForWord(chordList,grouped,1).map(x=>x.name),['C','D']);
+assert.deepEqual(chordsForWord(chordList,grouped,2),[]);
+assert.deepEqual(chordsForWord(chordList,grouped,3),[]);
+console.log('Vánoční Otčenáš: untimed recording reaches every lyric row, chord marks follow only their word: OK.');

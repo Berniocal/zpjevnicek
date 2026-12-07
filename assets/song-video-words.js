@@ -9,6 +9,37 @@ export function wordPlan(text){
  for(const word of words){word.offset=total;total+=word.weight;}
  return {words,total};
 }
+// A fallback for a recording with no aligned rows. This is generated
+// on-device from the score and the player duration, and is never persisted.
+export function estimateVideoRows(lines,duration){
+ if(!Number.isFinite(duration)||duration<6)return {rows:[],end:0};
+ const weighted=lines.flatMap(({text='',chordCount=0,sectionStart=false},i)=>{
+  const plan=wordPlan(text);
+  if(!plan.words.some(w=>/\p{L}/u.test(text.slice(w.from,w.to)))&&!chordCount)return [];
+  const weight=plan.words.length
+   ?1+Math.min(3,Math.sqrt(plan.total)*.68)
+   :1.15+Math.min(1.7,chordCount*.32);
+  return [[i,weight,sectionStart]];
+ });
+ if(!weighted.length)return {rows:[],end:0};
+ const chordOnly=entry=>!String(lines[entry[0]].text??'').trim()&&lines[entry[0]].chordCount>0;
+ const start=chordOnly(weighted[0])?0:Math.min(5,duration*.035);
+ const end=duration-(chordOnly(weighted.at(-1))?0:Math.min(4,duration*.025));
+ const unit=weighted.reduce((sum,[,weight,section],i)=>sum+weight+(i&&section ? .45 : 0),0);
+ let spent=0;
+ const rows=weighted.map(([row,weight,section],i)=>{
+  if(i&&section)spent+=.45;
+  const seconds=start+(end-start)*spent/unit;
+  spent+=weight;
+  return [seconds,row];
+ });
+ return {rows,end};
+}
+export function chordsForWord(chords,plan,index){
+ const word=plan.words[index];if(!word)return [];
+ const from=plan.words[index-1]?.to??0;
+ return chords.filter(c=>c.offset>=from&&c.offset<word.to);
+}
 export function wordAt(plan,seconds,start,end,explicit){
  if(!plan.words.length||seconds<start)return -1;
  if(Array.isArray(explicit)&&explicit.length===plan.words.length&&explicit.every((t,i,a)=>Number.isFinite(t)&&t>=0&&(i===0||t>=a[i-1]))){

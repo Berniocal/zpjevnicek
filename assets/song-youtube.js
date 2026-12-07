@@ -1,5 +1,5 @@
 import {normalizeCues,cueAt,matchingDuration,observePlayer} from './song-video-clock.js';
-import {wordPosition,phraseEnd,chordAt,makeWordDisplay,followVideoScroll} from './song-video-words.js';
+import {wordPosition,phraseEnd,estimateVideoRows,chordsForWord,makeWordDisplay,followVideoScroll} from './song-video-words.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
  const input=typeof value==='string'?value.trim():'';
@@ -24,7 +24,7 @@ export function bindSongVideo(doc,win){
  const mini=by('song-video-mini-close'), words=makeWordDisplay(doc), motion=followVideoScroll(win,view);
  let manualScrollUntil=0,sampleAt=0,clockFrame=0,lastPaint=-1,previousState=null;
  for(const name of ['wheel','touchmove'])view.addEventListener(name,()=>{manualScrollUntil=Date.now()+1400;motion.stop();},{passive:true});
- let frame=null,active=false,ticket=0,selected='',lookup,clockOff,clockData,manual=[],videoMode=false,currentTick=null,highlight=null,chordNode=null,tap=null,cueLookup;
+ let frame=null,active=false,ticket=0,selected='',lookup,clockOff,clockData,manual=[],videoMode=false,currentTick=null,highlight=null,chordNodes=[],tap=null,cueLookup;
  const emitMode=value=>{
   if(videoMode===value)return;
   videoMode=value;
@@ -39,10 +39,25 @@ export function bindSongVideo(doc,win){
   return chartRows;
  };
  function unmark(){
-  highlight?.classList.remove('video-current-row');chordNode?.classList.remove('video-current-chord');
-  highlight=null;chordNode=null;rowChords.hidden=true;rowChords.textContent='';words.clear();
+  highlight?.classList.remove('video-current-row');for(const node of chordNodes)node.classList.remove('video-current-chord');
+  highlight=null;chordNodes=[];rowChords.hidden=true;rowChords.textContent='';words.clear();
  }
  let previousItems=null,previousCount=-1,cues=[];
+ let estimatedChart=null,estimatedDuration=0,estimate={rows:[],end:0};
+ function estimatedRows(chartRows,duration){
+  if(estimatedChart!==chartRows||estimatedDuration!==duration){
+   estimatedChart=chartRows;estimatedDuration=duration;
+   estimate=estimateVideoRows(chartRows.map(row=>{
+    const segs=[...row.querySelectorAll('.seg:not(.ch-only) .ly')];
+    const raw=segs.length?segs.map(x=>x.textContent).join(''):row.querySelector('.seg')?'':row.textContent;
+    const label=/^\s*(?:(?:sloka|refr[eé]n|verse|chorus)\s*\d*|intro|bridge|outro|mezihra)\s*:?\s*$/i;
+    const text=label.test(raw)?'':raw;
+    const chordCount=(row.dataset.singChords||'').split(/\s+/).filter(x=>/^[(]?[A-H]/.test(x)).length;
+    return {text,chordCount,sectionStart:row.previousElementSibling?.tagName==='BR'};
+   }),duration);
+  }
+  return estimate;
+ }
  function cancelClock(){
   if(clockFrame)win.cancelAnimationFrame(clockFrame);
   clockFrame=0;currentTick=null;lastPaint=-1;previousState=null;
@@ -75,13 +90,15 @@ export function bindSongVideo(doc,win){
   if(state===0){unmark();motion.stop();return;}
   const chartRows=rows();
   const valid=clockData&&clockData.video===selected&&matchingDuration(duration,clockData.duration);
-  const items=manual.length?manual:valid?clockData.rows:[];
+  const authored=manual.length?manual:valid&&clockData.rows?.length?clockData.rows:null;
+  const guess=authored?null:estimatedRows(chartRows,duration);
+  const items=authored??guess.rows;
   if(items!==previousItems||chartRows.length!==previousCount){
    cues=normalizeCues(items,chartRows.length);previousItems=items;previousCount=chartRows.length;
   }
   const candidate=cueAt(cues,seconds);
-  const matched=candidate&&(manual.length||seconds-candidate[0]<14)?candidate:null;
-  const note=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid?'Slova podle nahrávky · orientační':'Řádky zatím nemají časování.';
+  const matched=candidate&&(manual.length||guess||seconds-candidate[0]<14)?candidate:null;
+  const note=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid&&authored?'Slova podle nahrávky · orientační':guess?.rows.length?'Odhad podle délky videa':'Čekám na délku videa…';
   if(hint.textContent!==note)hint.textContent=note;
   const row=matched?chartRows[matched[1]]:null;
   if(!row){unmark();motion.stop();return;}
@@ -92,21 +109,16 @@ export function bindSongVideo(doc,win){
    if(labels.length){rowChords.textContent='Akordy řádku: '+labels.join(' · ');rowChords.hidden=false;}
   }
   const cueIndex=cues.indexOf(matched),next=cues[cueIndex+1];
-  const plan=words.plan(row),end=phraseEnd(matched,next,plan.words.length);
-  const explicit=manual.length?null:clockData?.wordOffsets?.[cueIndex];
+  const plan=words.plan(row),end=guess?(next?.[0]??guess.end):phraseEnd(matched,next,plan.words.length);
+  const explicit=manual.length||guess?null:clockData?.wordOffsets?.[cueIndex];
   const position=wordPosition(plan,seconds,matched[0],end,explicit);
   const showing=seconds<=end+.45||explicit;
   if(showing)words.mark(row,position.index,position.fraction);else words.clear();
-  const chords=words.chords(row), word=plan.words[position.index];
-  const wordProgress=word?word.from+(word.to-word.from)*position.fraction:-1;
-  const chordIndex=matched.length===3?matched[2]:
-   plan.words.length?chordAt(chords.map(x=>x.offset),wordProgress):
-   Math.min(chords.length-1,Math.floor(chords.length*Math.max(0,seconds-matched[0])/Math.max(.15,end-matched[0])));
-  const newChord=showing?chords[chordIndex]?.node:null;
-  if(chordNode!==newChord){
-   chordNode?.classList.remove('video-current-chord');
-   chordNode=newChord;
-   chordNode?.classList.add('video-current-chord');
+  const nextChords=showing?chordsForWord(words.chords(row),plan,position.index).map(x=>x.node):[];
+  if(nextChords.length!==chordNodes.length||nextChords.some((node,i)=>node!==chordNodes[i])){
+   for(const node of chordNodes)node.classList.remove('video-current-chord');
+   chordNodes=nextChords;
+   for(const node of chordNodes)node.classList.add('video-current-chord');
   }
   if(Date.now()<manualScrollUntil)return;
   const localTop=el=>el.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop;
