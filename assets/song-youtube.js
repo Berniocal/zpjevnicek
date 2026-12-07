@@ -1,5 +1,3 @@
-import {normalizeCues,cueAt,matchingDuration,observePlayer} from './song-video-clock.js';
-import {wordPosition,phraseEnd,estimateVideoRows,chordsForWord,makeWordDisplay,followVideoScroll} from './song-video-words.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
  const input=typeof value==='string'?value.trim():'';
@@ -18,155 +16,35 @@ export function bindSongVideo(doc,win){
  const by=id=>doc.getElementById(id);
  const toggle=by('song-video-toggle'),dock=by('song-video-dock');
  if(!toggle||!dock)return;
- const frameBox=by('song-video-frame'),watch=by('song-video-watch'),search=by('song-video-search'),status=by('song-video-status'),form=by('song-video-form'),input=by('song-video-input'),close=by('song-video-close');
- const hint=by('song-video-clock-note'),rowChords=by('song-video-row-chords'),progress=by('song-video-progress'),view=by('view');
- const capture=by('song-video-capture'),clear=by('song-video-clear'),tuner=by('tuner-open');
- const mini=by('song-video-mini-close'), words=makeWordDisplay(doc), motion=followVideoScroll(win,view);
- let manualScrollUntil=0,sampleAt=0,clockFrame=0,lastPaint=-1,previousState=null;
- for(const name of ['wheel','touchmove'])view.addEventListener(name,()=>{manualScrollUntil=Date.now()+1400;motion.stop();},{passive:true});
- let frame=null,active=false,ticket=0,selected='',lookup,clockOff,clockData,manual=[],videoMode=false,currentTick=null,highlight=null,chordNodes=[],tap=null,cueLookup;
- const emitMode=value=>{
-  if(videoMode===value)return;
-  videoMode=value;
-  if(tuner)tuner.disabled=value;
-  win.dispatchEvent(new CustomEvent('zpj-video-mode',{detail:value}));
- };
- const cueKey=()=>key+':cues:'+selected;
- let chartRoot=null,chartRows=[];
- const rows=()=>{
-  const root=view.querySelector('.cp');
-  if(root!==chartRoot){chartRoot=root;chartRows=root?[...root.querySelectorAll('.line[data-sing-row]')]:[];}
-  return chartRows;
- };
- function unmark(){
-  highlight?.classList.remove('video-current-row');for(const node of chordNodes)node.classList.remove('video-current-chord');
-  highlight=null;chordNodes=[];rowChords.hidden=true;rowChords.textContent='';words.clear();
- }
- let previousItems=null,previousCount=-1,cues=[];
- let estimatedChart=null,estimatedDuration=0,estimate={rows:[],end:0};
- function estimatedRows(chartRows,duration){
-  if(estimatedChart!==chartRows||estimatedDuration!==duration){
-   estimatedChart=chartRows;estimatedDuration=duration;
-   estimate=estimateVideoRows(chartRows.map(row=>{
-    const segs=[...row.querySelectorAll('.seg:not(.ch-only) .ly')];
-    const raw=segs.length?segs.map(x=>x.textContent).join(''):row.querySelector('.seg')?'':row.textContent;
-    const label=/^\s*(?:(?:sloka|refr[eé]n|verse|chorus)\s*\d*|intro|bridge|outro|mezihra)\s*:?\s*$/i;
-    const text=label.test(raw)?'':raw;
-    const chordCount=(row.dataset.singChords||'').split(/\s+/).filter(x=>/^[(]?[A-H]/.test(x)).length;
-    return {text,chordCount,sectionStart:row.previousElementSibling?.tagName==='BR'};
-   }),duration);
-  }
-  return estimate;
- }
- function cancelClock(){
-  if(clockFrame)win.cancelAnimationFrame(clockFrame);
-  clockFrame=0;currentTick=null;lastPaint=-1;previousState=null;
- }
- function tick(sample){
-  if(!sample){cancelClock();unmark();motion.stop();return;}
-  if(sample!==currentTick){
-   const rewound=currentTick&&sample.seconds<currentTick.seconds-.35;
-   if(rewound||sample.state!==previousState)lastPaint=-1;
-   currentTick=sample;
-   sampleAt=win.performance.now();previousState=sample.state;
-  }
-  if(sample.state!==1&&clockFrame){win.cancelAnimationFrame(clockFrame);clockFrame=0;}
-  paint(sample.state===1?Math.max(sample.seconds,lastPaint):sample.seconds,sample);
-  if(sample.state===1&&!clockFrame)clockFrame=win.requestAnimationFrame(clockStep);
- }
- function clockStep(now){
-  clockFrame=0;
-  const sample=currentTick;
-  if(!frame||!sample||sample.state!==1||doc.hidden)return;
-  const rate=Number.isFinite(sample.rate)&&sample.rate>0?sample.rate:1;
-  const seconds=Math.max(lastPaint,sample.seconds+Math.min(.24,Math.max(0,(now-sampleAt)/1000))*rate);
-  paint(seconds,sample);
-  clockFrame=win.requestAnimationFrame(clockStep);
- }
- function paint(seconds,sample){
-  lastPaint=seconds;
-  const {duration,state}=sample;
-  if(duration>0){progress.hidden=false;progress.max=duration;progress.value=seconds;}
-  if(state===0){unmark();motion.stop();return;}
-  const chartRows=rows();
-  const valid=clockData&&clockData.video===selected&&matchingDuration(duration,clockData.duration);
-  const authored=manual.length?manual:valid&&clockData.rows?.length?clockData.rows:null;
-  const guess=authored?null:estimatedRows(chartRows,duration);
-  const items=authored??guess.rows;
-  if(items!==previousItems||chartRows.length!==previousCount){
-   cues=normalizeCues(items,chartRows.length);previousItems=items;previousCount=chartRows.length;
-  }
-  const candidate=cueAt(cues,seconds);
-  const matched=candidate&&(manual.length||guess||seconds-candidate[0]<14)?candidate:null;
-  const note=capture.checked?'Klepni na řádek, až zazní.':manual.length?'Vlastní časování · slova orientačně':valid&&authored?'Slova podle nahrávky · orientační':guess?.rows.length?'Odhad podle délky videa':'Čekám na délku videa…';
-  if(hint.textContent!==note)hint.textContent=note;
-  const row=matched?chartRows[matched[1]]:null;
-  if(!row){unmark();motion.stop();return;}
-  if(highlight!==row){
-   unmark();
-   row.classList.add('video-current-row');highlight=row;
-   const labels=(row.dataset.singChords||'').split(/\s+/).filter(x=>/^[A-H]/.test(x));
-   if(labels.length){rowChords.textContent='Akordy řádku: '+labels.join(' · ');rowChords.hidden=false;}
-  }
-  const cueIndex=cues.indexOf(matched),next=cues[cueIndex+1];
-  const plan=words.plan(row),end=guess?(next?.[0]??guess.end):phraseEnd(matched,next,plan.words.length);
-  const explicit=manual.length||guess?null:clockData?.wordOffsets?.[cueIndex];
-  const position=wordPosition(plan,seconds,matched[0],end,explicit);
-  const showing=seconds<=end+.45||explicit;
-  if(showing)words.mark(row,position.index,position.fraction);else words.clear();
-  const nextChords=showing?chordsForWord(words.chords(row),plan,position.index).map(x=>x.node):[];
-  if(nextChords.length!==chordNodes.length||nextChords.some((node,i)=>node!==chordNodes[i])){
-   for(const node of chordNodes)node.classList.remove('video-current-chord');
-   chordNodes=nextChords;
-   for(const node of chordNodes)node.classList.add('video-current-chord');
-  }
-  if(Date.now()<manualScrollUntil)return;
-  const localTop=el=>el.getBoundingClientRect().top-view.getBoundingClientRect().top+view.scrollTop;
-  const first=localTop(row), following=next?chartRows[next[1]]:null;
-  const proportion=following?Math.max(0,Math.min(1,(seconds-matched[0])/Math.max(.15,end-matched[0]))):0;
-  const nextTop=following?localTop(following):first;
-  const smoothNeighbor=following&&nextTop>=first&&Math.abs(following.offsetLeft-row.offsetLeft)<24;
-  const target=smoothNeighbor?first+(nextTop-first)*proportion:first;
-  motion.set(target-view.clientHeight*.36);
- }
- function halt(){
-  const stopPlayer=clockOff;clockOff=null;
-  frame=null;
-  // Empty the actual frame container, not just the original iframe reference.
-  // Some YouTube runtimes replace their iframe during initialization.
-  stopPlayer?.();frameBox.replaceChildren();
-  cancelClock();clockData=null;unmark();motion.stop();manualScrollUntil=0;progress.hidden=true;hint.textContent='';capture.checked=false;
-  dock.classList.remove('video-has-frame');
-  if(tap!==null){win.clearTimeout(tap);tap=null;}
-  emitMode(false);
- }
- function updateManual(next){
-  manual=normalizeCues(next,rows().length);
-  try{win.localStorage.setItem(cueKey(),JSON.stringify(manual));}catch{}
-  clear.hidden=!manual.length;
-  if(currentTick)tick(currentTick,true);
- }
- clear.addEventListener('click',()=>updateManual([]));
- capture.addEventListener('change',()=>{if(currentTick)tick(currentTick,true);});
- view.addEventListener('zpj-toolbar-double-tap',()=>{if(tap!==null){win.clearTimeout(tap);tap=null;}sync();});
- view.addEventListener('click',e=>{
-  if(!capture.checked||!currentTick||!frame||e.detail>1)return;
-  const row=Number(e.target.closest?.('[data-sing-row]')?.dataset.singRow);
-  if(!Number.isInteger(row))return;
-  const t=Math.round(currentTick.seconds*20)/20;
-  if(tap!==null)win.clearTimeout(tap);
-  tap=win.setTimeout(()=>{tap=null;if(frame&&capture.checked)updateManual([...manual.filter(x=>Math.abs(x[0]-t)>.17),[t,row]]);},480);
- });
+ const frameBox=by('song-video-frame'),watch=by('song-video-watch'),search=by('song-video-search');
+ const status=by('song-video-status'),form=by('song-video-form'),input=by('song-video-input'),tuner=by('tuner-open');
  const currentId=new URL(win.location.href).searchParams.get('id')||'';
  const key='zpj-youtube-video:'+currentId;
  const author=()=>by('meta').textContent.trim();
  const title=()=>by('title').textContent.replace(/^[^·]*·\s*/,'').trim();
+ let frame=null,active=false,ticket=0,selected='',lookup,videoMode=false;
+ const emitMode=value=>{
+  if(videoMode===value)return;
+  videoMode=value;
+  if(tuner)tuner.disabled=value;
+  // The live microphone must be off while the YouTube iframe is on screen.
+  win.dispatchEvent(new CustomEvent('zpj-video-mode',{detail:value}));
+ };
+ const halt=()=>{
+  frame=null;
+  frameBox.replaceChildren();
+  dock.classList.remove('video-has-frame');
+  emitMode(false);
+ };
  const sync=()=>{
-  const ready=!doc.hidden && active && !dock.hidden;
+  const ready=!doc.hidden&&active&&!dock.hidden;
+  if(ready&&frame&&(frame.clientWidth<200||frame.clientHeight<200||win.innerHeight<380)){
+   halt();
+   status.textContent='Na téhle velikosti obrazovky použij Otevřít na YouTube.';
+   status.hidden=false;
+  }
   doc.body.classList.toggle('song-video-visible',ready);
   doc.documentElement.style.setProperty('--song-video-height',ready?Math.ceil(dock.getBoundingClientRect().height)+'px':'0px');
-  const mounted=frameBox.querySelector('iframe');
-  if(ready&&frame&&((mounted&&(mounted.clientWidth<200||mounted.clientHeight<200))||win.innerHeight<380)){halt();status.textContent='Na téhle velikosti obrazovky použij Otevřít na YouTube.';status.hidden=false;}
  };
  if(win.ResizeObserver)new win.ResizeObserver(sync).observe(dock);
  win.addEventListener('resize',sync);
@@ -177,36 +55,24 @@ export function bindSongVideo(doc,win){
   if(focus&&!doc.body.classList.contains('chrome-hidden'))toggle.focus();
  }
  function display(value){
-  halt();selected=value;manual=[];
+  halt();selected=value;
   watch.hidden=!value;
   watch.href=value?'https://www.youtube.com/watch?v='+value:search.href;
   status.hidden=false;
   if(!value){status.textContent='Pro tuhle píseň zatím není vybraná nahrávka.';sync();return;}
   if(win.navigator.onLine===false){status.textContent='K přehrání videa je potřeba internet.';sync();return;}
-  if((win.innerWidth||0)<216||(win.innerHeight||0)<380){status.textContent='Na téhle velikosti obrazovky použij Otevřít na YouTube.';sync();return;}
+  if((win.innerWidth||0)<252||(win.innerHeight||0)<380){status.textContent='Na téhle velikosti obrazovky použij Otevřít na YouTube.';sync();return;}
   status.hidden=true;
   const iframe=doc.createElement('iframe');
   iframe.title='YouTube: '+title();
   iframe.referrerPolicy='strict-origin-when-cross-origin';
   iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
   iframe.allowFullscreen=true;
-  iframe.src='https://www.youtube.com/embed/'+value+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(win.location.origin);
+  iframe.src='https://www.youtube.com/embed/'+value+'?autoplay=1&playsinline=1';
   frame=iframe;
   dock.classList.add('video-has-frame');
-  frameBox.appendChild(iframe);
   emitMode(true);
-  try{manual=normalizeCues(JSON.parse(win.localStorage.getItem(cueKey())||'[]'));}catch{}
-  clear.hidden=!manual.length;
-  hint.textContent='Čekám na čas přehrávače…';
-  cueLookup??=win.fetch('/zpjevnicek/data/song-video-cues.json').then(r=>r.ok?r.json():{}).catch(()=>({}));
-  void cueLookup.then(map=>{
-   if(frame!==iframe)return;
-   clockData=Object.hasOwn(map,currentId)?map[currentId]:null;
-   if(currentTick)tick(currentTick,true);
-  });
-  clockOff=observePlayer(iframe,{win,doc,video:value,onTick:tick,onError:()=>{
-   hint.textContent='Čas videa není dostupný.';
-  }});
+  frameBox.appendChild(iframe);
   sync();
  }
  async function show(){
@@ -225,18 +91,17 @@ export function bindSongVideo(doc,win){
   display(videoId(Object.hasOwn(map,currentId)?map[currentId]:''));
  }
  toggle.addEventListener('click',()=>active?hide():void show());
- for(const [button,focus] of [[close,true],[mini,false]]){
-  if(!button)continue;
-  const dismiss=e=>{e.preventDefault();e.stopPropagation();if(active)hide({focus});};
-  button.addEventListener('click',dismiss);
-  button.addEventListener('pointerup',e=>{if(e.pointerType==='touch')dismiss(e);});
+ for(const close of [by('song-video-close'),by('song-video-mini-close')]){
+  const dismiss=e=>{e.preventDefault();e.stopPropagation();if(active)hide({focus:true});};
+  close?.addEventListener('click',dismiss);
+  close?.addEventListener('pointerup',e=>{if(e.pointerType==='touch')dismiss(e);});
  }
  form.addEventListener('submit',e=>{
   e.preventDefault();
   const id=videoId(input.value);
   if(!id){input.setCustomValidity('Vlož platný odkaz na YouTube video.');input.reportValidity();return;}
   try{win.localStorage.setItem(key,id);}catch{}
-  ++ticket;display(id); input.value='';
+  ++ticket;display(id);input.value='';
  });
  input.addEventListener('input',()=>input.setCustomValidity(''));
  doc.addEventListener('visibilitychange',()=>{if(doc.hidden)hide();});
