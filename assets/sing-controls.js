@@ -41,7 +41,7 @@ highlightInput?.addEventListener('change',()=>{
  renderHighlightPreference();
 });
 renderHighlightPreference();
-let listenVideo=false,videoRow=-1,videoRowAt=0,videoPaintAt=-Infinity;
+let listenVideo=false,videoRow=-1,videoRowAt=0,videoPaintAt=-Infinity,videoLastVoice=-Infinity,videoLastAdvance=0;
 function changeVideoListen(value){
  if(listenVideo===value)return;
  listenVideo=value;videoRow=-1;videoRowAt=0;videoPaintAt=-Infinity;
@@ -53,7 +53,7 @@ let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,b
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0;
 let consumed=0,lastConfirmedAt=0,repeatPrimed=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;guitar.detector.reset();guitar.at=0;guitar.shape='';guitar.harmonyAt=-Infinity;guitar.support=null;guitar.tempo.reset();guitar.activity.reset();guitar.nextProbe=0;guitar.recoveryChord=null;guitar.confirmed=null;guitar.observed=null;guitar.changeAt=-Infinity;};
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;videoLastVoice=-Infinity;videoLastAdvance=0;guitar.detector.reset();guitar.at=0;guitar.shape='';guitar.harmonyAt=-Infinity;guitar.support=null;guitar.tempo.reset();guitar.activity.reset();guitar.nextProbe=0;guitar.recoveryChord=null;guitar.confirmed=null;guitar.observed=null;guitar.changeAt=-Infinity;};
 // Only model operations and problems are shown, inside the settings the user opens.
 const say=(message='',error=false)=>{
  note.hidden=!message;note.textContent=message;
@@ -292,6 +292,19 @@ function guitarProbe(end=written){
   }
   guitar.recoveryChord={id:d.stable,time};
  }
+ if(listenVideo){
+  // In a recording the chord detector also hears bass, percussion and voice.
+  // Don't let a brief chord match take over while words are lining up.
+  const current=shown?.index??0, voiceWait=ready?3.2:loading?4.5:0;
+  const candidate=index??(seq.synchronized&&seq.current===d.stable?seq.row:null);
+  if(candidate===current+1&&reliable&&time-Math.max(videoLastVoice,videoLastAdvance)>=Math.max(.9,voiceWait)
+     &&anchors(candidate,true,{lyrics,estimated:true,source:'chord',time})){
+   videoLastAdvance=time;
+  }else if(seq.row>current+1){
+   seq.followVoice(current,lyrics,null);
+  }
+  return;
+ }
  if(index!==null&&anchors(index,true,{lyrics,source:'chord',time})&&guitar.support?.index<=index)guitar.support=null;
  if(guitar.support)applyVoiceSupport(lyrics);
  const sharedSection=seq.sharedSection(lyrics);
@@ -334,6 +347,20 @@ function initWorker(){
     if(step.anchor!==null){
      const at=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
      const time=at/RATE;
+     if(listenVideo){
+      const current=shown?.index??0;
+      const next=step.anchor-current;
+      // A clearly recognized adjacent lyric is stronger evidence than a chord.
+      // Farther recovery needs a strong match, or a nearby fragment after a stall.
+      const closeFragment=step.fragment===true&&next<=2&&time-videoLastAdvance>=2.8;
+      if(next<=0||next>3||step.fragment&&!closeFragment||next>1&&!step.strong&&!closeFragment)return;
+      if(anchors(step.anchor,true,{lyrics,source:'voice',time})){
+       videoLastVoice=videoLastAdvance=Math.max(time,written/RATE-.5);
+       const fresh=guitar.harmonyAt>=time-.8?guitar.detector.stable:null;
+       guitar.sequence.followVoice(step.anchor,lyrics,fresh);
+      }
+      return;
+     }
      if(step.fragment&&!overdue(lyrics,time)&&sectionSupport(lyrics,time)!==step.anchor)return;
      if(guitar.enabled){
       if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time,fragment:step.fragment===true,strong:step.strong===true,consumed:step.consumed};
@@ -401,7 +428,7 @@ function chunk(buffer,rate,instance){
   const playing=(guitar.tempo.count>0||hint!==null&&hint!==undefined)&&guitar.activity.push(ring,guitar.nextProbe);
   const lyrics=rows();
   const predicted=guitar.tempo.recover(at,lyrics,shown,playing,hint);
-  if(predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time:at});
+  if(!listenVideo&&predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time:at});
  }
  if(listenVideo&&shown&&written/RATE-videoPaintAt>=.09){
   const at=written/RATE, line=rows()[shown.index],seq=guitar.sequence;
@@ -424,8 +451,8 @@ function chunk(buffer,rate,instance){
  lastSent=written;signalInRequest=lastSignal;busy=true;
  const lyrics=rows();
  const late=overdue(lyrics);
- let cursor=guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
- if(guitar.tempo.recovery?.moving&&shown?.estimated)cursor=Math.max(cursor,shown.index-2);
+ let cursor=listenVideo?(shown?.index??focus):guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
+ if(!listenVideo&&guitar.tempo.recovery?.moving&&shown?.estimated)cursor=Math.max(cursor,shown.index-2);
  const candidates=cachedRows.repeats?repeatWindow(lyrics,Math.max(cursor,shown?.index??-1)):lyrics;
  worker.postMessage({type:'decode',id:instance,audio:clip,lines:candidates.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late||(guitar.enabled&&sectionSupport(lyrics)!==null),lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }

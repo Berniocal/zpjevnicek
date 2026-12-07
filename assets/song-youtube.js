@@ -48,7 +48,7 @@ export function bindSongVideo(doc,win){
   micFollow=e.detail===true;micError='';unmark();motion.stop();lastPaint=-1;
   capture.disabled=micFollow;
   if(!frame)return;
-  if(micFollow){capture.checked=false;hint.textContent='Posuv z mikrofonu · slova orientačně';}
+  if(micFollow){capture.checked=false;hint.textContent='Zpěv má přednost · slova orientačně';}
   else if(currentTick)tick(currentTick);
  });
  win.addEventListener('zpj-video-mic-error',e=>{if(frame){micError=e.detail;hint.textContent=micError;}});
