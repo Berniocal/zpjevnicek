@@ -9,6 +9,7 @@ import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from './sing-pref
 const button=document.getElementById('sing-toggle'),labelText=document.getElementById('sing-label');
 const note=document.getElementById('sing-status'),view=document.getElementById('view');
 const floating=document.getElementById('sing-floating'),mic=document.getElementById('sing-mic');
+const videoMic=document.getElementById('song-video-mic');
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
 const params=new URLSearchParams(location.search);
 const CONTEXT_ROWS=3;
@@ -40,6 +41,12 @@ highlightInput?.addEventListener('change',()=>{
  renderHighlightPreference();
 });
 renderHighlightPreference();
+let listenVideo=false,videoRow=-1,videoRowAt=0,videoPaintAt=-Infinity;
+function changeVideoListen(value){
+ if(listenVideo===value)return;
+ listenVideo=value;videoRow=-1;videoRowAt=0;videoPaintAt=-Infinity;
+ window.dispatchEvent(new CustomEvent('zpj-video-mic-state',{detail:value}));
+}
 let remoteMark=null,lastLocalKey='',shown=null;
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
@@ -58,8 +65,14 @@ function renderControls(){
  button.setAttribute('aria-busy',String(loading));
  if(labelText)labelText.textContent=remoteMark?'Posuv od hlavního':'Automatický posuv';
  else button.textContent=remoteMark?'Posuv od hlavního':'Automatický posuv: '+(active?'zapnutý':'vypnutý');
- floating.hidden=videoOpen||!active||rows().length<2;
- mic.disabled=videoOpen||deleting;
+ floating.hidden=videoOpen?!listenVideo:!active||rows().length<2;
+ mic.disabled=deleting;
+ if(videoMic){
+  videoMic.hidden=!videoOpen;
+  videoMic.disabled=!supported||deleting||tunerOpen||Boolean(remoteMark)||!window.zpjSongLoaded||rows().length<2;
+  videoMic.setAttribute('aria-pressed',String(listenVideo));
+  videoMic.textContent=listenVideo?'Vypnout mikrofon':'Poslouchat mikrofonem';
+ }
  mic.setAttribute('aria-pressed',String(phase!=='idle'));
  const label=phase==='idle'?'Zapnout mikrofon':'Vypnout mikrofon';
  mic.setAttribute('aria-label',label);mic.title=label;
@@ -206,7 +219,7 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
  const node=lyrics[which].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
  if(estimated)node.classList.add('sing-estimated');
  if(lyrics[which+1]?.node!==node)lyrics[which+1]?.node.classList.add('sing-next');
- if(!remote&&!estimated&&phase==='on')relayLocalLyric({row:lyrics[which].sourceRow,estimated,...(lyrics[which].visit?{visit:lyrics[which].visit}:{})});
+ if(!remote&&!estimated&&phase==='on'&&!listenVideo)relayLocalLyric({row:lyrics[which].sourceRow,estimated,...(lyrics[which].visit?{visit:lyrics[which].visit}:{})});
  if(scroll)scrollToLine(which,lyrics);
  return true;
 }
@@ -344,10 +357,12 @@ function release(audio){
  if(audio.ctx&&audio.ctx.state!=='closed')audio.ctx.close().catch(()=>{});
 }
 function stop(message='',error=Boolean(message)){
- if(active&&(shown||guitar.confirmed))focus=(shown??guitar.confirmed).index;
+ if(active&&!listenVideo&&(shown||guitar.confirmed))focus=(shown??guitar.confirmed).index;
  shown=null;
  ++run; phase='idle'; scroller.stop();release(res);res=null;view.classList.remove('sing-active');resetAudio();
  clearAnchors();relayLocalLyric(null);
+ const wasVideo=listenVideo;changeVideoListen(false);
+ if(wasVideo&&message)window.dispatchEvent(new CustomEvent('zpj-video-mic-error',{detail:message}));
  renderControls();say(message,error);
 }
 function deactivate(message=''){
@@ -388,6 +403,19 @@ function chunk(buffer,rate,instance){
   const predicted=guitar.tempo.recover(at,lyrics,shown,playing,hint);
   if(predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time:at});
  }
+ if(listenVideo&&shown&&written/RATE-videoPaintAt>=.09){
+  const at=written/RATE, line=rows()[shown.index],seq=guitar.sequence;
+  videoPaintAt=at;
+  if(videoRow!==shown.index||at<videoRowAt){
+   videoRow=shown.index;videoRowAt=Math.max(0,Math.min(at,shown.time));
+  }
+  const elapsed=Math.max(0,Math.min(at,lastSignal/RATE)-videoRowAt);
+  window.dispatchEvent(new CustomEvent('zpj-video-mic-position',{detail:{
+   row:line?.node,elapsed,secondsPerWord:Math.max(.24,(guitar.tempo.seconds??.3)*1.8),
+   chordOffset:seq.row===shown.index&&seq.synchronized&&at-guitar.harmonyAt<1.6?seq.offset:-1,
+   chord:seq.current,highlight:preferences.highlight!==false
+  }}));
+ }
  if(!ready||busy||written<RATE*2.15||written-lastSent<RATE*.95||lastSignal<=signalInRequest)return;
  const start=Math.max(0,written-ring.length);
  const n=written-start;if(n<RATE||written-consumed<RATE*.52)return;
@@ -401,11 +429,16 @@ function chunk(buffer,rate,instance){
  const candidates=cachedRows.repeats?repeatWindow(lyrics,Math.max(cursor,shown?.index??-1)):lyrics;
  worker.postMessage({type:'decode',id:instance,audio:clip,lines:candidates.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late||(guitar.enabled&&sectionSupport(lyrics)!==null),lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }
-async function start(){
- if(!active||!preferences.microphone||remoteMark||tunerOpen||videoOpen||leaving||document.hidden||phase!=='idle')return;
+async function start(fromVideo=false){
+ if((fromVideo?!videoOpen:videoOpen||!active||!preferences.microphone)||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;
  if(rows().length<2)return;
  const AUDIO=window.AudioContext||window.webkitAudioContext;
  const instance=++run, audio={};res=audio;
+ if(fromVideo){
+  const marked=view.querySelector('.video-current-row');
+  focus=Math.max(0,rows().findIndex(l=>l.node===marked));
+  changeVideoListen(true);
+ }
  phase='starting';renderControls();if(options.hasAttribute('data-error'))say();
  try{
   audio.ctx=new AUDIO();
@@ -445,7 +478,14 @@ button.onclick=()=>{
  remember(true,true);active=true;focus=-1;loadModel();
  void start();
 };
+const toggleVideoMic=()=>{
+ if(!videoOpen||videoMic?.disabled)return;
+ if(listenVideo){stop();return;}
+ loadModel();void start(true);
+};
+if(videoMic)videoMic.onclick=toggleVideoMic;
 mic.onclick=()=>{
+ if(videoOpen){if(listenVideo)stop();return;}
  if(remoteMark||tunerOpen||videoOpen||leaving||!active)return;
  if(phase!=='idle'){remember(true,false);stop();}
  else{remember(true,true);loadModel();void start();}
@@ -502,7 +542,7 @@ window.addEventListener('zpj-share-lyric',e=>{
   renderControls();void restorePreferences();return;
  }
  ++restoreTicket;
- if(active)deactivate();
+ if(active||listenVideo)deactivate();
  remoteMark=mark;applyRemoteLyric();renderControls();
 });
 window.addEventListener('zpj-song-loaded',()=>applyRemoteLyric(),{once:true});
@@ -581,7 +621,9 @@ window.addEventListener('zpj-video-mode',e=>{
  videoOpen=e.detail===true;++restoreTicket;
  if(videoOpen){
   stop();
- }else if(!document.hidden&&!leaving){
+ }else{
+  if(listenVideo){stop();focus=-1;}
+  if(document.hidden||leaving){renderControls();return;}
   if(remoteMark)applyRemoteLyric(false);
   void restorePreferences({autoMic:false});
  }
