@@ -403,20 +403,3 @@ for(const [id,duration] of demo){
  assert.ok(position>=5,id+' follows multiple rows with the live microphone pipeline, got '+position);
 }
 console.log('Five real chart openings with simulated audio: acoustic following with no BPM, right through fast chords; long repeated strums stay on the same row: OK');
-
-nodes.splice(6);nodes.forEach((n,i)=>{delete n.dataset.singSource;n.textContent=lines[i];n.dataset.singChords=['C','F','G','Am','C','F'][i];});
-vm.runInContext(`
- newFixture();ready=true;listenVideo=true;
- guitar.detector.push=function(_,time){this.stable=this.vote=this.test;this.last=time;this.reliable=true;return {confirmed:true};};
- push('C',.4);push('F',.9);
-`,session);
-assert.equal(line(),0,'a quick chord does not pull the recording ahead of its lyric');
-vm.runInContext(`sung(1,1.6,1.4);push('G',1.8);push('Am',2.2);`,session);
-assert.equal(line(),1,'the sung match has priority over changing chords');
-vm.runInContext(`sung(2,2.4,2.3,1);push('G',2.7);push('Am',3.3);`,session);
-assert.equal(line(),2,'clear adjacent sung text still advances promptly');
-vm.runInContext(`push('Am',6.5);`,session);
-assert.equal(line(),3,'a held, matching chord can advance one row during a vocal gap');
-vm.runInContext(`push('C',6.8);push('F',7.0);`,session);
-assert.equal(line(),3,'chord fallback cannot skip ahead several lines');
-console.log('YouTube microphone: voice first, sparse adjacent chord fallback, no chord sprint: OK');

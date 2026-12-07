@@ -9,7 +9,6 @@ import {SING_PREF_KEY,readSingPreferences,saveSingPreferences} from './sing-pref
 const button=document.getElementById('sing-toggle'),labelText=document.getElementById('sing-label');
 const note=document.getElementById('sing-status'),view=document.getElementById('view');
 const floating=document.getElementById('sing-floating'),mic=document.getElementById('sing-mic');
-const videoMic=document.getElementById('song-video-mic');
 const trash=document.getElementById('sing-delete'),storage=document.getElementById('sing-storage'),options=document.getElementById('sing-options');
 const params=new URLSearchParams(location.search);
 const CONTEXT_ROWS=3;
@@ -41,19 +40,13 @@ highlightInput?.addEventListener('change',()=>{
  renderHighlightPreference();
 });
 renderHighlightPreference();
-let listenVideo=false,videoRow=-1,videoRowAt=0,videoPaintAt=-Infinity,videoLastVoice=-Infinity,videoLastAdvance=0;
-function changeVideoListen(value){
- if(listenVideo===value)return;
- listenVideo=value;videoRow=-1;videoRowAt=0;videoPaintAt=-Infinity;
- window.dispatchEvent(new CustomEvent('zpj-video-mic-state',{detail:value}));
-}
 let remoteMark=null,lastLocalKey='',shown=null;
 let active=false,checking=true,deleting=false,cacheState={stored:false,any:false},check=0;
 let worker=null,ready=false,loading=false,phase='idle',run=0,res=null,focus=-1,busy=false;
 let ring=new Float32Array(16000*7),written=0,lastSent=0,acc=0,count=0,phaseFraction=0;
 let lastSignal=0,signalInRequest=0;
 let consumed=0,lastConfirmedAt=0,repeatPrimed=false;
-const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;videoLastVoice=-Infinity;videoLastAdvance=0;guitar.detector.reset();guitar.at=0;guitar.shape='';guitar.harmonyAt=-Infinity;guitar.support=null;guitar.tempo.reset();guitar.activity.reset();guitar.nextProbe=0;guitar.recoveryChord=null;guitar.confirmed=null;guitar.observed=null;guitar.changeAt=-Infinity;};
+const resetAudio=()=>{ring=new Float32Array(16000*7);written=0;lastSent=0;acc=0;count=0;phaseFraction=0;lastSignal=0;signalInRequest=0;consumed=0;lastConfirmedAt=0;repeatPrimed=false;busy=false;guitar.detector.reset();guitar.at=0;guitar.shape='';guitar.harmonyAt=-Infinity;guitar.support=null;guitar.tempo.reset();guitar.activity.reset();guitar.nextProbe=0;guitar.recoveryChord=null;guitar.confirmed=null;guitar.observed=null;guitar.changeAt=-Infinity;};
 // Only model operations and problems are shown, inside the settings the user opens.
 const say=(message='',error=false)=>{
  note.hidden=!message;note.textContent=message;
@@ -65,14 +58,8 @@ function renderControls(){
  button.setAttribute('aria-busy',String(loading));
  if(labelText)labelText.textContent=remoteMark?'Posuv od hlavního':'Automatický posuv';
  else button.textContent=remoteMark?'Posuv od hlavního':'Automatický posuv: '+(active?'zapnutý':'vypnutý');
- floating.hidden=videoOpen?!listenVideo:!active||rows().length<2;
- mic.disabled=deleting;
- if(videoMic){
-  videoMic.hidden=!videoOpen;
-  videoMic.disabled=!supported||deleting||tunerOpen||Boolean(remoteMark)||!window.zpjSongLoaded||rows().length<2;
-  videoMic.setAttribute('aria-pressed',String(listenVideo));
-  videoMic.textContent=listenVideo?'Vypnout mikrofon':'Poslouchat mikrofonem';
- }
+ floating.hidden=videoOpen||!active||rows().length<2;
+ mic.disabled=videoOpen||deleting;
  mic.setAttribute('aria-pressed',String(phase!=='idle'));
  const label=phase==='idle'?'Zapnout mikrofon':'Vypnout mikrofon';
  mic.setAttribute('aria-label',label);mic.title=label;
@@ -219,7 +206,7 @@ function anchors(which,scroll=true,{estimated=false,lyrics=rows(),remote=false,s
  const node=lyrics[which].node;node.classList.add('sing-line');node.setAttribute('aria-current','true');
  if(estimated)node.classList.add('sing-estimated');
  if(lyrics[which+1]?.node!==node)lyrics[which+1]?.node.classList.add('sing-next');
- if(!remote&&!estimated&&phase==='on'&&!listenVideo)relayLocalLyric({row:lyrics[which].sourceRow,estimated,...(lyrics[which].visit?{visit:lyrics[which].visit}:{})});
+ if(!remote&&!estimated&&phase==='on')relayLocalLyric({row:lyrics[which].sourceRow,estimated,...(lyrics[which].visit?{visit:lyrics[which].visit}:{})});
  if(scroll)scrollToLine(which,lyrics);
  return true;
 }
@@ -292,19 +279,6 @@ function guitarProbe(end=written){
   }
   guitar.recoveryChord={id:d.stable,time};
  }
- if(listenVideo){
-  // In a recording the chord detector also hears bass, percussion and voice.
-  // Don't let a brief chord match take over while words are lining up.
-  const current=shown?.index??0, voiceWait=ready?3.2:loading?4.5:0;
-  const candidate=index??(seq.synchronized&&seq.current===d.stable?seq.row:null);
-  if(candidate===current+1&&reliable&&time-Math.max(videoLastVoice,videoLastAdvance)>=Math.max(.9,voiceWait)
-     &&anchors(candidate,true,{lyrics,estimated:true,source:'chord',time})){
-   videoLastAdvance=time;
-  }else if(seq.row>current+1){
-   seq.followVoice(current,lyrics,null);
-  }
-  return;
- }
  if(index!==null&&anchors(index,true,{lyrics,source:'chord',time})&&guitar.support?.index<=index)guitar.support=null;
  if(guitar.support)applyVoiceSupport(lyrics);
  const sharedSection=seq.sharedSection(lyrics);
@@ -347,20 +321,6 @@ function initWorker(){
     if(step.anchor!==null){
      const at=Number.isFinite(step.consumed)?Math.min(written,step.consumed):written;
      const time=at/RATE;
-     if(listenVideo){
-      const current=shown?.index??0;
-      const next=step.anchor-current;
-      // A clearly recognized adjacent lyric is stronger evidence than a chord.
-      // Farther recovery needs a strong match, or a nearby fragment after a stall.
-      const closeFragment=step.fragment===true&&next<=2&&time-videoLastAdvance>=2.8;
-      if(next<=0||next>3||step.fragment&&!closeFragment||next>1&&!step.strong&&!closeFragment)return;
-      if(anchors(step.anchor,true,{lyrics,source:'voice',time})){
-       videoLastVoice=videoLastAdvance=Math.max(time,written/RATE-.5);
-       const fresh=guitar.harmonyAt>=time-.8?guitar.detector.stable:null;
-       guitar.sequence.followVoice(step.anchor,lyrics,fresh);
-      }
-      return;
-     }
      if(step.fragment&&!overdue(lyrics,time)&&sectionSupport(lyrics,time)!==step.anchor)return;
      if(guitar.enabled){
       if(step.anchor>(guitar.confirmed?.index??-1)&&(!guitar.support||guitar.support.time<=time))guitar.support={index:step.anchor,time,fragment:step.fragment===true,strong:step.strong===true,consumed:step.consumed};
@@ -384,12 +344,10 @@ function release(audio){
  if(audio.ctx&&audio.ctx.state!=='closed')audio.ctx.close().catch(()=>{});
 }
 function stop(message='',error=Boolean(message)){
- if(active&&!listenVideo&&(shown||guitar.confirmed))focus=(shown??guitar.confirmed).index;
+ if(active&&(shown||guitar.confirmed))focus=(shown??guitar.confirmed).index;
  shown=null;
  ++run; phase='idle'; scroller.stop();release(res);res=null;view.classList.remove('sing-active');resetAudio();
  clearAnchors();relayLocalLyric(null);
- const wasVideo=listenVideo;changeVideoListen(false);
- if(wasVideo&&message)window.dispatchEvent(new CustomEvent('zpj-video-mic-error',{detail:message}));
  renderControls();say(message,error);
 }
 function deactivate(message=''){
@@ -428,20 +386,7 @@ function chunk(buffer,rate,instance){
   const playing=(guitar.tempo.count>0||hint!==null&&hint!==undefined)&&guitar.activity.push(ring,guitar.nextProbe);
   const lyrics=rows();
   const predicted=guitar.tempo.recover(at,lyrics,shown,playing,hint);
-  if(!listenVideo&&predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time:at});
- }
- if(listenVideo&&shown&&written/RATE-videoPaintAt>=.09){
-  const at=written/RATE, line=rows()[shown.index],seq=guitar.sequence;
-  videoPaintAt=at;
-  if(videoRow!==shown.index||at<videoRowAt){
-   videoRow=shown.index;videoRowAt=Math.max(0,Math.min(at,shown.time));
-  }
-  const elapsed=Math.max(0,Math.min(at,lastSignal/RATE)-videoRowAt);
-  window.dispatchEvent(new CustomEvent('zpj-video-mic-position',{detail:{
-   row:line?.node,elapsed,secondsPerWord:Math.max(.24,(guitar.tempo.seconds??.3)*1.8),
-   chordOffset:seq.row===shown.index&&seq.synchronized&&at-guitar.harmonyAt<1.6?seq.offset:-1,
-   chord:seq.current,highlight:preferences.highlight!==false
-  }}));
+  if(predicted!==null)anchors(predicted,true,{estimated:true,lyrics,source:'tempo',time:at});
  }
  if(!ready||busy||written<RATE*2.15||written-lastSent<RATE*.95||lastSignal<=signalInRequest)return;
  const start=Math.max(0,written-ring.length);
@@ -451,21 +396,16 @@ function chunk(buffer,rate,instance){
  lastSent=written;signalInRequest=lastSignal;busy=true;
  const lyrics=rows();
  const late=overdue(lyrics);
- let cursor=listenVideo?(shown?.index??focus):guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
- if(!listenVideo&&guitar.tempo.recovery?.moving&&shown?.estimated)cursor=Math.max(cursor,shown.index-2);
+ let cursor=guitar.enabled?Math.max(focus,guitar.sequence.row):focus;
+ if(guitar.tempo.recovery?.moving&&shown?.estimated)cursor=Math.max(cursor,shown.index-2);
  const candidates=cachedRows.repeats?repeatWindow(lyrics,Math.max(cursor,shown?.index??-1)):lyrics;
  worker.postMessage({type:'decode',id:instance,audio:clip,lines:candidates.map(l=>l.raw),cursor,timing:{start,end:written,after:consumed,repeatPrimed:cursor===focus&&repeatPrimed,rescue:late||(guitar.enabled&&sectionSupport(lyrics)!==null),lookahead:Math.max(late||guitar.enabled?4:3,lookaheadForStall((written-lastConfirmedAt)/RATE))}},[clip.buffer]);
 }
-async function start(fromVideo=false){
- if((fromVideo?!videoOpen:videoOpen||!active||!preferences.microphone)||remoteMark||tunerOpen||leaving||document.hidden||phase!=='idle')return;
+async function start(){
+ if(!active||!preferences.microphone||remoteMark||tunerOpen||videoOpen||leaving||document.hidden||phase!=='idle')return;
  if(rows().length<2)return;
  const AUDIO=window.AudioContext||window.webkitAudioContext;
  const instance=++run, audio={};res=audio;
- if(fromVideo){
-  const marked=view.querySelector('.video-current-row');
-  focus=Math.max(0,rows().findIndex(l=>l.node===marked));
-  changeVideoListen(true);
- }
  phase='starting';renderControls();if(options.hasAttribute('data-error'))say();
  try{
   audio.ctx=new AUDIO();
@@ -505,14 +445,7 @@ button.onclick=()=>{
  remember(true,true);active=true;focus=-1;loadModel();
  void start();
 };
-const toggleVideoMic=()=>{
- if(!videoOpen||videoMic?.disabled)return;
- if(listenVideo){stop();return;}
- loadModel();void start(true);
-};
-if(videoMic)videoMic.onclick=toggleVideoMic;
 mic.onclick=()=>{
- if(videoOpen){if(listenVideo)stop();return;}
  if(remoteMark||tunerOpen||videoOpen||leaving||!active)return;
  if(phase!=='idle'){remember(true,false);stop();}
  else{remember(true,true);loadModel();void start();}
@@ -569,7 +502,7 @@ window.addEventListener('zpj-share-lyric',e=>{
   renderControls();void restorePreferences();return;
  }
  ++restoreTicket;
- if(active||listenVideo)deactivate();
+ if(active)deactivate();
  remoteMark=mark;applyRemoteLyric();renderControls();
 });
 window.addEventListener('zpj-song-loaded',()=>applyRemoteLyric(),{once:true});
@@ -648,9 +581,7 @@ window.addEventListener('zpj-video-mode',e=>{
  videoOpen=e.detail===true;++restoreTicket;
  if(videoOpen){
   stop();
- }else{
-  if(listenVideo){stop();focus=-1;}
-  if(document.hidden||leaving){renderControls();return;}
+ }else if(!document.hidden&&!leaving){
   if(remoteMark)applyRemoteLyric(false);
   void restorePreferences({autoMic:false});
  }
