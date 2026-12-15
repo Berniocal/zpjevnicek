@@ -6,14 +6,12 @@ import * as guitar from '../assets/sing-guitar.js';
 import * as repeats from '../assets/sing-repeat.js';
 import * as songTempo from '../assets/sing-tempo.js';
 import * as windowing from '../assets/sing-window.js';
-import * as duration from '../assets/sing-duration.js';
-import {videoId} from '../assets/song-youtube.js';
 import {words} from '../assets/sing-match.js';
 
 const cache=new Map();
 globalThis.localStorage={getItem:k=>cache.get(k)??null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)};
-assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true,mode:'listen'});
-assert.deepEqual(saveSingPreferences({enabled:false,microphone:true}),{enabled:false,microphone:false,highlight:true,mode:'listen'});
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true});
+assert.deepEqual(saveSingPreferences({enabled:false,microphone:true}),{enabled:false,microphone:false,highlight:true});
 cache.clear();
 
 const list=readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -54,7 +52,7 @@ function open(id,extra=''){
  }
  const window={...emitter(),isSecureContext:true,Worker:true,AudioContext,AudioWorkletNode:true,zpjSongLoaded:true};
  const sandbox=vm.createContext({
-  ...guitar,...windowing,...repeats,...songTempo,...duration,videoId,words,document,window,URL,URLSearchParams,setTimeout,clearTimeout,
+  ...guitar,...windowing,...repeats,...songTempo,words,document,window,URL,URLSearchParams,setTimeout,clearTimeout,
   location:new URL('https://bernio.cz/zpjevnicek/song.html?id='+id+extra),
   SING_PREF_KEY,readSingPreferences,saveSingPreferences,
   savedModel:async()=>({stored:true,any:true}),eraseModel:async()=>true,
@@ -88,11 +86,11 @@ assert.equal(a.state().phase,'on');
 assert.equal(a.get('sing-toggle').getAttribute('aria-pressed'),'true');
 assert.equal(a.get('sing-label').textContent,'Automatický posuv','the visible label does not change toolbar width');
 a.leave();assert.equal(connections.live,0,'audio tracks close before the list');
-assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true,highlight:true,mode:'listen'});
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true,highlight:true});
 const b=open('b','&pl=band');await flush();
 assert.equal(b.state().phase,'on','direct playlist song reopens microphone after consent');
 b.get('sing-mic').onclick();assert.equal(connections.live,0);
-assert.deepEqual(readSingPreferences(),{enabled:true,microphone:false,highlight:true,mode:'listen'});
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:false,highlight:true});
 b.leave();
 const c=open('c');await flush();
 assert.equal(c.state().active,true);assert.equal(c.state().phase,'idle','mic off persists independently of posuv');
@@ -100,7 +98,7 @@ c.get('sing-mic').onclick();await flush();
 assert.equal(connections.live,1);
 c.window.dispatchEvent({type:'zpj-tuner',detail:true});
 assert.equal(connections.live,0,'opening tuner yields the mic without changing saved choice');
-assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true,highlight:true,mode:'listen'});
+assert.deepEqual(readSingPreferences(),{enabled:true,microphone:true,highlight:true});
 c.window.dispatchEvent({type:'zpj-tuner',detail:false});await flush();
 assert.equal(connections.live,1,'closing tuner restores authorized lyrics microphone');
 c.visible(false);assert.equal(connections.live,0);
@@ -110,7 +108,7 @@ c.leave();assert.equal(connections.live,0);
 c.window.dispatchEvent({type:'pageshow',persisted:true});await flush();
 assert.equal(connections.live,1,'browser back/forward restores capture only on the song');
 c.get('sing-toggle').onclick();assert.equal(connections.live,0);
-assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true,mode:'listen'});
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:true});
 c.leave();
 
 saveSingPreferences({enabled:true,microphone:true});
@@ -141,7 +139,7 @@ assert.ok(f.lines[1].classList.contains('sing-line'),'tracking state still advan
 assert.ok(f.moves()>beforeMoves,'scroll continues without a visible highlight');
 assert.equal(connections.started,beforeStarts,'presentation setting does not touch the mic');
 f.get('sing-toggle').onclick();
-assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:false,mode:'listen'});
+assert.deepEqual(readSingPreferences(),{enabled:false,microphone:false,highlight:false});
 f.leave();
 const g=open('g');await flush();
 assert.equal(g.get('sing-highlight').checked,false,'saved choice survives the next song');
