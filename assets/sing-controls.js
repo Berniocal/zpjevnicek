@@ -17,6 +17,7 @@ const CONTEXT_ROWS=3;
 const highlightInput=document.getElementById('sing-highlight');
 const modeInput=document.getElementById('sing-mode'),timeOptions=document.getElementById('sing-time-options');
 const timeButton=document.getElementById('sing-time-toggle'),timeInfo=document.getElementById('sing-time-info');
+const videoScrollButton=document.getElementById('song-video-mini-scroll');
 const selectedSong=params.get('id')||'';
 let catalogueVideo='',recordingLengths={},videoClock=null;
 const stored=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
@@ -270,13 +271,22 @@ function scrollToLine(which,lyrics){
  const target=lineGeometry(which,lyrics);
  if(target)scroller.to(target);
 }
+const usableVideoDuration=()=>videoClock?.duration??duration();
 function renderTimeOptions(){
  if(!timeOptions||!timeButton||!timeInfo)return;
  timeOptions.hidden=!timed()&&!videoOpen;
- timeButton.hidden=videoOpen;
- timeButton.disabled=!active||!duration();
+ const seconds=videoOpen?usableVideoDuration():duration();
+ const videoManual=videoOpen&&Boolean(active&&!remoteMark&&seconds)&&(!videoClock?.progressSeen||(!videoClock.moving&&!videoClock.paused)||Boolean(localClock?.video))&&!videoClock?.ended;
+ if(videoScrollButton){
+  videoScrollButton.hidden=!videoManual;
+  const label=localClock?.video?'Pozastavit posuv':'Spustit posuv';
+  videoScrollButton.setAttribute('aria-label',label);
+  videoScrollButton.title=label;
+  videoScrollButton.textContent=localClock?.video?'Ⅱ':'▶';
+ }
+ timeButton.hidden=videoOpen&&!videoManual;
+ timeButton.disabled=!active||!seconds;
  timeButton.textContent=localClock?'Pozastavit posuv':'Spustit posuv';
- const seconds=videoOpen?videoClock?.duration:duration();
  timeInfo.textContent=seconds?Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
   :videoOpen?'Čekám na délku videa.':'Délku zjistíš přehráním přiřazeného videa.';
 }
@@ -318,15 +328,16 @@ function tickTime(now){
  const lyrics=rows();
  if(lyrics.length<2)return;
  let position,reverse=false;
- if(videoOpen){
-  if(!videoClock||!validDuration(videoClock.duration))return;
+ if(videoOpen&&!localClock?.video){
+  const seconds=usableVideoDuration();
+  if(!videoClock||!seconds)return;
   const age=Math.max(0,Math.min(.22,(now-videoClock.received)/1000));
   const videoTime=videoClock.time+(videoClock.playing?age*videoClock.rate:0);
-  position=positionAt(videoTime,videoClock.duration,lyrics.length);
+  position=positionAt(videoTime,seconds,lyrics.length);
   reverse=Boolean(videoClock.rewind);
   videoClock.rewind=false;
  }else{
-  const seconds=duration();
+  const seconds=videoOpen?usableVideoDuration():duration();
   if(!seconds){stopTime();return;}
   if(timeLastFrame!==null)localClock.seconds+=Math.max(0,Math.min(.1,(now-timeLastFrame)/1000));
   position=positionAt(localClock.seconds,seconds,lyrics.length);
@@ -335,20 +346,22 @@ function tickTime(now){
  if(reverse||timePosition===null||position>timePosition)timePosition=position;
  view.classList.add('sing-active');
  drawTimed(timePosition,lyrics,{reverse,follow:reverse||now>=dragUntil});
- if(position>=lyrics.length&&!videoOpen){stopTime();localPaused=true;return;}
- if(!videoOpen||videoClock?.playing)requestTimeFrame();
+ if(position>=lyrics.length&&localClock){stopTime();localPaused=true;return;}
+ if(localClock||videoClock?.playing)requestTimeFrame();
 }
 function startLocalClock(){
- const seconds=duration(),length=rows().length;
- if(!active||!timed()||!seconds||length<2||tunerOpen||videoOpen||document.hidden||leaving||remoteMark)return;
+ const seconds=videoOpen?usableVideoDuration():duration(),length=rows().length;
+ if(!active||(!timed()&&!videoOpen)||!seconds||length<2||tunerOpen||document.hidden||leaving||remoteMark)return;
  if(timePosition!==null&&timePosition>=length){timePosition=null;shown=null;view.scrollTop=0;}
- localPaused=false;localClock={seconds:(timePosition??0)/length*seconds};
+ localPaused=false;localClock={video:videoOpen,seconds:(timePosition??0)/length*seconds};
  timeLastFrame=null;renderTimeOptions();requestTimeFrame();
 }
-timeButton?.addEventListener('click',()=>{
+const toggleTime=()=>{
  if(localClock){localPaused=true;stopTime();}
  else startLocalClock();
-});
+};
+timeButton?.addEventListener('click',toggleTime);
+videoScrollButton?.addEventListener('click',toggleTime);
 modeInput?.addEventListener('change',()=>{
  preferences=saveSingPreferences({...preferences,mode:modeInput.value});
  ++restoreTicket;stopTime({reset:true});
@@ -360,12 +373,19 @@ modeInput?.addEventListener('change',()=>{
 window.addEventListener('zpj-video-clock',e=>{
  if(!videoOpen)return;
  const m=e.detail;
- if(!validDuration(m?.duration)||!Number.isFinite(m.time))return;
+ if(!Number.isFinite(m?.time))return;
  const changed=videoClock?.id!==m.id;
- const rewind=videoClock?.rewind||(!changed&&m.time<videoClock.time-.45);
+ let rewind=videoClock?.rewind||(!changed&&m.time<videoClock.time-.45);
  const refresh=changed||m.playing||videoClock?.playing!==m.playing||Math.abs(m.time-videoClock.time)>.05;
- if(changed)timePosition=null;
- videoClock={...m,rewind,rate:Number.isFinite(m.rate)&&m.rate>0?m.rate:1,received:window.performance.now()};
+ const trusted=Boolean(m.moving&&m.playing&&m.time>.07);
+ const progressSeen=trusted||(!changed&&videoClock?.progressSeen);
+ if(changed&&!localClock?.video)timePosition=null;
+ if(localClock?.video&&trusted){
+  const localSeconds=localClock.seconds;
+  stopTime();
+  if(Math.abs(localSeconds-m.time)>1.5){timePosition=null;if(localSeconds>m.time)rewind=true;}
+ }
+ videoClock={...m,duration:validDuration(m.duration),rewind,progressSeen,rate:Number.isFinite(m.rate)&&m.rate>0?m.rate:1,received:window.performance.now()};
  renderTimeOptions();
  if(active&&refresh)requestTimeFrame();
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {DurationRecovery,mappedVideoDuration,positionAt,readVideoDuration,saveVideoDuration,validDuration} from '../assets/sing-duration.js';
+import {DurationRecovery,VideoProgress,mappedVideoDuration,positionAt,readVideoDuration,saveVideoDuration,validDuration} from '../assets/sing-duration.js';
 
 assert.equal(positionAt(90,180,30),15);
 assert.equal(positionAt(180,180,30),30);
@@ -34,3 +34,15 @@ for(const [song,r] of Object.entries(durations)){
  assert.deepEqual(Object.keys(r).sort(),['duration','video']);
 }
 console.log('Recording-specific duration, smooth score fraction, silence, recognizer reset and final row: OK');
+
+const player=new VideoProgress();
+assert.equal(player.sample(0,-1,0),false);
+assert.equal(player.sample(.12,-1,160),false);
+assert.equal(player.sample(.31,-1,330),true,'Mobile reports progress even before the player state');
+assert.equal(player.moving,true);
+assert.equal(player.sample(.32,2,350),false,'Explicit pause interrupts inferred playback');
+assert.equal(player.sample(75,2,530),false,'One seek does not invent a playing clock');
+assert.equal(player.sample(75,2,710),false);
+assert.equal(player.sample(75,1,730),true,'Documented playing state remains supported');
+assert.equal(player.sample(76.5,0,1800),false,'End stops');
+console.log('Player clock fallback: stale state, real movement, pauses, scrubs and end: OK');

@@ -36,3 +36,21 @@ export class DurationRecovery {
   return c.heard>threshold?c.position:null;
  }
 }
+
+// Some embedded/mobile players report the position before reporting a
+// dependable PLAYING flag. Two consecutive small advances are playback,
+// while a single large jump or one scrub is not.
+export class VideoProgress {
+ sample(time,state,now,rate=1){
+  const before=this.last;
+  if(state===2&&before?.state!==2)this.steps=0;
+  const delta=time-(before?.time??time);
+  const elapsed=(now-(before?.now??now))/1000;
+  if(delta>.025&&delta<=Math.max(.35,elapsed*Math.max(rate,1)*2+.14))this.steps=(this.steps??0)+1;
+  else if(delta<-.025||delta>.025||now-(this.changedAt??now)>500)this.steps=0;
+  if(Math.abs(delta)>.025||!before)this.changedAt=now;
+  this.last={time,now,state};
+  this.moving=now-this.changedAt<=600&&this.steps>=2;
+  return state!==0&&(state===1||this.moving);
+ }
+}

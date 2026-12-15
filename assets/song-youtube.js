@@ -1,4 +1,4 @@
-import {saveVideoDuration} from './sing-duration.js';
+import {saveVideoDuration,readVideoDuration,validDuration,VideoProgress} from './sing-duration.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
  const input=typeof value==='string'?value.trim():'';
@@ -99,29 +99,34 @@ export function bindSongVideo(doc,win){
   iframe.src='https://www.youtube.com/embed/'+value+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(win.location.origin);
   frame=iframe;
   dock.classList.add('video-has-frame');
-  emitMode(true);
   frameBox.appendChild(iframe);
+  emitMode(true);
   sync();
   if(frame!==iframe)return;
   void youtubeAPI(doc,win).then(api=>{
    if(frame!==iframe)return;
-   let lastSeconds=null;
+   let lastSeconds=null;const progress=new VideoProgress();
    const update=target=>{
     if(frame!==iframe)return;
     try{
-     if(target.getVideoData?.().isLive||videoId(target.getVideoUrl?.())!==value)return;
-     const duration=target.getDuration(),time=target.getCurrentTime(),state=target.getPlayerState();
-     if(!Number.isFinite(time)||!Number.isFinite(duration)||duration<20||duration>1800)return;
-     if(duration!==lastSeconds){
-      lastSeconds=duration;
-      try{saveVideoDuration(value,duration,win.localStorage);}catch{}
+     const actual=videoId(target.getVideoUrl?.());
+     if(actual&&actual!==value)return;
+     const seen=validDuration(target.getDuration());
+     const time=target.getCurrentTime(),state=target.getPlayerState(),rate=target.getPlaybackRate?.()||1;
+     const duration=seen??readVideoDuration(value,{getItem:key=>win.localStorage.getItem(key)});
+     if(!Number.isFinite(time))return;
+     if(actual===value&&seen&&seen!==lastSeconds){
+      lastSeconds=seen;
+      try{saveVideoDuration(value,seen,win.localStorage);}catch{}
      }
-     win.dispatchEvent(new CustomEvent('zpj-video-clock',{detail:{id:value,duration,time,playing:state===api.PlayerState.PLAYING,ended:state===api.PlayerState.ENDED,rate:target.getPlaybackRate()}}));
+     const playing=progress.sample(time,state,win.performance.now(),rate);
+     win.dispatchEvent(new CustomEvent('zpj-video-clock',{detail:{id:value,duration,time,playing,moving:progress.moving,paused:state===2,ended:state===0,rate}}));
     }catch{}
    };
    player=new api.Player(iframe,{events:{
     onReady:e=>{if(frame!==iframe)return;update(e.target);timer=win.setInterval(()=>update(e.target),180);},
     onStateChange:e=>update(e.target),
+    onAutoplayBlocked:e=>update(e.target),
     onPlaybackRateChange:e=>update(e.target)
    }});
   }).catch(()=>{}); // The normal iframe remains usable if its clock cannot load.
