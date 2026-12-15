@@ -6,7 +6,7 @@
    - /songs/*.pro|*.cho: network-first + offline fallback; ostatní noty cache-first
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-07-yt-video-only';
+const VERSION = '2026-12-15-duration-scroll';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -25,6 +25,8 @@ const CORE_ASSETS = [
   `${BASE}/assets/song-awake.js`,
   `${BASE}/assets/sing-controls.js`,
   `${BASE}/assets/sing-tempo.js`,
+  `${BASE}/assets/sing-duration.js`,
+  `${BASE}/data/song-video-durations.json`,
   `${BASE}/data/song-tempos.json`,
   `${BASE}/assets/sing-repeat.js`,
   `${BASE}/assets/tuner.js`,

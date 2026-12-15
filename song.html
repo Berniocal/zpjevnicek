@@ -132,6 +132,7 @@
   .sing-controls{flex:1 0 100%;min-width:0;font-size:.88rem}
   #controls-cp #sing-options>summary{display:grid;place-items:center;width:max-content;max-width:100%;cursor:pointer;list-style:none}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
+  #sing-time-options[hidden]{display:none}
   .sing-note{margin:4px 0 0;opacity:.85}
   #song-video-toggle svg{width:20px;height:15px;display:block}
   #song-video-dock[hidden],#song-video-dock [hidden]{display:none}
@@ -346,6 +347,16 @@
                   <input id="sing-highlight" type="checkbox" checked>
                   Zvýrazňovat aktuální řádek
                 </label>
+                <label class="sing-highlight-option">Režim posuvu
+                  <select id="sing-mode">
+                    <option value="listen">Automatické posouvání</option>
+                    <option value="timed">Podle tempa písně</option>
+                  </select>
+                </label>
+                <div class="sing-actions" id="sing-time-options" hidden>
+                  <button type="button" id="sing-time-toggle">Spustit posuv</button>
+                  <span id="sing-time-info"></span>
+                </div>
                 <p class="sing-note" id="sing-storage"></p>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>
