@@ -1,4 +1,4 @@
-import {DurationRecovery,mappedVideoDuration,positionAt,readVideoDuration,validDuration} from './sing-duration.js';
+import {DurationRecovery,mappedVideoDuration,dockClearance,vocalPosition,vocalProfile,timeFromVocalPosition,readVideoDuration,validDuration} from './sing-duration.js';
 import {videoId} from './song-youtube.js';
 import {CHORD_SAMPLES,CHORD_HOP,RATE,chordId,localHarmony,ChordDetector,ChordSequence,RowTempo,MusicActivity,voiceCanSupport} from './sing-guitar.js';
 import {anchorTarget,lyricScroller} from './sing-scroll.js';
@@ -19,13 +19,14 @@ const modeInput=document.getElementById('sing-mode'),timeOptions=document.getEle
 const timeButton=document.getElementById('sing-time-toggle'),timeInfo=document.getElementById('sing-time-info');
 const videoScrollButton=document.getElementById('song-video-mini-scroll');
 const selectedSong=params.get('id')||'';
-let catalogueVideo='',recordingLengths={},videoClock=null;
+let catalogueVideo='',recordingLengths={},singingWindows={},videoClock=null;
 const stored=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
+const assignedVideo=()=>videoId(stored('zpj-youtube-video:'+selectedSong))||catalogueVideo;
 const duration=()=>{
- const id=videoId(stored('zpj-youtube-video:'+selectedSong))||catalogueVideo;
+ const id=assignedVideo();
  return readVideoDuration(id,{getItem:stored})??mappedVideoDuration(recordingLengths,selectedSong,id);
 };
-let localClock=null,clockFrame=null,timeLastFrame=null,timePosition=null,dragUntil=0,localPaused=false;
+let localClock=null,clockFrame=null,timeLastFrame=null,timePosition=null,pausedLocalSecond=null,lastTimedPaint=null,dragUntil=0,localPaused=false;
 let recoveryFrame=null,recoveryTarget=0;
 function cancelRecoveryMotion(){
  if(recoveryFrame!==null)window.cancelAnimationFrame?.(recoveryFrame);
@@ -48,9 +49,9 @@ const needsMic=()=>!timed()&&!videoOpen;
 async function loadDurations(){
  if(!selectedSong||typeof fetch!=='function')return;
  const get=url=>fetch(url,{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
- const [videos,lengths]=await Promise.all([get('/zpjevnicek/data/song-videos.json'),get('/zpjevnicek/data/song-video-durations.json')]);
+ const [videos,lengths,windows]=await Promise.all([get('/zpjevnicek/data/song-videos.json'),get('/zpjevnicek/data/song-video-durations.json'),get('/zpjevnicek/data/song-vocal-windows.json')]);
  catalogueVideo=videoId(Object.hasOwn(videos,selectedSong)?videos[selectedSong]:'');
- recordingLengths=lengths;
+ recordingLengths=lengths;singingWindows=windows;
  renderTimeOptions();
  if(timed()&&active&&!videoOpen&&!localPaused&&!localClock)startLocalClock();
 }
@@ -290,6 +291,15 @@ function renderTimeOptions(){
  timeInfo.textContent=seconds?Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
   :videoOpen?'Čekám na délku videa.':'Délku zjistíš přehráním přiřazeného videa.';
 }
+function lyricAboveVideo(geometry,index,lyrics){
+ if(!videoOpen||index!==lyrics.length-1)return geometry;
+ const last=[...lyrics].reverse().find(x=>!x.instrumental)?.node;
+ const dock=document.getElementById('song-video-dock');
+ if(!last||!dock||dock.hidden)return geometry;
+ const safeBottom=Math.min(view.getBoundingClientRect().bottom,dock.getBoundingClientRect().top)-8;
+ const raised=dockClearance(view.scrollTop,Math.max(0,view.scrollHeight-view.clientHeight),last.getBoundingClientRect().bottom,safeBottom);
+ return {...geometry,restAt:Math.max(geometry.restAt,raised)};
+}
 function drawTimed(position,lyrics,{reverse=false,source='duration',time=written/RATE,follow=true,smooth=false}={}){
  const index=Math.min(lyrics.length-1,Math.floor(position));
  if(index<0||!lyrics[index])return;
@@ -307,7 +317,9 @@ function drawTimed(position,lyrics,{reverse=false,source='duration',time=written
  }
  // Linear across rows, using the same top context, repeat pin and tail
  // limits as live tracking. It never uses the scrolling engine's catch-up speed.
- const target=from.restAt+(to.restAt-from.restAt)*fraction;
+ const a=lyricAboveVideo(from,index,lyrics).restAt;
+ const b=next?lyricAboveVideo(to,index+1,lyrics).restAt:a;
+ const target=a+(b-a)*fraction;
  scroller.stop();
  if(smooth){glideRecovery(Math.max(view.scrollTop,target));return;}
  view.scrollTop=reverse?target:Math.max(view.scrollTop,target);
@@ -315,8 +327,9 @@ function drawTimed(position,lyrics,{reverse=false,source='duration',time=written
 function stopTime({reset=false}={}){
  if(clockFrame!==null)window.cancelAnimationFrame?.(clockFrame);
  clockFrame=null;timeLastFrame=null;
+ if(localClock)pausedLocalSecond=localClock.seconds;
  localClock=null;
- if(reset){timePosition=null;localPaused=false;}
+ if(reset){timePosition=null;pausedLocalSecond=null;lastTimedPaint=null;localPaused=false;}
  renderTimeOptions();
 }
 function requestTimeFrame(){
@@ -328,32 +341,45 @@ function tickTime(now){
  const lyrics=rows();
  if(lyrics.length<2)return;
  let position,reverse=false;
+ const profile=seconds=>vocalProfile(singingWindows,selectedSong,videoClock?.id??assignedVideo(),seconds);
  if(videoOpen&&!localClock?.video){
   const seconds=usableVideoDuration();
   if(!videoClock||!seconds)return;
   const age=Math.max(0,Math.min(.22,(now-videoClock.received)/1000));
   const videoTime=videoClock.time+(videoClock.playing?age*videoClock.rate:0);
-  position=positionAt(videoTime,seconds,lyrics.length);
+  position=vocalPosition(videoTime,seconds,lyrics.length,profile(seconds));
   reverse=Boolean(videoClock.rewind);
   videoClock.rewind=false;
  }else{
   const seconds=videoOpen?usableVideoDuration():duration();
   if(!seconds){stopTime();return;}
   if(timeLastFrame!==null)localClock.seconds+=Math.max(0,Math.min(.1,(now-timeLastFrame)/1000));
-  position=positionAt(localClock.seconds,seconds,lyrics.length);
+  position=vocalPosition(localClock.seconds,seconds,lyrics.length,profile(seconds));
  }
  timeLastFrame=now;
  if(reverse||timePosition===null||position>timePosition)timePosition=position;
  view.classList.add('sing-active');
- drawTimed(timePosition,lyrics,{reverse,follow:reverse||now>=dragUntil});
+ // The same song fraction must not creep because a new read of the
+ // scroll geometry has shifted the interpolated goal during an interlude.
+ if(reverse||lastTimedPaint===null||Math.abs(timePosition-lastTimedPaint)>.0001){
+  const follow=reverse||now>=dragUntil;
+  drawTimed(timePosition,lyrics,{reverse,follow});
+  if(follow)lastTimedPaint=timePosition;
+ }
  if(position>=lyrics.length&&localClock){stopTime();localPaused=true;return;}
  if(localClock||videoClock?.playing)requestTimeFrame();
 }
+window.addEventListener('resize',()=>{
+ lastTimedPaint=null;
+ if(active&&(videoOpen||localClock))requestTimeFrame();
+});
 function startLocalClock(){
  const seconds=videoOpen?usableVideoDuration():duration(),length=rows().length;
  if(!active||(!timed()&&!videoOpen)||!seconds||length<2||tunerOpen||document.hidden||leaving||remoteMark)return;
- if(timePosition!==null&&timePosition>=length){timePosition=null;shown=null;view.scrollTop=0;}
- localPaused=false;localClock={video:videoOpen,seconds:(timePosition??0)/length*seconds};
+ if(timePosition!==null&&timePosition>=length){timePosition=null;pausedLocalSecond=null;shown=null;view.scrollTop=0;}
+ const profile=vocalProfile(singingWindows,selectedSong,videoClock?.id??assignedVideo(),seconds);
+ const start=Math.max(pausedLocalSecond??0,videoOpen?(videoClock?.time??0):0,timeFromVocalPosition(timePosition??0,seconds,length,profile));
+ localPaused=false;localClock={video:videoOpen,seconds:start};
  timeLastFrame=null;renderTimeOptions();requestTimeFrame();
 }
 const toggleTime=()=>{
@@ -382,7 +408,7 @@ window.addEventListener('zpj-video-clock',e=>{
  if(changed&&!localClock?.video)timePosition=null;
  if(localClock?.video&&trusted){
   const localSeconds=localClock.seconds;
-  stopTime();
+  stopTime();pausedLocalSecond=null;
   if(Math.abs(localSeconds-m.time)>1.5){timePosition=null;if(localSeconds>m.time)rewind=true;}
  }
  videoClock={...m,duration:validDuration(m.duration),rewind,progressSeen,rate:Number.isFinite(m.rate)&&m.rate>0?m.rate:1,received:window.performance.now()};

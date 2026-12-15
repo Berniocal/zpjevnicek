@@ -54,3 +54,41 @@ export class VideoProgress {
   return state!==0&&(state===1||this.moving);
  }
 }
+
+// These are recording-specific estimates from existing timed lyric onsets,
+// not audio detection or a reusable timing for every arrangement.
+export function vocalProfile(catalogue,song,video,duration){
+ const r=Object.hasOwn(catalogue??{},song)?catalogue[song]:null;
+ if(!r||!video||r.video!==video||!validDuration(duration)||!validDuration(r.duration)||Math.abs(duration-r.duration)>2.5)return null;
+ if(!Array.isArray(r.singing)||!r.singing.length)return null;
+ let last=0;
+ for(const span of r.singing){
+  if(!Array.isArray(span)||span.length!==2)return null;
+  const [start,end]=span;
+  if(!Number.isFinite(start)||!Number.isFinite(end)||start<last||end<=start||end>duration+.1)return null;
+  last=end;
+ }
+ return r.singing;
+}
+export function vocalPosition(time,duration,length,profile){
+ if(!profile)return positionAt(time,duration,length);
+ let total=0,passed=0;
+ for(const [a,b] of profile){
+  total+=b-a;passed+=clamp(time-a,0,b-a);
+ }
+ return total>0?length*clamp(passed/total,0,1):positionAt(time,duration,length);
+}
+export function timeFromVocalPosition(position,duration,length,profile){
+ if(!profile)return duration*position/length;
+ if(position<=0)return 0; // A fresh run includes the unscrolled introduction.
+ if(position>=length)return profile.at(-1)[1];
+ let elapsed=position/length*profile.reduce((n,[a,b])=>n+b-a,0);
+ for(const [a,b] of profile){
+  if(elapsed<=b-a+.00001)return Math.min(b,a+elapsed);
+  elapsed-=b-a;
+ }
+ return profile.at(-1)[1];
+}
+export function dockClearance(scroll,maximum,lineBottom,safeBottom){
+ return clamp(scroll+Math.max(0,lineBottom-safeBottom),0,maximum);
+}

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {DurationRecovery,VideoProgress,mappedVideoDuration,positionAt,readVideoDuration,saveVideoDuration,validDuration} from '../assets/sing-duration.js';
+import {DurationRecovery,VideoProgress,vocalProfile,vocalPosition,timeFromVocalPosition,dockClearance,mappedVideoDuration,positionAt,readVideoDuration,saveVideoDuration,validDuration} from '../assets/sing-duration.js';
 
 assert.equal(positionAt(90,180,30),15);
 assert.equal(positionAt(180,180,30),30);
@@ -46,3 +46,27 @@ assert.equal(player.sample(75,2,710),false);
 assert.equal(player.sample(75,1,730),true,'Documented playing state remains supported');
 assert.equal(player.sample(76.5,0,1800),false,'End stops');
 console.log('Player clock fallback: stale state, real movement, pauses, scrubs and end: OK');
+
+const windows=load('data/song-vocal-windows.json');
+for(const [song,r] of Object.entries(windows)){
+ assert.equal(r.video,videos[song]);
+ assert.match(r.source,/^https:\/\/lrclib\.net\/api\/get\/\d+$/);
+ assert.equal(vocalProfile(windows,song,r.video,r.duration),r.singing);
+ assert.equal(vocalProfile(windows,song,r.video,r.duration+5),null);
+ assert.equal(vocalProfile(windows,song,'00000000000',r.duration),null);
+ assert.equal(vocalPosition(r.singing[0][0]-.01,r.duration,40,r.singing),0);
+ assert.equal(vocalPosition(r.singing.at(-1)[1]+.01,r.duration,40,r.singing),40);
+ for(let i=1;i<r.singing.length;i++){
+  const [a,b]=[r.singing[i-1][1],r.singing[i][0]];
+  assert.equal(vocalPosition(a,r.duration,40,r.singing),vocalPosition((a+b)/2,r.duration,40,r.singing),'instrumental gap holds position');
+ }
+ for(const i of [1,10,26,39]){
+  const t=timeFromVocalPosition(i,r.duration,40,r.singing);
+  assert.ok(Math.abs(vocalPosition(t,r.duration,40,r.singing)-i)<.001,'pause/resume preserves position');
+ }
+}
+assert.equal(vocalPosition(90,180,30,null),15,'no made-up intro for an unknown recording');
+assert.equal(dockClearance(100,900,520,480),140);
+assert.equal(dockClearance(100,103,520,480),103);
+assert.equal(dockClearance(100,900,420,480),100);
+console.log('Eight recording-specific profiles: intro, breaks, outro, matching video and dock clearance: OK');
