@@ -19,7 +19,7 @@ const modeInput=document.getElementById('sing-mode'),timeOptions=document.getEle
 const timeButton=document.getElementById('sing-time-toggle'),timeInfo=document.getElementById('sing-time-info');
 const videoScrollButton=document.getElementById('song-video-mini-scroll');
 const selectedSong=params.get('id')||'';
-let catalogueVideo='',recordingLengths={},singingWindows={},videoClock=null;
+let catalogueVideo='',recordingLengths={},singingWindows={},videoClock=null,firstVideoPaint=false;
 const stored=(key)=>{try{return localStorage.getItem(key);}catch{return null;}};
 const assignedVideo=()=>videoId(stored('zpj-youtube-video:'+selectedSong))||catalogueVideo;
 const duration=()=>{
@@ -356,6 +356,7 @@ function tickTime(now){
   if(timeLastFrame!==null)localClock.seconds+=Math.max(0,Math.min(.1,(now-timeLastFrame)/1000));
   position=vocalPosition(localClock.seconds,seconds,lyrics.length,profile(seconds));
  }
+ if(videoOpen&&firstVideoPaint){reverse=true;firstVideoPaint=false;}
  timeLastFrame=now;
  if(reverse||timePosition===null||position>timePosition)timePosition=position;
  view.classList.add('sing-active');
@@ -789,7 +790,7 @@ window.addEventListener('zpj-tuner',e=>{
 window.addEventListener('storage',e=>{if(e.key===SING_PREF_KEY||e.key===null)void restorePreferences({autoMic:false});});
 
 window.addEventListener('zpj-video-mode',e=>{
- videoOpen=e.detail===true;++restoreTicket;stopTime({reset:true});videoClock=null;
+ videoOpen=e.detail===true;firstVideoPaint=videoOpen;++restoreTicket;stopTime({reset:true});videoClock=null;
  if(videoOpen){
   stop();
  }else if(!document.hidden&&!leaving){
