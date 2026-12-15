@@ -36,7 +36,7 @@ V nastavení posuvu jsou volby **Automatické posouvání** a **Podle tempa pís
 
 Při delším výpadku rozpoznávání může posuv dočasně použít průměrné tempo z počtu řádků a známé délky přiřazené nahrávky. Bez pokračující hudby se záloha neposouvá; jistý akord nebo zpěv má přednost. Pokud délka chybí, zůstává dřívější odhad podle skutečné hry.
 
-**Podle tempa písně** nepoužívá mikrofon. Ve vloženém YouTube videu bere délku i čas z oficiálního přehrávače; pauza a přetočení se promítnou do posuvu. Bez videa použije známou délku stejné nahrávky a v nastavení lze posuv spustit nebo pozastavit. Délka se uloží po spuštění přiřazeného videa. Výpočet rozděluje dobu nahrávky mezi řádky včetně zapsaných opakování. Předehry, sóla a jiné koncertní verze mohou způsobit nepřesnost; nejde o synchronizaci slov ani akordů.
+**Podle tempa písně** nepoužívá mikrofon. Ve vloženém YouTube videu bere délku i čas z oficiálního přehrávače; pauza a přetočení se promítnou do posuvu. Pokud přehrávač čas neposílá, vedle videa se dá posuv spustit tlačítkem ▶ z dostupné délky. V ručním režimu jej stejným tlačítkem také pozastav; po obnovení živých časů se vrátí automatické sledování videa. Bez videa použije známou délku stejné nahrávky a v nastavení lze posuv spustit nebo pozastavit. Délka se uloží po spuštění přiřazeného videa. Výpočet rozděluje dobu nahrávky mezi řádky včetně zapsaných opakování. Předehry, sóla a jiné koncertní verze mohou způsobit nepřesnost; nejde o synchronizaci slov ani akordů.
 
 ## Odkazové položky
 

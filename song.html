@@ -141,6 +141,9 @@
   #song-video-side{min-width:0;font-size:.81rem}
   #song-video-frame{flex:0 0 200px;max-width:100%}
   #song-video-frame:empty{display:none}
+  #song-video-mini-actions{display:none;align-items:center;gap:3px;flex-direction:column}
+  #song-video-dock.video-has-frame #song-video-mini-actions{display:flex}
+  #song-video-mini-scroll{width:40px;height:40px;padding:0;touch-action:manipulation}
   #song-video-mini-close{display:none;flex:none;width:40px;height:40px;touch-action:manipulation;padding:0;line-height:1;font-size:1.25rem}
   #song-video-dock.video-has-frame{inset:auto max(6px,env(safe-area-inset-right,0px)) 0 auto;width:max-content;max-width:100%;border:0;border-radius:8px 8px 0 0;padding-inline:4px}
   #song-video-dock.video-has-frame #song-video-side{display:none}
@@ -369,7 +372,10 @@
       <section id="song-video-dock" hidden aria-label="YouTube přehrávač">
         <div id="song-video-inner">
           <div id="song-video-frame"></div>
-          <button type="button" class="ghost" id="song-video-mini-close" aria-label="Zavřít malé video">×</button>
+          <div id="song-video-mini-actions">
+            <button type="button" class="ghost" id="song-video-mini-close" aria-label="Zavřít malé video">×</button>
+            <button type="button" class="ghost" id="song-video-mini-scroll" aria-label="Spustit posuv" title="Spustit posuv" hidden>▶</button>
+          </div>
           <div id="song-video-side">
           <div class="song-video-tools">
             <a id="song-video-watch" target="_blank" rel="noopener" hidden>Otevřít na YouTube</a>
