@@ -1,3 +1,4 @@
+import {saveVideoDuration} from './sing-duration.js';
 const idPattern=/^[A-Za-z0-9_-]{11}$/;
 export function videoId(value){
  const input=typeof value==='string'?value.trim():'';
@@ -12,6 +13,31 @@ export function videoId(value){
  return idPattern.test(candidate??'')?candidate:'';
 }
 export const searchURL=(author,title)=>'https://www.youtube.com/results?search_query='+encodeURIComponent([author,title].filter(Boolean).join(' '));
+// Initialize the official API only when the user explicitly opens a video.
+let apiPromise;
+function youtubeAPI(doc,win){
+ if(win.YT?.Player)return Promise.resolve(win.YT);
+ if(apiPromise)return apiPromise;
+ apiPromise=new Promise((resolve,reject)=>{
+  const prior=win.onYouTubeIframeAPIReady;
+  const script=doc.createElement('script');
+  let done=false;
+  const finish=api=>{
+   if(done)return;
+   done=true;win.clearTimeout(timeout);
+   if(win.onYouTubeIframeAPIReady===ready)win.onYouTubeIframeAPIReady=prior;
+   if(api)resolve(api);
+   else{script.remove();reject(new Error('YouTube API unavailable'));}
+  };
+  const ready=()=>{try{prior?.();}finally{finish(win.YT?.Player?win.YT:null);}};
+  const timeout=win.setTimeout(()=>finish(null),8000);
+  win.onYouTubeIframeAPIReady=ready;
+  script.src='https://www.youtube.com/iframe_api';script.async=true;
+  script.onerror=()=>finish(null);
+  doc.head.appendChild(script);
+ }).catch(e=>{apiPromise=null;throw e;});
+ return apiPromise;
+}
 export function bindSongVideo(doc,win){
  const by=id=>doc.getElementById(id);
  const toggle=by('song-video-toggle'),dock=by('song-video-dock');
@@ -22,7 +48,7 @@ export function bindSongVideo(doc,win){
  const key='zpj-youtube-video:'+currentId;
  const author=()=>by('meta').textContent.trim();
  const title=()=>by('title').textContent.replace(/^[^·]*·\s*/,'').trim();
- let frame=null,active=false,ticket=0,selected='',lookup,videoMode=false;
+ let frame=null,player=null,timer=null,active=false,ticket=0,selected='',lookup,videoMode=false;
  const emitMode=value=>{
   if(videoMode===value)return;
   videoMode=value;
@@ -32,6 +58,8 @@ export function bindSongVideo(doc,win){
  };
  const halt=()=>{
   frame=null;
+  if(timer!==null){win.clearInterval(timer);timer=null;}
+  const old=player;player=null;try{old?.destroy();}catch{}
   frameBox.replaceChildren();
   dock.classList.remove('video-has-frame');
   emitMode(false);
@@ -68,12 +96,35 @@ export function bindSongVideo(doc,win){
   iframe.referrerPolicy='strict-origin-when-cross-origin';
   iframe.allow='autoplay; encrypted-media; picture-in-picture; fullscreen';
   iframe.allowFullscreen=true;
-  iframe.src='https://www.youtube.com/embed/'+value+'?autoplay=1&playsinline=1';
+  iframe.src='https://www.youtube.com/embed/'+value+'?autoplay=1&playsinline=1&enablejsapi=1&origin='+encodeURIComponent(win.location.origin);
   frame=iframe;
   dock.classList.add('video-has-frame');
   emitMode(true);
   frameBox.appendChild(iframe);
   sync();
+  if(frame!==iframe)return;
+  void youtubeAPI(doc,win).then(api=>{
+   if(frame!==iframe)return;
+   let lastSeconds=null;
+   const update=target=>{
+    if(frame!==iframe)return;
+    try{
+     if(target.getVideoData?.().isLive||videoId(target.getVideoUrl?.())!==value)return;
+     const duration=target.getDuration(),time=target.getCurrentTime(),state=target.getPlayerState();
+     if(!Number.isFinite(time)||!Number.isFinite(duration)||duration<20||duration>1800)return;
+     if(duration!==lastSeconds){
+      lastSeconds=duration;
+      try{saveVideoDuration(value,duration,win.localStorage);}catch{}
+     }
+     win.dispatchEvent(new CustomEvent('zpj-video-clock',{detail:{id:value,duration,time,playing:state===api.PlayerState.PLAYING,ended:state===api.PlayerState.ENDED,rate:target.getPlaybackRate()}}));
+    }catch{}
+   };
+   player=new api.Player(iframe,{events:{
+    onReady:e=>{if(frame!==iframe)return;update(e.target);timer=win.setInterval(()=>update(e.target),180);},
+    onStateChange:e=>update(e.target),
+    onPlaybackRateChange:e=>update(e.target)
+   }});
+  }).catch(()=>{}); // The normal iframe remains usable if its clock cannot load.
  }
  async function show(){
   if(!currentId||doc.hidden)return;

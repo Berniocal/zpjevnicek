@@ -32,7 +32,11 @@ Záznam se neposílá na server, není nahráván do souboru a nepřepisuje se d
 
 Text se při sledování pohybuje plynule. Rychlost se pomalu mění podle toho, jak daleko je označený řádek; po průchodu horní třetinou se pohyb nezastaví, jen zvolní. Zastaví se tak, aby u horního okraje pod lištou zůstal celý předchozí řádek. Zvýraznění řádku je okamžité; kolečko myši nebo dotyk přeruší pohyb. Systémová volba omezení animací má přednost.
 
-Režim se nikde nepřepíná. Pokud se hrané akordy shodují se zápisem, vedou posuv; opakovaný stejný akord je jeden úsek bez časového odhadu. Zpěv se kontroluje souběžně a naváže po ztrátě akordové posloupnosti; bez kytary posouvá podle slov. Pro akordy hraj ve stejné tónině, v jaké se zobrazují. Když zápis neobsahuje dost rozpoznatelných akordů nebo má nerozpoznanou značku, posuv se opře o hlas. Na jiný řádek lze přejít klepnutím do textu.
+V nastavení posuvu jsou volby **Automatické posouvání** a **Podle tempa písně**. V prvním režimu je poslech jako dřív. Pokud se hrané akordy shodují se zápisem, vedou posuv; opakovaný stejný akord je jeden úsek bez časového odhadu. Zpěv se kontroluje souběžně a naváže po ztrátě akordové posloupnosti; bez kytary posouvá podle slov. Pro akordy hraj ve stejné tónině, v jaké se zobrazují. Když zápis neobsahuje dost rozpoznatelných akordů nebo má nerozpoznanou značku, posuv se opře o hlas. Na jiný řádek lze přejít klepnutím do textu.
+
+Při delším výpadku rozpoznávání může posuv dočasně použít průměrné tempo z počtu řádků a známé délky přiřazené nahrávky. Bez pokračující hudby se záloha neposouvá; jistý akord nebo zpěv má přednost. Pokud délka chybí, zůstává dřívější odhad podle skutečné hry.
+
+**Podle tempa písně** nepoužívá mikrofon. Ve vloženém YouTube videu bere délku i čas z oficiálního přehrávače; pauza a přetočení se promítnou do posuvu. Bez videa použije známou délku stejné nahrávky a v nastavení lze posuv spustit nebo pozastavit. Délka se uloží po spuštění přiřazeného videa. Výpočet rozděluje dobu nahrávky mezi řádky včetně zapsaných opakování. Předehry, sóla a jiné koncertní verze mohou způsobit nepřesnost; nejde o synchronizaci slov ani akordů.
 
 ## Odkazové položky
 
