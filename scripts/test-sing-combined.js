@@ -4,8 +4,6 @@ import {readFileSync} from 'node:fs';
 import * as guitar from '../assets/sing-guitar.js';
 import * as repeats from '../assets/sing-repeat.js';
 import * as songTempo from '../assets/sing-tempo.js';
-import * as duration from '../assets/sing-duration.js';
-import {videoId} from '../assets/song-youtube.js';
 import * as windowing from '../assets/sing-window.js';
 import {words} from '../assets/sing-match.js';
 const ev=[],geometry=[],callbacks=new Map();
@@ -28,7 +26,7 @@ function tick(by){
  for(const [id,t] of timers)if(t.at<=ms){timers.delete(id);t.fn();}
 }
 view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
-const session={...guitar,...windowing,...repeats,...songTempo,...duration,videoId,words,anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
+const session={...guitar,...windowing,...repeats,...songTempo,words,anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
  Date:{now:()=>ms},setTimeout:(fn,delay)=>{timers.set(++tid,{fn,at:ms+delay});return tid;},clearTimeout:id=>timers.delete(id),
  justSwipedTs:0,setChromeHidden:b=>{hidden=b;session.document.body.classList[b?'add':'remove']('chrome-hidden');},
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
@@ -40,7 +38,7 @@ const session={...guitar,...windowing,...repeats,...songTempo,...duration,videoI
 const html=readFileSync(new URL('../song.html',import.meta.url),'utf8');
 assert.match(html,/id="sing-label">Automatický posuv<\/span>/);
 assert.match(html,/id="sing-toggle"[^>]*aria-labelledby="sing-label"/);
-assert.doesNotMatch(html,/sing-guitar-mode|sing-combined-mode/,'no separate chord and voice selectors');
+assert.doesNotMatch(html,/sing-guitar-mode|sing-combined-mode/,'there is no mode chooser');
 const load=readFileSync(new URL('../assets/sing-controls.js',import.meta.url),'utf8').replaceAll('import.meta.url','location.href').replace(/^import.*\n/gm,'');
 vm.createContext(session);
 vm.runInContext(load,session);

@@ -17,13 +17,9 @@ for(const path of ['assets/song-youtube.js','data/song-videos.json'])assert.ok(r
 console.log('YouTube IDs, safe URLs, catalog references and dock CSS: OK');
 
 const player=read('assets/song-youtube.js');
-assert.doesNotMatch(player,/getUserMedia|song-video-cues|scrollTo|highlight|wordPosition/);
-assert.match(player,/https:\/\/www\.youtube\.com\/iframe_api/);
-assert.match(player,/\.getDuration\(\)/);
-assert.match(player,/\.getCurrentTime\(\)/);
-assert.match(player,/emitMode\(true\)/);
+assert.doesNotMatch(player,/currentTime|getUserMedia|iframe_api|song-video-cues|scrollTo|highlight|wordPosition|enablejsapi/);
 assert.doesNotMatch(html,/song-video-clock-note|song-video-progress|song-video-capture|video-current-row|video-current-chord/);
 assert.doesNotMatch(read('sw.js'),/song-video-clock|song-video-words|song-video-cues/);
 assert.match(html,/#song-video-dock\.video-has-frame #song-video-side\{display:none\}/);
 assert.match(player,/frameBox\.replaceChildren\(\)/);
-console.log('YouTube clock only: no recording analysis, lyric cues or microphone; closing removes iframe.');
+console.log('Video only: no YouTube clock, mic or lyrics integration; closing removes iframe.');

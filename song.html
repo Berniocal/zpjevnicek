@@ -132,7 +132,6 @@
   .sing-controls{flex:1 0 100%;min-width:0;font-size:.88rem}
   #controls-cp #sing-options>summary{display:grid;place-items:center;width:max-content;max-width:100%;cursor:pointer;list-style:none}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
-  #sing-time-options[hidden]{display:none}
   .sing-note{margin:4px 0 0;opacity:.85}
   #song-video-toggle svg{width:20px;height:15px;display:block}
   #song-video-dock[hidden],#song-video-dock [hidden]{display:none}
@@ -141,9 +140,6 @@
   #song-video-side{min-width:0;font-size:.81rem}
   #song-video-frame{flex:0 0 200px;max-width:100%}
   #song-video-frame:empty{display:none}
-  #song-video-mini-actions{display:none;align-items:center;gap:3px;flex-direction:column}
-  #song-video-dock.video-has-frame #song-video-mini-actions{display:flex}
-  #song-video-mini-scroll{width:40px;height:40px;padding:0;touch-action:manipulation}
   #song-video-mini-close{display:none;flex:none;width:40px;height:40px;touch-action:manipulation;padding:0;line-height:1;font-size:1.25rem}
   #song-video-dock.video-has-frame{inset:auto max(6px,env(safe-area-inset-right,0px)) 0 auto;width:max-content;max-width:100%;border:0;border-radius:8px 8px 0 0;padding-inline:4px}
   #song-video-dock.video-has-frame #song-video-side{display:none}
@@ -155,8 +151,9 @@
   #song-video-close{min-width:40px;min-height:40px;touch-action:manipulation;padding:1px 5px}
   #song-video-dock input[type="url"]{width:min(220px,70%);padding:3px}
   #song-video-dock form{display:flex;gap:4px;margin-block:4px}
-  body.song-video-visible #view{height:calc(100vh - var(--song-video-height,0px));max-height:calc(100vh - var(--song-video-height,0px))}
-  @supports (height: 100dvh){body.song-video-visible #view{height:calc(100dvh - var(--song-video-height,0px));max-height:calc(100dvh - var(--song-video-height,0px))}}
+  /* Keep the scrollable chart visible beside the floating video. The extra
+     space after the text lets even the last line scroll above the dock. */
+  body.song-video-visible #view{padding-bottom:calc(var(--song-pad-bottom) + var(--song-video-height,0px) + env(safe-area-inset-bottom,0px) + 12px)}
   #sing-floating:not([hidden]){bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--song-video-height,0px))}
   #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
@@ -350,16 +347,6 @@
                   <input id="sing-highlight" type="checkbox" checked>
                   Zvýrazňovat aktuální řádek
                 </label>
-                <label class="sing-highlight-option">Režim posuvu
-                  <select id="sing-mode">
-                    <option value="listen">Automatické posouvání</option>
-                    <option value="timed">Podle tempa písně</option>
-                  </select>
-                </label>
-                <div class="sing-actions" id="sing-time-options" hidden>
-                  <button type="button" id="sing-time-toggle">Spustit posuv</button>
-                  <span id="sing-time-info"></span>
-                </div>
                 <p class="sing-note" id="sing-storage"></p>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
               </details>
@@ -372,10 +359,7 @@
       <section id="song-video-dock" hidden aria-label="YouTube přehrávač">
         <div id="song-video-inner">
           <div id="song-video-frame"></div>
-          <div id="song-video-mini-actions">
-            <button type="button" class="ghost" id="song-video-mini-close" aria-label="Zavřít malé video">×</button>
-            <button type="button" class="ghost" id="song-video-mini-scroll" aria-label="Spustit posuv" title="Spustit posuv" hidden>▶</button>
-          </div>
+          <button type="button" class="ghost" id="song-video-mini-close" aria-label="Zavřít malé video">×</button>
           <div id="song-video-side">
           <div class="song-video-tools">
             <a id="song-video-watch" target="_blank" rel="noopener" hidden>Otevřít na YouTube</a>
