@@ -7,28 +7,27 @@
 [E]  [A7]  [E]  [A7]
 {end_of_intro}
 
-[E]Hulákat na lesy kdesi v chráněných
-[E]kra[A7]jinách,
+[E]Hulákat na lesy kdesi
+[E]v chráněných kra[A7]jinách,
 [A7]v snách i v peřinách,
-[E]v bezprostřední blízkosti lítosti se
-[A7]vracím přes mosty,
+[E]v bezprostřední blízkosti lítosti
+[E]se [A7]vracím přes mosty,
 [A7]kde bouří řeka a [E]čeká,
-[E]až pohltí člověka v celé jeho kráse [A7]a
-[A7]nepochopitelnosti,
+[E]až pohltí člověka v celé
+[E]jeho kráse [A7]a nepochopitelnosti,
 [E]zdá se, že jsme hosty ve zlých ča[A7]sech.
 
-[E]  [A7]
-Napsal jsem na zeď všechna svá cizí
-jména,
-abych zůstal tvým jediným mezi všema,
-náhodnýma, nehodnýma, hold nýmand.
+[E]Napsal jsem na zeď
+[E]všechna svá cizí jména,
+abych [A7]zůstal tvým jediným mezi všema,
+[E]náhodnýma, nehodnýma, hold [A7]nýmand.
 
-V tom sevření vře ve mně nečitelnost
-svazku,
-neb s nohama nad zemí děláš s každým
-lásku,
-upřímnou soustrast, sounáležitosti,
-má soukromá pasti, kurtizáno cudnosti.
+[A7]V tom [E]sevření vře
+[E]ve mně nečitelnost svazku,
+[E]neb [A7]s nohama nad zemí děláš
+[A7]s každým lásku,
+[E]upřímnou soustrast, sounáležitosti,
+[E]má [A7]soukromá pasti, kurtizáno cudnosti.
 
 {start_of_chorus}
 Jsem [E]asi jat, daleko [A7]od domova
@@ -37,35 +36,32 @@ Jsem [E]asi jat, daleko [A7]od domova
 a ty roš[E]těnka z že[A7]bra Adamova.
 {end_of_chorus}
 
-[E]  [A7]
 Jsem komorník v tvém předpokoji slasti,
 sborník citátů a citů bez tvé účasti.
 Samaritán, vždy když sama jsi tam.
 Mám strach.
 
-Tak třeba z nejistoty,
-z toho, že nejsi to ty,
-kdo průsvitnou dlaní mi míří do cizoty,
-jsi múzou tónotepců,
-jsi ryté písmo slepců.
+Tak [E]třeba z nejistoty,
+[E]z toho, že nejsi to ty,
+[E]kdo [A7]průsvitnou dlaní mi míří do cizoty,
+[E]jsi múzou tónotepců,
+[A7]jsi ryté písmo slepců.
 
-Jsem stopař,
-jsem slovo tajenkáře,
-jsem vzkaz na zrcadle psaný v páře,
-jsem číslo, co půjčenou tužkou píšeš do
-diáře.
-Nářez!
+Jsem [E]stopař, jsem slovo tajenkáře,
+[E]jsem [A7]vzkaz na zrcadle psaný v páře,
+[A7]jsem [E]číslo, co půjčenou tužkou
+[E]píšeš do [A7]diáře. Nářez!
 
-Neřešitelných maličkostí,
-ví Bůh, že vášeň a výbuchy zlosti
-jsou nedílnou součástí pospolitosti dvou
-lidí.
+[E]Neřešitelných maličkostí,
+[E]ví [A7]Bůh, že vášeň a výbuchy zlosti
+[A7]jsou [E]nedílnou součástí
+[E]pospolitosti dvou [A7]lidí.
 
-Vidím, jak visím na ocelovým lanku,
-jak s úspěchem ožíráš mou tělesnou
-schránku,
-vánku vlhkých nocí,
-stékám po tvých bocích...
+[A7]Vidím, jak [E]visím na ocelovým lanku,
+[E]jak s [A7]úspěchem ožíráš mou
+[A7]tělesnou schránku,
+[E]vánku vlhkých nocí,
+[E]stékám po [A7]tvých bocích...
 
 {start_of_chorus}
 Jsem [E]asi jat, daleko [A7]od domova
@@ -74,25 +70,24 @@ Jsem [E]asi jat, daleko [A7]od domova
 a ty roš[E]těnka z že[A7]bra Adamova.
 {end_of_chorus}
 
-[E]  [A7]
-Jsme dva obrysy,
-črty černou tuší,
-vzpomeň, jak kdysi hledalas' spřízněnou
-duši
-a teď jsi autorka příběhů pro zralé
-muže.
+Jsme dva obrysy, črty černou tuší,
+vzpomeň, jak kdysi hledalas'
+spřízněnou duši
+a teď jsi autorka příběhů
+pro zralé muže.
 
-Jsem bez dechu,
-skrytý mezi patry,
+Jsem bez dechu, skrytý mezi patry,
 hledáš útěchu a vklad je nenávratný.
 Zatím nerozhodně bloudíš po dně,
 pojď mě strhnout s sebou.
 
-Život bez hranic přesně podle slepé
-mapky,
-chtělas' víc a teď to chceš vzít zpátky,
-má milá, mámivá
-má milá, mazlivá...
+Život [E]bez hranic přesně
+[E]podle slepé mapky,
+[A7]chtělas' víc a teď to chceš vzít zpátky,
+má [E]milá, mámivá
+[A7]
+má [E]milá, mazlivá...
+[A7]
 
 {start_of_chorus}
 Jsem [E]asi jat, daleko [A7]od domova
