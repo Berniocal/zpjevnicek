@@ -4,7 +4,7 @@
 {songbook: Koledy | 12}
 
 [G]Půjdem spolu do Betléma
-[A7]dujdaj [D]dujdaj dujdaj dá
+dujdaj dujdaj [A7]dujdaj [D]dá
 
 {start_of_chorus}
 [C]Ježíš[D7]ku [G]paná[Em]čku
@@ -14,7 +14,7 @@
 {end_of_chorus}
 
 [G]A ty Janku na píšťalku:
-[A7]dudli [D]tudli dudli dá
+dudli tudli [A7]dudli [D]dá
 
 {start_of_chorus}
 [C]Ježíš[D7]ku [G]paná[Em]čku
@@ -24,7 +24,7 @@
 {end_of_chorus}
 
 [G]Začni Kubo na ty dudy:
-[A7]dujdaj [D]dujdaj dujdaj dá
+dujdaj dujdaj [A7]dujdaj [D]dá
 
 {start_of_chorus}
 [C]Ježíš[D7]ku [G]paná[Em]čku
@@ -34,7 +34,7 @@
 {end_of_chorus}
 
 [G]A ty Mikši na housličky:
-[A7]hudli [D]tydli hudli dá
+hudli tydli [A7]hudli [D]dá
 
 {start_of_chorus}
 [C]Ježíš[D7]ku [G]paná[Em]čku
@@ -44,7 +44,7 @@
 {end_of_chorus}
 
 [G]A ty Vávro na tu basu:
-rumrum rumrum rumrum dá
+rumrum rumrum [A7]rumrum [D]dá
 
 {start_of_chorus}
 [C]Ježíš[D7]ku [G]paná[Em]čku

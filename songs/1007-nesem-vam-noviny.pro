@@ -9,7 +9,7 @@
 [G]slyšte je pilně a neo[D7]mylně
 [G]rozjí[D7]mejt[G]e
 
-[G]Synáčk[C]a zr[G]odil[C]a č[G]istá [D7]Pa[G]nna
+[G]Syná[C]čka [G]zrodi[C]la [G]čistá [D7]Pan[G]na
 [G]v jesli[C]čky [G]vloži[C]la [G]Krista [D7]Pá[G]na
 [G]ovinula jej, zavi[D7]nula jej
 [G]ovinula jej, zavi[D7]nula jej

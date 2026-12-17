@@ -9,7 +9,7 @@
 [C]pjeje [G]ti v [C]lás[G]ce [C]ce[F]lý [G]ráj, [Dm]pozems[G]ký [C]lůh
 
 [G]Dřímej, [G7]to [C]matky [G]žádost [C]je, [Dm]holu[G]bič[C]ko
-[G]v tob[G7]ě s[C]e duš[G]e ra[C]duje[Dm], ó p[G]erl[C]ičko
+v [G]tobě [G7]se [C]duše [G]radu[C]je, [Dm]ó per[G]lič[C]ko
 [C]nebe[G]sa [C]chvá[G]lu [C]pě[F]jí [G]tvou, [Am]slávu [D]a [G]čest
 [C]vele[G]bí [C]te[G]be [C]kaž[F]dý [G]tvor, [Dm]tisí[G]ce [C]hvězd
 

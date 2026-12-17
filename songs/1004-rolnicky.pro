@@ -8,13 +8,13 @@
 kdo pak [G]vám dal [D]hlas?
 [G]Kašpárek [D]maličký [E]nebo děda [A]Mráz?
 [D]Rolničky, rolničky, co to [G]zvoní v [D]nich?
-Maminčiny písničky Vánoce a sníh
+[G]Maminčiny [D]písničky [A]Vánoce a [D]sníh[A7]
 {end_of_chorus}
 
 [D]Sláva už je sníh, jedem na sa[G]ních,
 [Em]kluci křičí, [A]zvonek zní,
 [A7]jenom táta [D]ztich.
-[G]Kouká na syna, uši napíná,
+Kouká na syna, uši napí[G]ná,
 [Em]co to slyší v [A]rolničkách? [A7]Na co
 vzpomí[D]ná?[A7]
 
@@ -23,12 +23,12 @@ vzpomí[D]ná?[A7]
 kdo pak [G]vám dal [D]hlas?
 [G]Kašpárek [D]maličký [E]nebo děda [A]Mráz?
 [D]Rolničky, rolničky, co to [G]zvoní v [D]nich?
-Maminčiny písničky Vánoce a sníh
+[G]Maminčiny [D]písničky [A]Vánoce a [D]sníh[A7]
 {end_of_chorus}
 
 [D]Zvonky dětských let, rozezvoňte [G]svět,
 [Em]těm co už jsou [A]dospělí, [A7]ať je znova [D]pět!
-[G]Zvoňte z lehýnka stačí chvilinka:
+Zvoňte z lehýnka stačí chvili[G]nka:
 [Em]vzpomínka jak [A]rolničky, v [A7]srdci zaci[D]nká.[A7]
 
 {start_of_chorus}
@@ -36,5 +36,5 @@ Maminčiny písničky Vánoce a sníh
 kdo pak [G]vám dal [D]hlas?
 [G]Kašpárek [D]maličký [E]nebo děda [A]Mráz?
 [D]Rolničky, rolničky, co to [G]zvoní v [D]nich?
-Maminčiny písničky Vánoce a sníh
+[G]Maminčiny [D]písničky [A]Vánoce a [D]sníh[A7]
 {end_of_chorus}

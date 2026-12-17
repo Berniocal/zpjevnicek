@@ -8,7 +8,7 @@
 [G]Z života [C]či[D]sté[G]ho, z rodu krá[C]lovs[D]ké[G]ho
 [G7]nám [C]nám [G]na-[C]ro-[D]dil [G]se
 
-[G]Jenž pro[Em]ro[A7]ko[D]vá[G]n [D]jest, [A7]veselme [D]s[D7]e
+[G]Jenž pro[Em]ro[A7]ko[D]ván[G] [D]jest, [A7]veselme [D]se[D7]
 [G]ten [C]na svět po[G]slán [D]jest, [G]ra[C]duj[D]me [G]se
 [G]Z života [C]či[D]sté[G]ho, z rodu krá[C]lovs[D]ké[G]ho
 [G7]nám [C]nám [G]na-[C]ro-[D]dil [G]se
