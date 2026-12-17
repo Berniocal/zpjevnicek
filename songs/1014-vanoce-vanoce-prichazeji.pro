@@ -5,9 +5,9 @@
 
 {start_of_chorus}
 [G]Vánoce, Vánoce [D7]přicházejí
-[G]zpívejme přátelé
-[G]po roce Vánoce, [D7]Vánoce přicházejí
-[G]šťastné a veselé
+zpívejme přáte[G]lé
+po roce [G]Vánoce, Vánoce [D7]přicházejí
+šťastné a vese[G]lé
 {end_of_chorus}
 
 [D]Proč si děda říci nedá
@@ -21,9 +21,9 @@
 
 {start_of_chorus}
 [D7]Jé, [G]Vánoce, Vánoce [D7]přicházejí
-[G]zpívejme přátelé
-[G]po roce Vánoce, [D7]Vánoce přicházejí
-[G]šťastné a veselé
+zpívejme přáte[G]lé
+po roce [G]Vánoce, Vánoce [D7]přicházejí
+šťastné a vese[G]lé
 {end_of_chorus}
 
 [D]Bez prskavek tvrdil Slávek
@@ -37,9 +37,9 @@
 
 {start_of_chorus}
 [D7]Jé, [G]Vánoce, Vánoce [D7]přicházejí
-[G]zpívejme přátelé
-[G]po roce Vánoce, [D7]Vánoce přicházejí
-[G]šťastné a veselé
+zpívejme přáte[G]lé
+po roce [G]Vánoce, Vánoce [D7]přicházejí
+šťastné a vese[G]lé
 {end_of_chorus}
 
 [D]Jednou v roce na Vánoce
@@ -53,15 +53,15 @@
 
 {start_of_chorus}
 [D7]Jé, [G]Vánoce, Vánoce [D7]přicházejí
-[G]zpívejme přátelé
-[G]po roce Vánoce, [D7]Vánoce přicházejí,
-[G]šťastné a veselé
+zpívejme přáte[G]lé
+po roce [G]Vánoce, Vánoce [D7]přicházejí,
+šťastné a vese[G]lé
 {end_of_chorus}
 
 [D]A když sní se, co je v míse
 [A7]televizor [D]pustíme
-[D]v jizbě dusné všechno usne
-[A7]k blaženost[D]i [A7]mé
+v [D]jizbě dusné všechno usne
+k [A7]blaženosti [D]mé[A7]
 [D]Mně se taky klíží zraky
 [A7]bylo toho [D]trochu moc
 [D]máme na rok na klid nárok
@@ -69,7 +69,7 @@
 
 {start_of_chorus}
 [E7]Jé, [A]Vánoce, Vánoce [E7]přicházejí
-[A]zpívejme přátelé
-[A]po roce Vánoce, [E7]Vánoce přicházejí,
-[A]šťastné a veselé
+zpívejme přáte[A]lé
+po roce [A]Vánoce, Vánoce [E7]přicházejí,
+šťastné a vese[A]lé
 {end_of_chorus}

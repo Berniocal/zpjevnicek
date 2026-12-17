@@ -4,26 +4,26 @@
 {songbook: Koledy | 1}
 
 [C]Jak jsi krásné, [Dm]nevi[C]ňátko
-[G7]vpro[C]střed bídy nebožátko
-[Dm]Před [C]tebou padáme
-[G7]dary s[C]vé skládáme
+vprostřed bídy [G7]nebo[C]žátko
+Před tebou [Dm]padá[C]me
+dary své [G7]skládá[C]me
 
 [C]Já ti nesu dvě [Dm]ko[C]žičky
-[G7]by zah[C]řály tvé nožičky
-[Dm]Já zas [C]trochu mlíčka
-[G7]by kve[C]tla tvá líčka
+by zahřály [G7]tvé no[C]žičky
+Já zas tro[Dm]chu mlí[C]čka
+by kvetla [G7]tvá lí[C]čka
 
 [C]Já ti nesu [Dm]vese[C]lého
-[G7]beránk[C]a ze stáda svého
-[Dm]s ním s[C]i můžeš hráti
-[G7]libě [C]žertovati
+beránka ze [G7]stáda [C]svého
+s ním si mů[Dm]žeš hrá[C]ti
+libě žer[G7]tova[C]ti
 
 [C]A co my ti [Dm]nuzní [C]dáme?
-[G7]Darov[C]at ti, co nemáme
-[Dm]my t[C]i zadudáme
-[G7]písně [C]zazpíváme
+Darovat ti, [G7]co ne[C]máme
+my ti za[Dm]dudá[C]me
+písně za[G7]zpívá[C]me
 
 [C]Pastuškové [Dm]mu du[C]dají
-[G7]zvuky [C]dud se rozléhají
-[Dm]slavn[C]ě dudy dují
-[G7]všich[C]ni prozpěvují
+zvuky dud se [G7]rozlé[C]hají
+slavně du[Dm]dy du[C]jí
+všichni pro[G7]zpěvu[C]jí
