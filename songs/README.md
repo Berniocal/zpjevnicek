@@ -14,6 +14,15 @@ Nové písničky s textem a akordy ukládáme do `songs/` ve formátu ChordPro (
 
 8. **Po nasazení označ píseň zeleně v Google seznamu.** Zkontroluj všechny její výskyty ve sloupcích Zpěvníček 1, Zpěvníček 2 i Hlahol 1 + 2. Změň jen barvu buňky u potvrzené shody (pozor na stejné názvy různých písní). Píseň v seznamu nedoplňuj automaticky, pokud tam ještě není a uživatel o to nepožádal.
 
+## Povinná hudební kontrola před přidáním
+
+Proveď ji **u každé písně**, i když se importuje celý list nebo zpěvníček:
+
+1. Najdi stejnou zpívanou verzi a doprovod. Projdi sloky, refrény i mezihry od začátku do konce. Porovnej **sled i druh akordů** (např. G, G7 a Gm nejsou totéž) a ověř, že v opakování nic nechybí. U odlišných aranží nekombinuj doprovody naslepo.
+2. Ověř v notách, nahrávce nebo ve spolehlivém zápisu, **na které slovo či slabiku se každý akord mění**. Akord v ChordPro vlož bezprostředně před ni, i uvnitř slova. Mezery a sloupce z tabulky jsou jen vodítko, ne důkaz. Nepřesouvej změnu automaticky na začátek slova nebo řádku. Po zalomení znovu zkontroluj ukotvení.
+3. Při transpozici posuň o stejný počet půltónů všechny akordy i basový tón za lomítkem. Zachovej typ akordu (mol, septima apod.), zamýšlené změny tóniny a český zápis B/H.
+4. V náhledu ověř, že značky skutečně sedí nad příslušnou slabikou a text je čitelný i na mobilu. Nejasný akord nebo místo označ k ověření, nejistý doprovod nevydávej za potvrzený. Samotný úspěšný import nebo kontrola formátu tuto kontrolu nenahrazují.
+
 ## Sloky, refrény a mezihry na obrazovce
 
 Odděl přirozené části jedním prázdným řádkem. Do znějícího textu nepiš
