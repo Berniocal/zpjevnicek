@@ -8,13 +8,13 @@
 {end_of_intro}
 
 [E]Hulákat na lesy kdesi v chráněných
-kra[A7]jinách,
-v snách i v peřinách,
+[E]kra[A7]jinách,
+[A7]v snách i v peřinách,
 [E]v bezprostřední blízkosti lítosti se
 [A7]vracím přes mosty,
-kde bouří řeka a [E]čeká,
-až pohltí člověka v celé jeho kráse [A7]a
-nepochopitelnosti,
+[A7]kde bouří řeka a [E]čeká,
+[E]až pohltí člověka v celé jeho kráse [A7]a
+[A7]nepochopitelnosti,
 [E]zdá se, že jsme hosty ve zlých ča[A7]sech.
 
 [E]  [A7]
