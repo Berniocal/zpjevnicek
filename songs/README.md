@@ -23,6 +23,12 @@ Proveď ji **u každé písně**, i když se importuje celý list nebo zpěvní�
 3. Při transpozici posuň o stejný počet půltónů všechny akordy i basový tón za lomítkem. Zachovej typ akordu (mol, septima apod.), zamýšlené změny tóniny a český zápis B/H.
 4. V náhledu ověř, že značky skutečně sedí nad příslušnou slabikou a text je čitelný i na mobilu. Nejasný akord nebo místo označ k ověření, nejistý doprovod nevydávej za potvrzený. Samotný úspěšný import nebo kontrola formátu tuto kontrolu nenahrazují.
 
+## YouTube nahrávka ke každé nové písni
+
+1. U každé nové písně, i při hromadném importu, vyhledej veřejnou nahrávku přímo na YouTube. Přednost má oficiální kanál interpreta, souboru nebo vydavatele. Když není k dispozici, použij jinou spolehlivě ověřenou nahrávku.
+2. Ověř, že video odpovídá skladbě a zvolené verzi (název, interpret nebo tradice, jazyk a zpívaný text); u stejně pojmenovaných písní nehádej. Dej přednost samostatné nahrávce před směsí nebo návodem. Zkontroluj, že je veřejná a jde přehrát ve vloženém přehrávači, ne pouze na YouTube.
+3. Připiš video ID ke správnému katalogovému ID do `data/song-videos.json`, ostatní videa neměň. Na webu ověř, že se otevře správný záznam. Pokud spolehlivá shoda není nebo vložení není povolené, nepřiřazuj náhodné video: ponech hledání a zapiš píseň do `data/song-videos-unmatched.json` k ověření. Nahrávka může být v jiné tónině; kvůli videu neměň schválené akordy ani posouvání textu.
+
 ## Sloky, refrény a mezihry na obrazovce
 
 Odděl přirozené části jedním prázdným řádkem. Do znějícího textu nepiš
