@@ -2951,6 +2951,17 @@
     }
   },
   {
+    "id": "420-asijat-a-eva-tomas-klus",
+    "number": 420,
+    "title": "AsiJat a Eva",
+    "author": "Tomáš Klus",
+    "file": "songs/420-asijat-a-eva-tomas-klus.pro",
+    "type": "chordpro",
+    "books": {
+      "Já, písničkář I": 22
+    }
+  },
+  {
     "id": "1001-jak-jsi-krasne-nevinatko",
     "number": 1001,
     "title": "Jak jsi krásné, neviňátko",
