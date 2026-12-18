@@ -51,4 +51,4 @@ všechny [Gm]pá[F]ny ať vezme [C]ďas![A7]
 [F]má hlava zšedla pod [C]tíhou [F]let,
 [Gm]každého zdravím [F]větou všech [C]vět:
 [Dm]omnia [C]vincit [Dm]Amor,
-[Dm]omnia [C]vincit [Dm]Amor…“
+omnia [C]vincit [Dm]Amor…“

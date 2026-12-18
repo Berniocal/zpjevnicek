@@ -5,7 +5,7 @@
 
 [C]Lach lach[F][C]
 [Am]lach lach[G][C]
-[C]lach lach[F][C]
+lach lach[F][C]
 [Am]lach lach[G][C]
 
 [C]Jedna lachtaní [F]rodi[C]na
@@ -19,12 +19,12 @@ a [Am]pro každého koupil pytlík [G]araší[C]dů
 
 [C]Lach lach [F]mm [C]mm
 [Am]lach lach [G]mm [C]mm
-[C]lach lach [F]mm [C]mm
+lach lach [F]mm [C]mm
 [Am]lach lach [G]mm [C]mm
 
 [C]Na jižním pólu je [F]nehez[C]ky
 a tak [Am]lachtani si vyjeli na [G]grote[C]sky
-[C]těšili se, jak bude [F]vese[C]lo
+těšili se, jak bude [F]vese[C]lo
 když [Am]zazněl gong a v sále se [G]setmě[C]lo
 [G]co to ale vidí jejich [C]lachtaní zraky
 [G]sníh a mráz a [C]sněhové [G]mraky
@@ -33,12 +33,12 @@ dnes [Am]dáváme film Ze života [G]lachta[C]nů
 
 [C]Lach lach [F]jéé [C]ééé
 [Am]lach lach [G]jéé [C]ééé
-[C]lach lach [F]jéé [C]ééé
+lach lach [F]jéé [C]ééé
 [Am]lach lach [G]jéé [C]ééé
 
 [C]Táta lachtan vyskočil ze [F]seda[C]dla
 [Am]nevídaná zlost ho [G]popa[C]dla
-[C]proto jsem se netrmácel [F]přes celý [C]svět
+proto jsem se netrmácel [F]přes celý [C]svět
 abych [Am]tady v kině mrznul jak [G]turecký [C]med
 [G]tady zima doma zima [C]všude jen chlad
 [G]kde má chudák lachtan [C]relaxo[G]vat?
@@ -47,7 +47,7 @@ abych [Am]tady v kině mrznul jak [G]turecký [C]med
 
 [C]Lach lach [F]jéé [C]ééé
 [Am]lach lach [G]jéé [C]ééé
-[C]lach lach [F]jéé [C]ééé
+lach lach [F]jéé [C]ééé
 [Am]lach lach [G]jéé [C]ééé
 
 [C]Tahle lachtaní [F]rodi[C]na

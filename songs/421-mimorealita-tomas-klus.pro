@@ -30,24 +30,24 @@
 {start_of_chorus}
 [D]Že trošku [G]bloudím mimorealitou,
 [D]že lidi [Em]v běžným světě šedivý jsou. [C]
-[C]Už tak nějak [G]tuším,
-[G]že to nebude sn[D]adná úloha,
-[D]m[Em]ít mě za syna. [C]
+Už tak nějak [G]tuším,
+že to nebude sn[D]adná úloha,
+m[Em]ít mě za syna. [C]
 {end_of_chorus}
 
 {start_of_chorus}
 [G] [D]Že trošku [G]bloudím mimorealitou,
 [D]že lidi [Em]v běžným světě šedivý jsou. [C]
-[C]Už tak nějak [G]tuším,
-[G]že to nebude sn[D]adná úloha,
-[D]m[Em]ít mě za syna. [C]
+Už tak nějak [G]tuším,
+že to nebude sn[D]adná úloha,
+m[Em]ít mě za syna. [C]
 {end_of_chorus}
 
 {start_of_bridge}
-[C]Lampu [G]zhasínáš, jdeš sp[D]át
-[D]a zítra [Em]zase na šestou. [C]
-[C]A i když [G]prší, musíš vst[D]át,
-[D]já mám tě, jsi [Em]můj kus nebe. [C]
+Lampu [G]zhasínáš, jdeš sp[D]át
+a zítra [Em]zase na šestou. [C]
+A i když [G]prší, musíš vst[D]át,
+já mám tě, jsi [Em]můj kus nebe. [C]
 {end_of_bridge}
 
 {start_of_tab}
@@ -71,36 +71,36 @@
 [Em]Sama [C]víš dobře, že to [G]neumím [D]vzdát.
 [Em]Zas bude [Cadd9]líp, prý stačí [G]jen vytr[D]vat.
 [Em]Člověk [C]si velmi snadno [G]dosáhne [D]na dno,
-[D]ale [Em]musí se [Cadd9]rvát. [G]
+ale [Em]musí se [Cadd9]rvát. [G]
 [D]A pak s [Em]hrdostí [Cadd9]vstát. [G] [D]
 {end_of_verse}
 
 {start_of_chorus}
-[D]Že trošku [G]bloudím mimorealitou,
+Že trošku [G]bloudím mimorealitou,
 [D]že lidi [Em]v běžným světě šedivý jsou. [C]
-[C]Už tak nějak [G]tuším,
-[G]že to nebude sn[D]adná úloha,
-[D]m[Em]ít mě za syna. [C]
+Už tak nějak [G]tuším,
+že to nebude sn[D]adná úloha,
+m[Em]ít mě za syna. [C]
 {end_of_chorus}
 
 {start_of_chorus}
 [G] [D]Že trošku [G]bloudím mimorealitou,
 [D]že lidi [Em]v běžným světě šedivý jsou. [C]
-[C]Už tak nějak [G]tuším,
-[G]že to nebude sn[D]adná úloha,
-[D]m[Em]ít mě za syna. [C]
+Už tak nějak [G]tuším,
+že to nebude sn[D]adná úloha,
+m[Em]ít mě za syna. [C]
 {end_of_chorus}
 
 {start_of_bridge}
-[C]Lampu [G]zhasínáš, jdeš sp[D]át
-[D]a zítra [Em]zase na šestou. [C]
-[C]A i když [G]prší, musíš vst[D]át,
-[D]já mám tě, jsi [Em]můj kus nebe. [C]
+Lampu [G]zhasínáš, jdeš sp[D]át
+a zítra [Em]zase na šestou. [C]
+A i když [G]prší, musíš vst[D]át,
+já mám tě, jsi [Em]můj kus nebe. [C]
 {end_of_bridge}
 
 {start_of_bridge}
-[C]Lampu [G]zhasínáš, jdeš sp[D]át
-[D]a zítra [Em]zase na šestou. [C]
-[C]A i když [G]prší, musíš vst[D]át,
-[D]já mám tě, jsi [Em]můj kus nebe. [C] [G]
+Lampu [G]zhasínáš, jdeš sp[D]át
+a zítra [Em]zase na šestou. [C]
+A i když [G]prší, musíš vst[D]át,
+já mám tě, jsi [Em]můj kus nebe. [C] [G]
 {end_of_bridge}

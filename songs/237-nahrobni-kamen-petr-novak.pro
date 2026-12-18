@@ -35,4 +35,4 @@ Všem lidem [Am]rozdala [C]svou lásku a [D]sílu,
 a čerstvé [C]růže [F]jsem tam [C]dal.
 Pak jsem se [Am]pomodlil [C]a zašeptal [D]ámen
 a svoji [C]píseň [F]jsem jí [C]hrál.
-[C]A-a-a-[F]a-a-a-[C]a.
+A-a-a-[F]a-a-a-[C]a.
