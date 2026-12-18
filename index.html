@@ -364,14 +364,15 @@ let lyrics = new Map(), lyricsRequest = null, lyricsReady = false;
 function findSongs(term,options={}){
   if(term.trim()&&!lyricsRequest){
     // Name results render immediately even on slow or offline connections.
-    lyricsRequest=fetch('/zpjevnicek/data/song-search.json')
+    const request=fetch('/zpjevnicek/data/song-search.json', { cache: 'no-store' })
       .then(res=>res.ok?res.json():null)
       .then(entries=>{
-        if(!entries||Array.isArray(entries)||typeof entries!=='object')return;
+        if(lyricsRequest!==request||!entries||Array.isArray(entries)||typeof entries!=='object')return;
         lyrics=asLyricsIndex(entries);lyricsReady=true;
         if(q.value.trim())renderMain();
         if(dlgAdd.open&&addQuery.value.trim())renderAddResults(addQuery.value);
       }).catch(()=>{});
+    lyricsRequest=request;
   }
   return searchSongs(songs,term,{lyrics,...options});
 }
@@ -442,11 +443,53 @@ function tryImportFromHash(){
 }
 
 /* ------- načtení písní ------- */
+let catalogBody = '', catalogRequest = null, catalogLastCheck = 0;
+async function readCatalog(){
+  if(catalogRequest) return catalogRequest;
+  catalogLastCheck = Date.now();
+  catalogRequest = (async ()=>{
+    try {
+      const res = await fetch('/zpjevnicek/data/songs.json', { cache: 'no-store' });
+      if(!res.ok) return false;
+      const body = await res.text();
+      if(body === catalogBody) return false;
+      const next = JSON.parse(body);
+      // The offline worker can return an empty array when it has no cache.
+      if(!Array.isArray(next) || !next.length) return false;
+      const changed = Boolean(catalogBody);
+      catalogBody = body;
+      songs = next;
+      if(changed){
+        lyricsRequest = null;
+        lyricsReady = false;
+      }
+      return true;
+    } catch { return false; }
+  })().finally(()=>{ catalogRequest = null; });
+  return catalogRequest;
+}
+
+let catalogLoaded = false;
+async function refreshVisibleCatalog(force=false){
+  if(!catalogLoaded || document.hidden || !navigator.onLine) return;
+  if(!force && Date.now() - catalogLastCheck < 15000) return;
+  if(!await readCatalog()) return;
+  const selected = bookSel?.value || '';
+  buildBookSelect();
+  if(bookSel && Array.from(bookSel.options).some(option=>option.value===selected)) bookSel.value=selected;
+  renderMain();
+  if(CUR_PL && V_DETAIL.classList.contains('active')) renderPlaylistDetail();
+  if(dlgAdd.open) renderAddResults(addQuery.value);
+}
+window.addEventListener('focus',()=>refreshVisibleCatalog());
+window.addEventListener('pageshow',event=>{ if(event.persisted) refreshVisibleCatalog(true); });
+document.addEventListener('visibilitychange',()=>refreshVisibleCatalog());
+window.addEventListener('online',()=>refreshVisibleCatalog(true));
+setInterval(refreshVisibleCatalog, 60000);
+
 async function load(){
-  try{
-    const res = await fetch('/zpjevnicek/data/songs.json', { cache: 'no-store' });
-    songs = await res.json();
-  }catch(e){ songs = []; }
+  await readCatalog();
+  catalogLoaded = true;
 
   loadPlaylists();
   renderPlaylistList();
@@ -483,7 +526,7 @@ function buildBookSelect(){
     }
   });
   const options = [
-    `<option value="">Zpěvníky</option>`,
+    `<option value="">Všechny zpěvníky</option>`,
     ...Array.from(set).sort((a,b)=>a.localeCompare(b, 'cs')).map(name =>
       `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`
     )
