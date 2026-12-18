@@ -77,6 +77,11 @@ async function inspect(){
 }
 let cachedRows=null;
 const chartChord=token=>token.trim()&&!/^\|+$/.test(token);
+const startsWithChord=node=>{
+ const first=[...node.querySelectorAll('.ly')][0];
+ // The renderer makes a separate span for any lyric before the first chord.
+ return !first||!first.textContent.trim()||Boolean(first.parentElement?.querySelector?.('.ch')?.textContent?.trim());
+};
 function ordinaryRows(nodes){
  let result=[];let barrier=false,sectionStart=false;
  for(const node of nodes){
@@ -93,7 +98,7 @@ function ordinaryRows(nodes){
    if(chords.length||raw.trim())barrier=true;
    continue;
   }
-  result.push({node,raw,tokens,chords,barrier,sectionStart,instrumental,sourceRow:Number(node.dataset.singRow)});
+  result.push({node,raw,tokens,chords,barrier,sectionStart,instrumental,changeAtStart:startsWithChord(node),sourceRow:Number(node.dataset.singRow)});
   barrier=false;sectionStart=false;
  }
  // Instrumental rows carry the chord sequence through introductions and breaks.
@@ -255,7 +260,8 @@ function guitarProbe(end=written){
  const hint=bpm();
  const upcoming=d.canUseRapid(hint)&&seq.synchronized&&seq.offset>=0?seq.ahead(lyrics,seq.row,seq.offset,seq.current,1)[0]:null;
  const expected=upcoming&&upcoming.row<=seq.row+1?upcoming.id:null;
- const change=d.push(guitar.sample,time,expected,hint,localHarmony(seq,lyrics));
+ const guide=localHarmony(seq,lyrics);
+ const change=d.push(guitar.sample,time,expected,hint,guide);
  const fresh=d.stable!==null&&d.vote===d.stable&&d.last!==null&&time-d.last<=.33;
  if(!fresh){
   if(guitar.support)applyVoiceSupport(lyrics);
@@ -267,7 +273,7 @@ function guitarProbe(end=written){
   guitar.observed=d.stable;
  }
  const reliable=change?.confirmed===true||d.reliable===true;
- let index=seq.hear(d.stable,lyrics,time,reliable);
+ let index=seq.hear(d.stable,lyrics,time,reliable,!changed||!reliable||d.supportsSkip(guitar.sample,guide,d.stable));
  if(seq.synchronized&&seq.current===d.stable){
   guitar.harmonyAt=time;
  }

@@ -139,7 +139,13 @@ export function stepFromCtc(data,frameCount,rawLabels,lines,cursor,afterFrame=0,
  const checked=neighborhood[hit.i].slice(0,hit.h.begin).replace(/ /g,'').length+hit.h.letters;
  const fraction=Math.min(1,checked/Math.max(1,cleanRows[hit.i].length));
  const span=neighborhood[hit.i].slice(hit.h.begin,hit.h.end).replace(/ /g,'');
- const strong=!hit.repeatsCurrent&&hit.i<=4&&hit.h.letters>=10&&hit.h.pieces>=3&&hit.h.lag<=12&&hit.h.score>=7.7&&
+ // A complete, distinctive short *next* line is strong evidence too.
+ // Keep stricter thresholds for partial words and longer forward jumps.
+ const shortComplete=hit.i===1&&cleanRows[hit.i].length>=6&&cleanRows[hit.i].length<=9&&
+  hit.h.begin<=1&&hit.h.end===neighborhood[hit.i].length&&hit.h.letters===cleanRows[hit.i].length&&
+  hit.h.pieces>=2&&hit.h.score>=5.4&&hit.h.lag<=9;
+ const longDistinct=hit.i<=4&&hit.h.letters>=10&&hit.h.pieces>=3&&hit.h.lag<=12&&hit.h.score>=7.7;
+ const strong=!hit.repeatsCurrent&&(shortComplete||longDistinct)&&
   span.length-hit.h.letters<=1&&!cleanRows.some((row,j)=>j!==hit.i&&row.includes(span))&&
   !matches.slice(1).some(rival=>Math.abs(rival.h.edge-hit.h.edge)<=4&&rival.rank>=hit.rank-.8);
  return {anchor:hit.repeatsCurrent&&!repeatPrimed?null:cursor+hit.i,repeatPrimed:true,edge:after+hit.h.edge,fraction,strong};

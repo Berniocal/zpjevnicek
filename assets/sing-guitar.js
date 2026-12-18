@@ -18,7 +18,7 @@ export function chordId(symbol){
 // Consecutive identical markers are one harmonic segment, even across lines.
 // Nothing moves the cursor until the next written distinct harmony is heard.
 export class ChordSequence {
- reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.pending=null;this.synchronized=false;}
+ reset(index=0){this.row=index;this.offset=-1;this.current=null;this.last=null;this.pending=null;this.synchronized=false;this.lockTime=null;this.intervals=[];}
  followVoice(index,lines,chord){
   const line=lines[index];
   if(!line||(index===this.row&&this.synchronized))return;
@@ -51,7 +51,10 @@ export class ChordSequence {
  sharedSection(lines){
   const next=lines[this.row+1],here=lines[this.row];
   if(!this.synchronized||this.current==null||this.offset<0||!here||!next?.sectionStart||next.barrier||next.instrumental||here?.instrumental)return null;
-  if(next.chords[0]!==this.current||!here.chords.slice(this.offset).every(c=>c===this.current))return null;
+  // A held chord need not be reprinted on a new line. A later
+  // chord on the new row does not rule out a held pickup.
+  if(!here.chords.slice(this.offset).every(c=>c===this.current))return null;
+  if(next.chords.length&&next.chords[0]!==this.current&&next.changeAtStart!==false)return null;
   return this.row+1;
  }
  ahead(lines,row,offset,previous,limit){
@@ -68,12 +71,24 @@ export class ChordSequence {
   }
   return out;
  }
- lock(at){
+ overtakeReady(time){
+  if(this.lockTime===null||this.intervals.length<3)return true;
+  const median=[...this.intervals].sort((a,b)=>a-b)[Math.floor(this.intervals.length/2)];
+  return time-this.lockTime>=Math.min(.85,Math.max(.15,median*.52));
+ }
+ lock(at,time=null){
+  if(Number.isFinite(time)){
+   const interval=this.lockTime===null?null:time-this.lockTime;
+   if(interval!==null&&interval>=.12&&interval<=3.5){
+    this.intervals.push(interval);if(this.intervals.length>7)this.intervals.shift();
+   }else if(interval!==null&&interval>3.5)this.intervals=[];
+   this.lockTime=time;
+  }
   const moved=this.row!==at.row;
   this.row=at.row;this.offset=at.offset;this.current=at.id;this.synchronized=true;this.pending=null;
   return moved?at.row:null;
  }
- hear(chord,lines,time=0,confirmedChange=false){
+ hear(chord,lines,time=0,confirmedChange=false,independentSkip=true){
   if(chord==null||chord===this.last||!lines[this.row])return null;
   this.last=chord;
   if(chord===this.current){
@@ -81,26 +96,26 @@ export class ChordSequence {
   }
   if(this.offset<0){
    const line=lines[this.row],start=line.chords.length?line.chords[0]:(!line.barrier?lines[this.row-1]?.chords.at(-1):null);
-   if(chord===start)return this.lock({id:chord,row:this.row,offset:line.chords.length?0:-1});
+   if(chord===start)return this.lock({id:chord,row:this.row,offset:line.chords.length?0:-1},time);
   }
   const next=this.ahead(lines,this.row,this.offset,this.current,3);
-  if(next[0]?.id===chord&&(this.synchronized||confirmedChange&&this.offset>=0))return this.lock(next[0]);
+  if(next[0]?.id===chord&&(this.synchronized||confirmedChange&&this.offset>=0))return this.lock(next[0],time);
   // Opening/tapping a song mid-line need not wait for its first chord to recur.
   if(this.offset<0&&confirmedChange){
    const here=next.filter(at=>at.row===this.row&&at.id===chord);
-   if(here.length===1)return this.lock(here[0]);
+   if(here.length===1)return this.lock(here[0],time);
   }
   if(this.pending&&time-this.pending.time<=2.4){
    const fits=this.pending.matches.map(at=>this.ahead(lines,at.row,at.offset,at.id,1)[0]).filter(at=>at?.id===chord);
-   if(fits.length===1)return this.lock(fits[0]);
+   if(fits.length===1)return this.lock(fits[0],time);
   }
   // Recover at most two skipped markers. Two distinct matching chords
   // are required; never jump across headings or unknown chord symbols.
   const matches=next.filter(at=>at.id===chord&&(this.offset>=0||at.row===this.row));
   // A confident acoustic change can recover one missed marker nearby.
   // Never infer a change from waiting, or jump beyond the next line.
-  if(confirmedChange&&this.offset>=0&&matches.length===1&&next.indexOf(matches[0])<=1&&matches[0].row<=this.row+1)
-   return this.lock(matches[0]);
+  if(confirmedChange&&independentSkip&&this.overtakeReady(time)&&this.offset>=0&&matches.length===1&&next.indexOf(matches[0])<=1&&matches[0].row<=this.row+1)
+   return this.lock(matches[0],time);
   this.pending=matches.length?{time,matches}:null;
   this.synchronized=false;
   return null;
@@ -267,9 +282,10 @@ function lowFundamentals(power){
 export function localHarmony(sequence,lines){
  const here=lines[sequence.row];
  if(!here)return null;
- const matches=sequence.ahead(lines,sequence.row,sequence.offset,sequence.current,sequence.offset<0?2:1)
+ const matches=sequence.ahead(lines,sequence.row,sequence.offset,sequence.current,2)
   .filter(mark=>mark.row<=(sequence.offset<0?sequence.row:sequence.row+1));
- return matches.length?{current:sequence.current,targets:matches.map(mark=>mark.id)}:null;
+ return matches.length?{current:sequence.current,targets:matches.slice(0,sequence.offset<0?2:1).map(mark=>mark.id),
+  alternate:sequence.offset<0?null:matches[1]?.id??null}:null;
 }
 export class ChordDetector {
  constructor(templates=GUITAR_TEMPLATES){
@@ -360,6 +376,12 @@ export class ChordDetector {
   candidates.sort((a,b)=>b.score-a.score);
   const best=candidates[0];
   return best&&(!candidates[1]||best.score-candidates[1].score>=.09)?{id:best.id,profile:f.profile}:null;
+ }
+ supportsSkip(input,guide,chord){
+  // A full-spectrum label on its own can be a sung note over the held chord.
+  // Forward-skipping an expected marker needs independent low notes.
+  if(!guide||chord!==guide.alternate||guide.targets.includes(chord))return true;
+  return this.guidedHarmony(input,{current:guide.current,targets:[chord]})?.id===chord;
  }
  canUseRapid(bpm=null){
   return this.rapidCount>=3||this.rapidCount>=1&&hintFitsChordInterval(bpm,this.lastInterval);
