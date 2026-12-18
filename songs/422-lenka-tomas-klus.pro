@@ -1,9 +1,11 @@
 {title: Lenka}
 {artist: Tomáš Klus}
 {key: C#m}
-{songbook: Já, písničkář I | 24}
+{number: 422}
+{youtube: DowgGgg2OVQ}
 {chord_reference: https://plnyzpevnik.cz/zpevnik/tomas-klus/lenka}
 {arrangement_note: Závěrečný refrén ověřen z dodané albové nahrávky; N.C. označuje skutečné ukončení doprovodu na poslední slabice.}
+{book: Já, písničkář I = 24}
 
 {start_of_verse}
 [C#m]Já budu tím, kdo se [E]v posledních
@@ -48,28 +50,28 @@ dvě [A]snivé děti
 {end_of_chorus}
 
 {start_of_verse}
-[C#m]Lenka, náplast na bole[E]ní hlavy,
-noční osvětlení Prahy,
-[A]vše skutečné,
-[G#]jak říká, stejně [C#m]není věčné.
+[C#m]Lenka, náplast na bolení h[E]lavy,
+noční osvětlení [A]Prahy,
+vše skutečné,
+jak [G#]říká, stejně není věčné.[C#m]
 
-A když jí [E]víno zbarví tváře,
-říká ano bez faráře,
-[A]když kusem celofánu
-[G#]zdobí k ránu sva[C#m]tobránu.
+A když jí víno zbarví [E]tváře,
+říká ano bez fa[A]ráře,
+když kusem celofánu
+[G#]zdobí k ránu svatobránu.
 
-Svírá mý [E]svědomí jak zbraně,
-když moje třesoucí se dlaně
-[A]jí bloudí tělem
-[G#]k místům určení, [C#m]ne, není.
+[C#m]Svírá mý svědomí jak [E]zbraně,
+když moje třesoucí se [A]dlaně
+jí bloudí tělem
+[G#]k místům určení, ne, není.
 {end_of_verse}
 
 {start_of_chorus}
-[A]Ne, není jiné vysvětle[E]ní.
+[A]Ne, není jiné vysvě[E]tlení.
 [A]Po ranním tlení noční
 [G#]korespondence Lence.
-[A]Jen se koukni, svět se mě[E]ní,
+[A]Jen se koukni, svět se [E]mění,
 [A]ale my dva
-jak do[G#]tek bez chvění,
+jak [G#]dotek bez chvění,
 tím končí pí[N.C.]seň.
 {end_of_chorus}
