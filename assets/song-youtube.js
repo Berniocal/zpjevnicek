@@ -11,6 +11,11 @@ export function videoId(value){
  }
  return idPattern.test(candidate??'')?candidate:'';
 }
+// Explicit chart entries override the legacy shared map; none removes its fallback.
+export function sharedVideoId(chartValue, map, songId){
+ if(chartValue==='none')return '';
+ return videoId(chartValue)||videoId(Object.hasOwn(map??{},songId)?map[songId]:'');
+}
 export const searchURL=(author,title)=>'https://www.youtube.com/results?search_query='+encodeURIComponent([author,title].filter(Boolean).join(' '));
 export function bindSongVideo(doc,win){
  const by=id=>doc.getElementById(id);
@@ -85,10 +90,14 @@ export function bindSongVideo(doc,win){
   sync();
   let local='';try{local=videoId(win.localStorage.getItem(key));}catch{}
   if(local){display(local);return;}
+  await win.zpjSongReady;
+  if(!active||request!==ticket||doc.hidden)return;
+  const chartValue=win.zpjSongSharedYoutube;
+  if(chartValue==='none'||videoId(chartValue)){display(sharedVideoId(chartValue,null,currentId));return;}
   lookup??=win.fetch('/zpjevnicek/data/song-videos.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
   const map=await lookup;
   if(!active||request!==ticket||doc.hidden)return;
-  display(videoId(Object.hasOwn(map,currentId)?map[currentId]:''));
+  display(sharedVideoId(chartValue,map,currentId));
  }
  toggle.addEventListener('click',()=>active?hide():void show());
  for(const close of [by('song-video-close'),by('song-video-mini-close')]){

@@ -106,6 +106,12 @@
           </label>
         </div>
 
+        <label class="full">Odkaz na YouTube
+          <input id="newYoutube" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                 placeholder="https://youtu.be/…" aria-describedby="newYoutubeNote" />
+          <small class="note" id="newYoutubeNote">Společný odkaz pro všechny návštěvníky zpěvníčku.</small>
+        </label>
+
         <div class="grid two">
           <label>Číslo (volitelné pro řazení)
             <input id="number" type="number" min="1" step="1" placeholder="1" />
@@ -189,6 +195,12 @@
             <input id="eArtist" />
           </label>
         </div>
+
+        <label class="full">Odkaz na YouTube
+          <input id="editYoutube" type="text" inputmode="url" autocomplete="off" spellcheck="false"
+                 placeholder="https://youtu.be/…" aria-describedby="editYoutubeNote" disabled />
+          <small class="note" id="editYoutubeNote">Společný odkaz pro všechny. Pro odebrání pole vymaž a ulož změny.</small>
+        </label>
 
         <div class="grid two">
           <label>Číslo (volitelné)
@@ -287,6 +299,24 @@
 
 <script type="module">
 import {chordProToUG,ugToChordPro,chordRow,lyricLengthForEditor} from './assets/admin-chord-editor.js';
+import {videoId, sharedVideoId} from './assets/song-youtube.js';
+
+const newYoutube = document.getElementById('newYoutube');
+const editYoutube = document.getElementById('editYoutube');
+const editYoutubeNote = document.getElementById('editYoutubeNote');
+const defaultYoutubeNote = editYoutubeNote.textContent;
+let loadedYoutubeValue = '';
+let loadedYoutubeMeta = '';
+const watchLink = id => id ? 'https://www.youtube.com/watch?v=' + id : '';
+function readYoutubeInput(field){
+  const value = field.value.trim();
+  const id = videoId(value);
+  field.setCustomValidity(value && !id ? 'Vlož platný odkaz na konkrétní video z YouTube.' : '');
+  if (!field.reportValidity()) throw new Error(field.validationMessage);
+  return id;
+}
+for (const field of [newYoutube,editYoutube])
+  field.addEventListener('input',()=>field.setCustomValidity(''));
 /* --------------------------- Pomocné elementy --------------------------- */
 const qs = s => document.querySelector(s);
 const statusEl = qs('#status');
@@ -590,6 +620,7 @@ document.getElementById('saveBtn').onclick = async () => {
     const token = (qs('#token').value || '').trim();
     if (!token) return status('Vlož prosím PAT token.');
     if (!titleEl.value.trim()) return status('Doplň název písně.');
+    const youtube = readYoutubeInput(newYoutube);
 
     // vstupní text -> případně převod z UG
     let textBody = bodyEl.value.replace(/\r/g,'');
@@ -610,6 +641,7 @@ for (const sb of sbArr){
 }
 
 
+    if (youtube) lines.push('{youtube: ' + youtube + '}');
     lines.push('');
     lines.push(textBody);
     const content = lines.join('\n');
@@ -883,10 +915,32 @@ async function loadSongForEdit(item){
     if(!res.ok) throw new Error('Soubor nelze načíst: ' + item.file);
     const txt = await res.text();
     if(request!==loadEditRequest)return;
+    const { meta, body, songbooks } = parseChordProMetaAndBody(txt);
+    let videos = {};
+    let mapUnavailable = false;
+    if (!meta.youtube) {
+      try {
+        const response = await fetch('./data/song-videos.json', {cache:'no-store'});
+        if (!response.ok) throw new Error('YouTube index');
+        videos = await response.json();
+        if (!videos || typeof videos !== 'object' || Array.isArray(videos)) throw new Error('YouTube index');
+      } catch {
+        mapUnavailable = true;
+        videos = {};
+      }
+    }
+    if(request!==loadEditRequest)return;
     EDIT_SELECTED=item;
     loadedOriginal=txt.replace(/\r/g,'');
-    const { meta, body, songbooks } = parseChordProMetaAndBody(txt);
-    loadedExtras=Object.fromEntries(Object.entries(meta).filter(([key])=>!['title','artist','key','number'].includes(key)));
+    loadedExtras=Object.fromEntries(Object.entries(meta).filter(([key])=>!['title','artist','key','number','youtube'].includes(key)));
+    loadedYoutubeMeta = meta.youtube || '';
+    loadedYoutubeValue = watchLink(sharedVideoId(loadedYoutubeMeta, videos, item.id));
+    editYoutube.value = loadedYoutubeValue;
+    editYoutube.setCustomValidity('');
+    editYoutube.disabled = false;
+    editYoutubeNote.textContent = mapUnavailable
+      ? 'Stávající odkaz se nepodařilo načíst. Prázdné pole ho nezmění; nový odkaz můžeš vložit.'
+      : defaultYoutubeNote;
 
     eTitleEl.value = meta.title || item.title || '';
     eArtistEl.value = meta.artist || item.author || '';
@@ -981,12 +1035,13 @@ async function updateSongFileForBook(ctx, song, bookName, newNumber){
   });
 }
   
-function buildChordProFromEditor(){
+function buildChordProFromEditor(youtube){
   const lines = [];
   if (eTitleEl.value.trim()) lines.push(`{title: ${eTitleEl.value.trim()}}`);
   if (eArtistEl.value.trim()) lines.push(`{artist: ${eArtistEl.value.trim()}}`);
   if (eKeyEl.value.trim())    lines.push(`{key: ${eKeyEl.value.trim()}}`);
   if (eNumberEl.value.trim()) lines.push(`{number: ${Number(eNumberEl.value)}}`);
+  if (youtube) lines.push('{youtube: ' + youtube + '}');
   for(const [key,val] of Object.entries(loadedExtras))lines.push(`{${key}: ${val}}`);
 
   const sbArr = collectSongbooks(sbEditList);
@@ -1011,7 +1066,9 @@ async function saveEditedSong(){
 
     const path = editPathEl.value.trim();
     if (!path) return estatus('Chybí cesta k souboru.');
-    const built = buildChordProFromEditor();
+    const youtubeId = readYoutubeInput(editYoutube);
+    const youtube = youtubeId === videoId(loadedYoutubeValue) ? loadedYoutubeMeta : (youtubeId || 'none');
+    const built = buildChordProFromEditor(youtube);
     const original = loadedOriginal;
     const edit = {title:eTitleEl.value.trim(),author:eArtistEl.value.trim(),number:eNumberEl.value?Number(eNumberEl.value):null};
     const selected = EDIT_SELECTED;
@@ -1048,6 +1105,8 @@ async function saveEditedSong(){
     }
     if(EDIT_SELECTED===selected){
       loadedOriginal=built.text;
+      loadedYoutubeMeta=youtube;
+      loadedYoutubeValue=watchLink(youtubeId);
       estatus('Hotovo! Změny uloženy.', true);
     }
 
@@ -1100,6 +1159,7 @@ async function deleteEditedSong(){
     }
 
     EDIT_SELECTED = null;
+    editYoutube.value=''; editYoutube.disabled=true;
     eTitleEl.value=''; eArtistEl.value=''; eNumberEl.value=''; eKeyEl.value='';
     editBodyEl.value=''; editPathEl.value='';
     sbEditList.innerHTML='';
@@ -1277,7 +1337,7 @@ async function tryUpdateSongsJson(ctx, patch){
 
       arr[idx] = {
         ...prev,
-        id: patch.file,
+        id: prev.id || patch.file,
         file: patch.file,
         title: patch.title || prev.title || '',
         author: patch.author || prev.author || '',
