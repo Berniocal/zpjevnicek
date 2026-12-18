@@ -992,6 +992,7 @@ if (book){
   if (song.type === 'chordpro' || /\.pro$|\.cho$/i.test(song.file)) {
     const text = await fetch(song.file).then(r=>{if(!r.ok)throw new Error('Zápis se nepodařilo načíst.');return r.text();});
     const parsed = parseChordPro(text);
+    window.zpjSongSharedYoutube = parsed.meta.youtube || '';
     let sourceUrl = null;
     if (parsed.meta.source && !parsed.lines.some(line=>line.trim() && !/^\s*\{/.test(line))) {
       try {
@@ -1217,7 +1218,7 @@ window.addEventListener('popstate', (e) => {
   else replaceInSongbook('/zpjevnicek/');
 });
 
-load().catch(()=>{document.getElementById('title').textContent='Píseň se nepodařilo načíst';}).finally(()=>{window.zpjSongLoaded=true;window.dispatchEvent(new Event('zpj-song-loaded'));});
+window.zpjSongReady = load().catch(()=>{document.getElementById('title').textContent='Píseň se nepodařilo načíst';}).finally(()=>{window.zpjSongLoaded=true;window.dispatchEvent(new Event('zpj-song-loaded'));});
 </script>
 
 <!-- ======================== SDÍLENÍ OVÁDÁNÍ (Firebase) ========================
