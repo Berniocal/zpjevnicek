@@ -1,8 +1,9 @@
 {title: Mimorealita}
 {artist: Tomáš Klus}
 {key: Em}
-{songbook: Já, písničkář I | 23}
+{number: 421}
 {chord_reference: https://akordy.kytary.cz/song/mimorealita}
+{book: Já, písničkář I = 23}
 
 {start_of_intro}
 [Em] [C] [G] [D]
@@ -36,7 +37,7 @@ m[Em]ít mě za syna. [C]
 {end_of_chorus}
 
 {start_of_chorus}
-[G] [D]Že trošku [G]bloudím mimorealitou,
+Že trošku [G]bloudím mimorealitou,
 [D]že lidi [Em]v běžným světě šedivý jsou. [C]
 Už tak nějak [G]tuším,
 že to nebude sn[D]adná úloha,
@@ -84,7 +85,7 @@ m[Em]ít mě za syna. [C]
 {end_of_chorus}
 
 {start_of_chorus}
-[G] [D]Že trošku [G]bloudím mimorealitou,
+Že trošku [G]bloudím mimorealitou,
 [D]že lidi [Em]v běžným světě šedivý jsou. [C]
 Už tak nějak [G]tuším,
 že to nebude sn[D]adná úloha,
