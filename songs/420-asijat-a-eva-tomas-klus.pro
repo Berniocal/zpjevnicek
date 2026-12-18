@@ -2,6 +2,7 @@
 {artist: Tomáš Klus}
 {key: E}
 {number: 420}
+{youtube: Y2INQeBTIlg}
 {arrangement_note: E/A7 v recitovaných pasážích je doporučený doprovod pro hraní, nikoli přepis nahrávky.}
 {book: Já, písničkář I = 22}
 
