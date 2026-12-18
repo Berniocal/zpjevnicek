@@ -2,6 +2,7 @@
 {artist: Tomáš Klus}
 {key: E}
 {songbook: Já, písničkář I | 22}
+{arrangement_note: E/A7 v recitovaných pasážích je doporučený doprovod pro hraní, nikoli přepis nahrávky.}
 
 {start_of_intro}
 [E]  [A7]  [E]  [A7]
@@ -36,10 +37,10 @@ Jsem [E]asi jat, daleko [A7]od domova
 a ty roš[E]těnka z že[A7]bra Adamova.
 {end_of_chorus}
 
-Jsem komorník v tvém předpokoji slasti,
-sborník citátů a citů bez tvé účasti.
-Samaritán, vždy když sama jsi tam.
-Mám strach.
+[E]Jsem komorník v tvém předpokoji slasti,
+[A7]sborník citátů a citů bez tvé účasti.
+[E]Samaritán, vždy když sama jsi tam.
+[A7]Mám strach.
 
 Tak [E]třeba z nejistoty,
 [E]z toho, že nejsi to ty,
@@ -70,16 +71,16 @@ Jsem [E]asi jat, daleko [A7]od domova
 a ty roš[E]těnka z že[A7]bra Adamova.
 {end_of_chorus}
 
-Jsme dva obrysy, črty černou tuší,
-vzpomeň, jak kdysi hledalas'
-spřízněnou duši
-a teď jsi autorka příběhů
-pro zralé muže.
+[E]Jsme dva obrysy, črty černou tuší,
+[A7]vzpomeň, jak kdysi hledalas'
+[A7]spřízněnou duši
+[E]a teď jsi autorka příběhů
+[E]pro zralé muže.
 
-Jsem bez dechu, skrytý mezi patry,
-hledáš útěchu a vklad je nenávratný.
-Zatím nerozhodně bloudíš po dně,
-pojď mě strhnout s sebou.
+[E]Jsem bez dechu, skrytý mezi patry,
+[A7]hledáš útěchu a vklad je nenávratný.
+[E]Zatím nerozhodně bloudíš po dně,
+[A7]pojď mě strhnout s sebou.
 
 Život [E]bez hranic přesně
 [E]podle slepé mapky,
