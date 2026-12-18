@@ -3,7 +3,7 @@
 {key: C#m}
 {songbook: Já, písničkář I | 24}
 {chord_reference: https://plnyzpevnik.cz/zpevnik/tomas-klus/lenka}
-{arrangement_note: Prostřední část zpřesněna podle albové ukázky; po jejím konci podle tištěné předlohy a zveřejněných akordů. Závěrečná věta je z tištěného zpěvníku; akord u ní není v porovnaných zápisech uveden.}
+{arrangement_note: Závěrečný refrén ověřen z dodané albové nahrávky; N.C. označuje skutečné ukončení doprovodu na poslední slabice.}
 
 {start_of_verse}
 [C#m]Já budu tím, kdo se [E]v posledních
@@ -65,11 +65,11 @@ když moje třesoucí se dlaně
 {end_of_verse}
 
 {start_of_chorus}
-[A]Ne, není jiné vysvětlení.
-Po ranním [E]tlení noční
-korespondence Lence.
-[A]Jen se koukni, svět se mění,
-jen my dva
-[G#]jsme dotek bez chvění,
-tím končí píseň.
+[A]Ne, není jiné vysvětle[E]ní.
+[A]Po ranním tlení noční
+[G#]korespondence Lence.
+[A]Jen se koukni, svět se mě[E]ní,
+[A]ale my dva
+jak do[G#]tek bez chvění,
+tím končí pí[N.C.]seň.
 {end_of_chorus}
