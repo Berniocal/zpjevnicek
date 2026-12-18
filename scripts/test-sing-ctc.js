@@ -77,3 +77,9 @@ assert.equal(stepFromCtc(mid,5,midLabels,middle,0,0,false,4,true)?.anchor,2,'a f
 console.log('Tempo-gated, distinctive incomplete sung fragments: OK');
 assert.equal(step(second,[lines[0],lines[1]],0)?.strong,true,'a clear distinctive forward phrase can override the chord anchor');
 assert.equal(step(second,[lines[0],lines[1],lines[1]],0)?.strong,false,'a repeated phrase cannot override a known chord');
+const compact=['Teď ještě zpívám','Bez zpráv','Tady je závěr'];
+const compactLabels=['▁bez','▁zpráv','<blk>'];
+const cps=Float32Array.from([2,0,2,1,2].flatMap(id=>compactLabels.map((_,j)=>j===id?0:-11)));
+const nextShort=(rows)=>stepFromCtc(cps,5,compactLabels,rows,0,0,false,4);
+assert.equal(nextShort(compact)?.strong,true,'a full distinctive short line can corroborate an ongoing chord');
+assert.notEqual(nextShort([...compact,compact[1]])?.strong,true,'repeated short lines cannot override the guitar');

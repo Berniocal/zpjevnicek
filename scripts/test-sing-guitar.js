@@ -262,3 +262,20 @@ console.log('Real Milionář section: inherited chord, bounded timed preview, an
 assert.deepEqual(['Fmaj','Fmaj2D','(Fmaj7)','F6','Fadd9','Fmaj9'].map(chordId),Array(6).fill(chordId('F')));
 assert.deepEqual(['Am1D','Ami9','Ami6','(Ami)'].map(chordId),Array(4).fill(chordId('Am')));
 assert.deepEqual(['Asus2','H5','Ebdim'].map(chordId),[null,null,null],'do not guess a major or minor chord from other chord types');
+const varied=new ChordSequence();
+const nearby=[{chords:[0,7,2,16]},{chords:[0,7,2,16]}];
+const begin=(beat)=>{
+ varied.reset(0);
+ for(const [i,id] of nearby[0].chords.entries())varied.hear(id,nearby,1+i*beat,true);
+};
+begin(1);
+assert.equal(varied.hear(7,nearby,4.25,true,true),null,'after several slow changes a brief alternate must not skip the next chord');
+assert.equal(varied.hear(0,nearby,5,true,true),1);
+begin(.23);
+assert.equal(varied.hear(7,nearby,2.1,true,true),1,'a good bass match can still catch up in a fast song');
+begin(.23);
+assert.equal(varied.hear(7,nearby,2.1,true,false),null,'a skip needs independent low notes as well as a chord label');
+const sharedNoMark=[{chords:[0],raw:'Poslední verš'},{chords:[7],raw:'První část refrénu',sectionStart:true,changeAtStart:false}];
+varied.reset(0);varied.hear(0,sharedNoMark,1);
+assert.equal(varied.sharedSection(sharedNoMark),1,'after removal of redundant markers a sung pickup can still carry the prior chord');
+assert.equal(varied.sharedSection([sharedNoMark[0],{...sharedNoMark[1],changeAtStart:true}]),null,'an actual change at the entrance is not a held pickup');
