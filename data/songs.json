@@ -2973,6 +2973,17 @@
     }
   },
   {
+    "id": "422-lenka-tomas-klus",
+    "number": 422,
+    "title": "Lenka",
+    "author": "Tomáš Klus",
+    "file": "songs/422-lenka-tomas-klus.pro",
+    "type": "chordpro",
+    "books": {
+      "Já, písničkář I": 24
+    }
+  },
+  {
     "id": "1001-jak-jsi-krasne-nevinatko",
     "number": 1001,
     "title": "Jak jsi krásné, neviňátko",
