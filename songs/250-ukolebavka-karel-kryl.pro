@@ -5,7 +5,7 @@
 
 [Am]Spinkej, synáčku, spi, zavř[G]i očička svý
 [E]dva modré kv[Am]ěty h[F]oř[E]ce[Am]
-[Am]jednou zšednou jak plech,
+jednou zšednou jak plech,
 zachutná tabákem [G]dech
 [E]a políben[Am]í hoř[F]ce[E][Am]
 
@@ -21,7 +21,7 @@ zachutná tabákem [G]dech
 
 [Am]Spinkej, synáčk[G]u, spi, zavři očička svý
 [E]máma vy[Am]pere p[F]le[E]nk[Am]y
-[Am]odrosteš Sunaru, usedneš u ba[G]ru
+odrosteš Sunaru, usedneš u ba[G]ru
 [E]u trochu jin[Am]é sklen[F]ky[E][Am]
 
 [Am]A že zlé chvíle [F]jdou, k vojsku tě
@@ -39,7 +39,7 @@ odve[G]dou
 [Am]Spinkáš, synáčku, s[G]píš, nouze vyžrala
 spíž
 [E]a v sklepě by[Am]dlí [F]bí[E]da[Am]
-[Am]v jeslích na ná[G]roží máma tě odloží
+v jeslích na ná[G]roží máma tě odloží
 [E]když noc se s r[Am]ánem s[F]tř[E]íd[Am]á
 
 [Am]Recepty na lha[F]ní dají ti na hra[G]ní
@@ -50,4 +50,4 @@ spíž
 [Am]Recepty na lha[F]ní dají ti na hra[G]ní
 [Dm]a nález bude ztráta
 [E]kompromis, z živo[Am]ta zbude ti samota
-[Am]a budeš jako táta
+a budeš jako táta

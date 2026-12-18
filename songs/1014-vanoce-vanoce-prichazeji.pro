@@ -12,11 +12,11 @@ po roce [G]Vánoce, Vánoce [D7]přicházejí
 
 [D]Proč si děda říci nedá
 [A7]tluče o stůl v [D]předsíni
-[D]a pak běda, marně hledá
+a pak běda, marně hledá
 [A7]kapra pod skří[D]ní
-[D]Naše teta peče léta
+Naše teta peče léta
 [A7]na Vánoce [D]vánočku
-[D]nereptáme, aspoň máme
+nereptáme, aspoň máme
 [A7]něco pro koč[D]ku
 
 {start_of_chorus}
@@ -28,11 +28,11 @@ po roce [G]Vánoce, Vánoce [D7]přicházejí
 
 [D]Bez prskavek tvrdil Slávek
 [A7]na Štědrý den [D]nelze být
-[D]a pak táta s minimaxem
+a pak táta s minimaxem
 [A7]zavlažoval [D]byt[A7]
 [D]Tyhle ryby neměly by
 [A7]maso míti [D]samou kost
-[D]říká táta vždy, když chvátá
+říká táta vždy, když chvátá
 [A7]na pohoto[D]vost
 
 {start_of_chorus}
@@ -44,11 +44,11 @@ po roce [G]Vánoce, Vánoce [D7]přicházejí
 
 [D]Jednou v roce na Vánoce
 [A7]strejda housle [D]popadne
-[D]jeho vinou se z nich linou
+jeho vinou se z nich linou
 [A7]tóny záhad[D]né[A7]
 [D]Strejdu vida, děda přidá
 [A7]Neseme vám [D]noviny
-[D]čímž prakticky zničí vždycky
+čímž prakticky zničí vždycky
 [A7]večer rodin[D]ný
 
 {start_of_chorus}
@@ -64,7 +64,7 @@ v [D]jizbě dusné všechno usne
 k [A7]blaženosti [D]mé[A7]
 [D]Mně se taky klíží zraky
 [A7]bylo toho [D]trochu moc
-[D]máme na rok na klid nárok
+máme na rok na klid nárok
 [A7]zas až do Vá[D]noc
 
 {start_of_chorus}

@@ -5,7 +5,7 @@
 
 [A]Tak od dneška vím[Hm], jak zavíráš oči,
 [A]když pusu ti dávám
-[A]jak otáčíš hlavu, [Hm]všechno už víš, t[A]o,
+jak otáčíš hlavu, [Hm]všechno už víš, t[A]o,
 co bych chtěl
 [E]snad se mi zdáš nebo nechápu nic,
 sna[F#m]d jsem jen blázen, co [D]chtěl bych víc
@@ -13,7 +13,7 @@ sna[F#m]d jsem jen blázen, co [D]chtěl bych víc
 z kouze[E]lnejch chvil
 
 [A]Do závěsů, n[Hm]utí se den a m[A]y máme půlnoc
-[A]cítím tvůj dech a [Hm]trochu se bráním
+cítím tvůj dech a [Hm]trochu se bráním
 [A]hladit tě víc
 [E]poprvé blízko, blízko tě mám a [F#m]tvoje
 tvář je pln[D]á stop mých
@@ -22,7 +22,7 @@ tvář je pln[D]á stop mých
 
 [A]A už se mi stýsk[Hm]á, pitomej čas[A],
 už musíš jít
-[A]uklidím okurky, po[Hm]lštáře,
+uklidím okurky, po[Hm]lštáře,
 naposledy [A]pusu ti dám
 [E]ruce si chvíli nebudu mýt,
 pel [F#m]z tvojí kůže ne[D]chci si vzít
@@ -30,7 +30,7 @@ pel [F#m]z tvojí kůže ne[D]chci si vzít
 
 [A]Tak od dneška vím[Hm], jak zavíráš oči,
 [A]když pusu ti dávám
-[A]jak otáčíš hlavu, [Hm]všechno už víš, t[A]o,
+jak otáčíš hlavu, [Hm]všechno už víš, t[A]o,
 co bych chtěl
 [E]snad se mi zdáš nebo nechápu nic,
 sna[F#m]d jsem jen blázen, co [D]chtěl bych víc
