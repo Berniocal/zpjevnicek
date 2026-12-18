@@ -6,7 +6,7 @@
    - /songs/*.pro|*.cho: network-first + offline fallback; ostatní noty cache-first
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-18-steady-chord-and-voice-follow';
+const VERSION = '2026-12-18-admin-ug-edit';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   `${BASE}/index.html`,
   `${BASE}/song.html`,
   `${BASE}/admin.html`,
+  `${BASE}/assets/admin-chord-editor.js`,
   `${BASE}/assets/style.css`,
   `${BASE}/assets/song-search.js`,
   `${BASE}/assets/song-youtube.js`,
