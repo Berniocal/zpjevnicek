@@ -283,5 +283,6 @@ globalThis.ZpjReviewedSections = {
   "1xui2g6": "vvcbc",
   "11t3ala": "ivcvvvb",
   "1gzpl1b": "ivvvcvvvvvcvvvc",
-  "18e7vq2": "vvcvccc"
+  "18e7vq2": "vvcvccc",
+  "71hhup": "ivvccbivvccbb"
 };

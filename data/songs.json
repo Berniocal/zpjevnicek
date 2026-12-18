@@ -2962,6 +2962,17 @@
     }
   },
   {
+    "id": "421-mimorealita-tomas-klus",
+    "number": 421,
+    "title": "Mimorealita",
+    "author": "Tomáš Klus",
+    "file": "songs/421-mimorealita-tomas-klus.pro",
+    "type": "chordpro",
+    "books": {
+      "Já, písničkář I": 23
+    }
+  },
+  {
     "id": "1001-jak-jsi-krasne-nevinatko",
     "number": 1001,
     "title": "Jak jsi krásné, neviňátko",
