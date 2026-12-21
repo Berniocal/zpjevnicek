@@ -1,11 +1,12 @@
 {title: Šípková Růženka}
 {artist: Jiří Schelinger}
 {key: Gm}
-{songbook: Zpjěvníček 2 | 97}
+{number: 248}
+{book: Zpjěvníček 2 = 97}
 
 [Gm]Ještě spí a spí a spí zámek [F]šípkový
 [Gm]žádný princ tam v lesích [Dm]ptáky neloví
-[Gm]ještě spí a spí a spí [F]dívka zakletá
+ještě [Gm]spí a spí a spí dívka [F]zakletá
 [Gm]u lůžka jí planá [Dm]růže rozkvétá[C]
 
 [B]To se [C]schválně dětem [Gm]říká
