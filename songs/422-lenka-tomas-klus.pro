@@ -43,9 +43,9 @@ když prší.
 {start_of_chorus}
 [A]Jak melodie hrací [E]skříňky
 [A]schovává vzpomínky,
-jež do[G#]barvíme časem.
-[A]Co my dva zmůžem bez [E]maminky,
-dvě [A]snivé děti
+jež [G#]dobarvíme časem.
+[A]Co my dva zmůžem bez ma[E]minky,
+[A]dvě snivé děti
 [G#]s rozechvělým hlasem.
 {end_of_chorus}
 
@@ -53,9 +53,9 @@ dvě [A]snivé děti
 [C#m]Lenka, náplast na bolení h[E]lavy,
 noční osvětlení [A]Prahy,
 vše skutečné,
-jak [G#]říká, stejně není věčné.[C#m]
+jak [G#]říká, stejně není věčné.
 
-A když jí víno zbarví [E]tváře,
+[C#m]A když jí víno zbarví [E]tváře,
 říká ano bez fa[A]ráře,
 když kusem celofánu
 [G#]zdobí k ránu svatobránu.
