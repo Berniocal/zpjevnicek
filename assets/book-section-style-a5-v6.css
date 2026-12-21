@@ -1,0 +1,11 @@
+/* Only paint the already measured rows. No padding or extra vertical space. */
+body.no-section-lines .music .gap::after{display:none}
+body[data-section-shade="alternate"] .music [data-alternate]{background-color:#f7f7f7}
+body:is([data-section-shade="highlights"],[data-section-shade="types"]) .music [data-part="chorus"]{background-color:#f6f6f6}
+body:is([data-section-shade="highlights"],[data-section-shade="types"]) .music [data-part="bridge"]{background-color:#f0f0f0}
+body[data-section-shade="types"] .music [data-part="verse"]{background-color:#fbfbfb}
+body[data-section-shade="types"] .music [data-part="instrumental"]{background-color:#f9f9f9}
+@media (max-width:480px){
+ #options label:has(#section-shading){min-width:0;width:100%;grid-template-columns:minmax(0,1fr)}
+ #section-shading{min-width:0;width:100%}
+}

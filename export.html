@@ -6,11 +6,12 @@
 <title>Export zpěvníku do PDF</title>
 <link rel="stylesheet" href="assets/book-print-a5-v4.css">
 <link rel="stylesheet" href="assets/book-editor-a5-v5.css">
+<link rel="stylesheet" href="assets/book-section-style-a5-v6.css">
 <script defer src="assets/song-sections-catalog.js"></script>
 <script defer src="assets/song-sections.js"></script>
-<script defer src="assets/book-pdf/render-a5-v5.js"></script>
+<script defer src="assets/book-pdf/render-a5-v6.js"></script>
 <script defer src="assets/book-editor-a5-v5.js"></script>
-<script defer src="assets/book-print-a5-v5.js"></script>
+<script defer src="assets/book-print-a5-v6.js"></script>
 </head>
 <body>
 <script src="assets/book-access.js"></script>
@@ -22,6 +23,13 @@
 <label>Zpěvník <select id="book-choice" required aria-label="Zpěvník" disabled></select></label>
 <label>Transpozice <select id="pitch-choice"><option value="original">Výchozí</option><option value="saved">Moje uložené transpozice</option></select></label>
 <label class="binding-choice"><input id="binding" type="checkbox" checked> Okraj pro kroužkovou vazbu</label>
+<label class="binding-choice"><input id="section-lines" type="checkbox" checked> Vodorovné čáry mezi částmi</label>
+<label>Pozadí částí <select id="section-shading">
+<option value="none">Bílé (bez tónování)</option>
+<option value="alternate">Střídat bílé a světle šedé</option>
+<option value="highlights">Opakované a přechody</option>
+<option value="types">Podle typu části</option>
+</select></label>
 <button id="edit-songs" type="button" disabled>Upravit písničky</button>
 <button id="preview" type="submit" disabled>Připravit náhled</button>
 <button id="download" type="button" disabled>Stáhnout PDF</button>
