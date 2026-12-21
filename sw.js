@@ -6,7 +6,7 @@
    - /songs/*.pro|*.cho: network-first + offline fallback; ostatní noty cache-first
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-21-a5-v4';
+const VERSION = '2026-12-21-a5-v5';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -17,9 +17,11 @@ const CORE_ASSETS = [
   `${BASE}/song.html`,
   `${BASE}/export.html`,
   `${BASE}/assets/book-print-a5-v4.css`,
-  `${BASE}/assets/book-print-a5-v4.js`,
+  `${BASE}/assets/book-editor-a5-v5.js`,
+  `${BASE}/assets/book-editor-a5-v5.css`,
+  `${BASE}/assets/book-print-a5-v5.js`,
   `${BASE}/assets/book-access.js`,
-  `${BASE}/assets/book-pdf/render-a5-v4.js`,
+  `${BASE}/assets/book-pdf/render-a5-v5.js`,
   `${BASE}/assets/book-pdf/pdf-lib-1.17.1.min.js`,
   `${BASE}/assets/book-pdf/fontkit-1.1.1.min.js`,
   `${BASE}/assets/book-pdf/OpenSans-Regular.ttf`,

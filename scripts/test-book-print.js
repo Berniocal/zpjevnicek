@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-const js=readFileSync('assets/book-print-a5-v4.js','utf8');
+const js=readFileSync('assets/book-print-a5-v5.js','utf8');
 const range=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end));
 const source=readFileSync('song.html','utf8');
 const context={};
@@ -39,10 +39,10 @@ test('nenahrazuje refrén odkazem a zkrátí jen sousední identické refrény',
 });
 test('offline balík obsahuje tisk a PDF knihovny, nepoužívá cizí CDN',()=>{
  const sw=readFileSync('sw.js','utf8');
- for(const key of ['export.html','assets/book-access.js','assets/book-print-a5-v4.js','assets/book-print-a5-v4.css','assets/book-pdf/render-a5-v4.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
+ for(const key of ['export.html','assets/book-access.js','assets/book-print-a5-v5.js','assets/book-print-a5-v4.css','assets/book-editor-a5-v5.js','assets/book-editor-a5-v5.css','assets/book-pdf/render-a5-v5.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
    assert(sw.includes(key)&&readFileSync(key).length>0);
  const html=readFileSync('export.html','utf8');
- for(const path of ['book-print-a5-v4.js','book-print-a5-v4.css','book-pdf/render-a5-v4.js'])assert(html.includes(path));
+ for(const path of ['book-print-a5-v5.js','book-print-a5-v4.css','book-pdf/render-a5-v5.js'])assert(html.includes(path));
  assert(!html.includes('assets/book-print.js'));
  assert.match(readFileSync('assets/book-print-a5-v4.css','utf8'),/@page\{size:A5 portrait/);
 });
