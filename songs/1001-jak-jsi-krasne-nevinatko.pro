@@ -16,7 +16,7 @@ by kvetla [G7]tvá lí[C]čka
 [C]Já ti nesu [Dm]vese[C]lého
 beránka ze [G7]stáda [C]svého
 s ním si mů[Dm]žeš hrá[C]ti
-libě žer[G7]tova[C]ti
+libě že[G7]rtova[C]ti
 
 [C]A co my ti [Dm]nuzní [C]dáme?
 Darovat ti, [G7]co ne[C]máme

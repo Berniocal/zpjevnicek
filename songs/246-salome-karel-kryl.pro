@@ -22,7 +22,7 @@
 
 [Am]Noci už ubývá, [C]císař se usmívá
 [G]pokojně mohu žít, všeho lze použít
-[E]pro dobrý stát
+pro dobrý stát[E]
 [Am]možná ho napadlo [C]prastaré říkadlo:
 [G]dějiny když tvoří se, pro hlavy na míse
 [E]nemá se štkát

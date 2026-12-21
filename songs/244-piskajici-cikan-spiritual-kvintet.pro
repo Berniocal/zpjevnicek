@@ -18,22 +18,22 @@ si [G]písni[C]čku někdo [G]píí[C]í[D]ská
 [G]domů [Am]jdou spolu [Hm]do smí[C]chu,
 je [G]slyšet [C]cikán, jak [G]píí[C]í[D]ská
 
-[G]Jenže t[Am]atík, jak [G]vid[D7]í ci[G]kána,
-[Am]pěstí do [Hm]sto[Am]lu tříská
-[G]"ať tá[Am]hne pryč, ve[Hm]sta [C]odraná, g[G]roš ne[C]má,
-něco [G]ti [C]sp[D]íííská."
+Jenže [G]tatík, [Am]jak vidí [G]ciká[D7]na,
+[G]pěstí [Am]do stolu [Hm]tří[Am]ská
+"ať [G]táhne [Am]pryč, vesta [Hm]odra[C]ná, groš [G]nemá,
+[C]něco ti [G]spíí[C]í[D]ská."
 
-[G]Teď smut[Am]nou dceru [G]má u [D7]vrátek,
-[G]jen Bůh [Am]ví, jak se [Hm]jí [Am]stýská
-[G]"kéž v[Am]rátí se mi [Hm]zas [C]nazpátek [G]ten,
-k[C]terý v dálc[G]e s[C]i [D]píííská."
+Teď [G]smutnou [Am]dceru má [G]u vrá[D7]tek,
+jen [G]Bůh ví, [Am]jak se jí [Hm]stý[Am]ská
+"kéž [G]vrátí [Am]se mi zas [Hm]nazpá[C]tek ten,
+[G]který [C]v dálce si [G]píí[C]ís[D]ká."
 
-[G]Pár ši[Am]del honí [G]se na [D7]lou[G]ce,
-v tr[Am]ávě rosa [Hm]se [Am]blýská
+Pár [G]šidel [Am]honí se [G]na lou[D7]ce,
+[G]v trávě [Am]rosa se [Hm]blý[Am]ská
 [G]cikán, [Am]rozmarýn [Hm]v klobou[C]ce,
 jde [G]dál a [C]písničku [G]píí[C]ís[D]ká
 
-[G]Na záv[Am]ěr zbývá [G]už jen[D7]om říc[G]t,
-v čem [Am]je ten kous[Hm]ek [Am]štístka:
+Na [G]závěr [Am]zbývá už [G]jenom [D7]říct,
+[G]v čem je [Am]ten kousek [Hm]ští[Am]stka:
 [G]pení[Am]ze často [Hm]nejsou [C]nic, má [G]víc,
 kdo [C]po svém si [G]píí[C]í[G]ská

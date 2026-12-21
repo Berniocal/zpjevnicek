@@ -18,7 +18,7 @@
 
 Zlaťák [F]pálí, [C]nesleví [Dm]nic,
 štěstí v [F]lásce [C]znamená [F]víc,
-všechny [Gm]pá[F]ny ať vezme [C]ďas![A7]
+všechny [Gm]pány [F]ať vezme [C]ďas![A7]
 [Dm]Omnia [C]vincit [Dm]Amor.
 
 [Dm]„Já viděl zemi [C]válkou se [Dm]chvět,
@@ -33,7 +33,7 @@ všechny [Gm]pá[F]ny ať vezme [C]ďas![A7]
 
 Zlaťák [F]pálí, [C]nesleví [Dm]nic,
 štěstí v [F]lásce [C]znamená [F]víc,
-všechny [Gm]pá[F]ny ať vezme [C]ďas![A7]
+všechny [Gm]pány [F]ať vezme [C]ďas![A7]
 [Dm]Omnia [C]vincit [Dm]Amor.
 
 [Dm]„Já prošel každou z [C]nejdelších [Dm]cest,
@@ -44,7 +44,7 @@ všechno přemáhá láska.‘“
 
 Zlaťák [F]pálí, [C]nesleví [Dm]nic,
 štěstí v [F]lásce [C]znamená [F]víc,
-všechny [Gm]pá[F]ny ať vezme [C]ďas![A7]
+všechny [Gm]pány [F]ať vezme [C]ďas![A7]
 [Dm]Omnia [C]vincit [Dm]Amor.
 
 [Dm]„Teď s novou vírou [C]obcházím [Dm]svět,

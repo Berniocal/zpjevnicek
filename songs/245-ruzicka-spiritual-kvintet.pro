@@ -32,7 +32,7 @@
 
 [F][Gm7/F][F]
 [F][Gm/B][C][F]
-[F]K ránu do bot ros[C]a padla
+K [F]ránu do bot rosa [C]padla
 [F]posel dobré poho[C]dy
 [F]milá [Dm]pláče [G]růže [C]zvadla
 [F]ne[C]da[Dm]la [C]jí [F]do vo[C]dy
