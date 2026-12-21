@@ -285,5 +285,15 @@ globalThis.ZpjReviewedSections = {
   "169i7fx": "ivvvcvvvvvcvvvc",
   "18e7vq2": "vvcvccc",
   "1eo9xud": "ivvccbivvccbb",
-  "1aone6y": "vvvcvvcvvvc"
+  "1aone6y": "vvvcvvcvvvc",
+  "1e9wue1": "vvvvv",
+  "12crmhy": "ivvcvvcvcv",
+  "ljo528": "vvcvcv",
+  "1dxlhvr": "vvvvvv",
+  "jc8zp9": "vccvccvccvc",
+  "1rm6s9j": "vvvvvvv",
+  "1mzyfqy": "vvvv",
+  "1nrp27a": "vccvcc",
+  "4aja1q": "cvvc",
+  "w08b73": "vccvccvcc"
 };

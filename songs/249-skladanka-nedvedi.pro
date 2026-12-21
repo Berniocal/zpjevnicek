@@ -3,37 +3,37 @@
 {key: A}
 {songbook: Zpjěvníček 2 | 98}
 
-[A]Tak od dneška vím[Hm], jak zavíráš oči,
-[A]když pusu ti dávám
-jak otáčíš hlavu, [Hm]všechno už víš, t[A]o,
-co bych chtěl
-[E]snad se mi zdáš nebo nechápu nic,
-sna[F#m]d jsem jen blázen, co [D]chtěl bych víc
-[A]ty můj vánku, skl[Hm]ádanko hezká,
-z kouze[E]lnejch chvil
+Tak od dneška [A]vím, jak zavíráš [Hm]oči,
+když pusu ti [A]dávám
+jak otáčíš hlavu, všechno už [Hm]víš, to,
+co bych [A]chtěl
+snad se mi [E]zdáš nebo nechápu nic,
+snad jsem jen [F#m]blázen, co chtěl bych [D]víc
+ty můj [A]vánku, skládanko [Hm]hezká,
+z kouzelnejch [E]chvil
 
-[A]Do závěsů, n[Hm]utí se den a m[A]y máme půlnoc
-cítím tvůj dech a [Hm]trochu se bráním
-[A]hladit tě víc
-[E]poprvé blízko, blízko tě mám a [F#m]tvoje
-tvář je pln[D]á stop mých
-[A]začnu se bát, jestli [Hm]to moje rád,
-[E]ti neublíží
+Do závě[A]sů, nutí se [Hm]den a my máme [A]půlnoc
+cítím tvůj dech a trochu se [Hm]bráním
+hladit tě [A]víc
+poprvé [E]blízko, blízko tě mám a tvoje
+[F#m]tvář je plná stop [D]mých
+začnu se [A]bát, jestli to moje [Hm]rád,
+ti neublí[E]ží
 
-[A]A už se mi stýsk[Hm]á, pitomej čas[A],
-už musíš jít
-uklidím okurky, po[Hm]lštáře,
-naposledy [A]pusu ti dám
-[E]ruce si chvíli nebudu mýt,
-pel [F#m]z tvojí kůže ne[D]chci si vzít
-[A]tak zase zítra[Hm], ty můj ván[E]ku milovaný
+A už se mi [A]stýská, pitomej [Hm]čas,
+už musíš [A]jít
+uklidím okurky, polštáře,
+[Hm]naposledy pusu ti [A]dám
+ruce si [E]chvíli nebudu mýt,
+pel z tvojí [F#m]kůže nechci si [D]vzít
+tak zase [A]zítra, ty můj [Hm]vánku milova[E]ný
 
-[A]Tak od dneška vím[Hm], jak zavíráš oči,
-[A]když pusu ti dávám
-jak otáčíš hlavu, [Hm]všechno už víš, t[A]o,
-co bych chtěl
-[E]snad se mi zdáš nebo nechápu nic,
-sna[F#m]d jsem jen blázen, co [D]chtěl bych víc
-[A]ty můj vánku, skl[Hm]ádanko hezká,
-z kouze[E]lnejch chvil
-[A]milovaná
+Tak od dneška [A]vím, jak zavíráš [Hm]oči,
+když pusu ti [A]dávám
+jak otáčíš hlavu, všechno už [Hm]víš, to,
+co bych [A]chtěl
+snad se mi [E]zdáš nebo nechápu nic,
+snad jsem jen [F#m]blázen, co chtěl bych [D]víc
+ty můj [A]vánku, skládanko [Hm]hezká,
+z kouzelnejch [E]chvil
+milova[A]ná

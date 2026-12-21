@@ -6,9 +6,9 @@
 [G]Na kolejích stála a za uchem květ
 vlasy trávou zavázaný
 [C]s kytarou na zádech, [G]strun už jen pět
-[D]hezký oči uplaka[G]ný
+[D]hezký oči uplakaný[G]
 
-[G]Opuštěnejch ptáčat plnej je svět
+Opuštěnejch ptáčat plnej je svět
 hnízda hledaj', neví, co dál
 [C]vyšlápli jsme ránem a v [G]neděli zpět
 [D]za tejden jsem u trati [G]stál
