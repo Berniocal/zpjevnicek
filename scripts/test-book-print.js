@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-const js=readFileSync('assets/book-print.js','utf8');
+const js=readFileSync('assets/book-print-a5-v3.js','utf8');
 const range=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end));
 const source=readFileSync('song.html','utf8');
 const context={};
@@ -10,7 +10,7 @@ vm.createContext(context);
 vm.runInContext(range('const NOTE_TO_PC','const sectioner')+
  range('const trimRows','function chartSections')+
  range('function musicRows','function lyric')+
- range('const lineCount','const rowElement')+
+ range('const endRepeat','const rowElement')+
  'globalThis.rules={transposeChord,musicRows,splitChoices};',context);
 const original={};vm.createContext(original);
 vm.runInContext(source.slice(source.indexOf('const NOTE_TO_PC'),source.indexOf('/* --- Parser + render --- */'))+';globalThis.shift=transposeChord;',original);
@@ -19,23 +19,32 @@ test('tisk používá české akordy a stejnou transpozici jako otevřená píse
    assert.equal(context.rules.transposeChord(chord,semi),original.shift(chord,semi));
  assert.equal(context.rules.transposeChord('C',-121),'H');
 });
-test('zkrátí pouze shodný refrén včetně shodných akordů',()=>{
+test('nenahrazuje refrén odkazem a zkrátí jen sousední identické refrény',()=>{
  const chorus={chorus:true,lines:['[C]Ahoj','[G]Znovu']};
  const different={chorus:true,lines:['[D]Ahoj','[G]Znovu']};
- const sections=[chorus,{lines:['[Am]Sloka']},chorus,different];
+ const sections=[{lines:['[Am]Sloka']},chorus,{lines:['[F]Druhá sloka']},chorus,chorus,different];
  const plain=context.rules.musicRows(sections,false), compact=context.rules.musicRows(sections,true);
- assert.equal(plain.filter(x=>x.text==='[C]Ahoj').length,2);
- assert.equal(compact.filter(x=>x.text==='[C]Ahoj').length,1);
+ assert.equal(plain.filter(x=>x.text==='[C]Ahoj').length,3);
+ assert.equal(compact.filter(x=>x.text==='[C]Ahoj').length,2);
  assert.equal(compact.filter(x=>x.text==='[D]Ahoj').length,1);
- assert(compact.some(x=>x.text==='Refrén  /:'));
- assert(compact.some(x=>x.text===':/'));
- assert(compact.some(x=>x.text==='Refrén'));
+ assert.equal(compact.filter(x=>x.text==='Refrén  /:').length,1);
+ assert.equal(compact.filter(x=>x.text===':/').length,1);
+ const idx=compact.findIndex(x=>x.text==='Refrén  /:');
+ assert.equal(compact[idx+1].text,'[C]Ahoj');
+ assert.equal(compact[idx+2].text,'[G]Znovu');
+ assert.equal(compact[idx+3].text,':/');
+ const thrice=context.rules.musicRows([chorus,chorus,chorus],true);
+ assert.equal(thrice.filter(x=>x.text==='[C]Ahoj').length,1);
+ assert.equal(thrice.at(-1).text,':/  3×');
 });
 test('offline balík obsahuje tisk a PDF knihovny, nepoužívá cizí CDN',()=>{
  const sw=readFileSync('sw.js','utf8');
- for(const key of ['export.html','assets/book-access.js','assets/book-print.js','assets/book-print.css','assets/book-pdf/render.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
+ for(const key of ['export.html','assets/book-access.js','assets/book-print-a5-v3.js','assets/book-print-a5-v3.css','assets/book-pdf/render-a5-v3.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
    assert(sw.includes(key)&&readFileSync(key).length>0);
- assert.match(readFileSync('assets/book-print.css','utf8'),/@page\{size:A5 portrait/);
+ const html=readFileSync('export.html','utf8');
+ for(const path of ['book-print-a5-v3.js','book-print-a5-v3.css','book-pdf/render-a5-v3.js'])assert(html.includes(path));
+ assert(!html.includes('assets/book-print.js'));
+ assert.match(readFileSync('assets/book-print-a5-v3.css','utf8'),/@page\{size:A5 portrait/);
 });
 test('zlom netrhá označení refrénu a nenechá osamocený zbytek',()=>{
  const rows=Array.from({length:25},(_,i)=>({kind:'lyric',text:String(i)}));
@@ -53,8 +62,8 @@ test('zlom netrhá označení refrénu a nenechá osamocený zbytek',()=>{
 });
 test('už označený refrén nedostane dvojité /: a :/',()=>{
  const chorus={chorus:true,lines:['/:[C]Ahoj','[G]Znovu:/']};
- const rows=context.rules.musicRows([chorus,{lines:['[Am]Sloka']},chorus],true);
- assert.equal(rows.filter(x=>x.text?.includes('/:')).length,1);
- assert.equal(rows.filter(x=>x.text?.includes(':/')).length,1);
+ const rows=context.rules.musicRows([chorus,chorus],true);
+ assert.equal(rows.filter(x=>x.text?.includes('/:')).length,2);
+ assert.equal(rows.filter(x=>x.text?.includes(':/')).length,2);
  assert.equal(rows.filter(x=>x.text==='Refrén').length,2);
 });

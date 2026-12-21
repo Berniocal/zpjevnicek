@@ -1,0 +1,365 @@
+'use strict';
+(() => {
+const NOTE_TO_PC = {
+  'C':0, 'B#':0, 'H#':0,
+  'C#':1, 'DB':1,
+  'D':2,
+  'D#':3, 'EB':3,
+  'E':4, 'FB':4,
+  'F':5, 'E#':5,
+  'F#':6, 'GB':6,
+  'G':7,
+  'G#':8, 'AB':8,
+  'A':9,
+  'A#':10, 'B':10, 'BB':10, 'HB':10, // Bb se často píše jako B (CZ/DE)
+  'H':11, 'CB':11
+};
+
+const PC_TO_SHARP_CZ = ['C','C#','D','D#','E','F','F#','G','G#','A','B','H'];
+const PC_TO_FLAT_CZ  = ['C','Db','D','Eb','E','F','Gb','G','Ab','A','B','H']; // 11 držíme jako H
+
+function _noteStyle(s){
+  // zachovej styl: kdo zadal béčko, dostane béčko (Db/Ab/Bb…)
+  return (/[b]/i.test(s)) ? 'flat' : 'sharp';
+}
+
+function _normNoteToken(token){
+  // token typu "Ab" => "AB", "Db" => "DB", "C#" => "C#"
+  const m = String(token || '').trim().match(/^([A-Ha-h])([#b]?)$/);
+  if(!m) return null;
+  return (m[1].toUpperCase() + (m[2] || '')).toUpperCase();
+}
+
+function transposeNote(n, semi){
+  const norm = _normNoteToken(n);
+  if(!norm) return n;
+
+  const pc = NOTE_TO_PC[norm];
+  if(pc === undefined) return n;
+
+  const outPc = ((pc + semi) % 12 + 12) % 12;
+  const style = _noteStyle(n);
+  return (style === 'flat') ? PC_TO_FLAT_CZ[outPc] : PC_TO_SHARP_CZ[outPc];
+}
+
+function transposeChord(token, semi){
+  // root + zbytek (+ volitelný bas)
+  // např: "Abm7/Gb", "Db/F", "C#sus4", "Hmi", "B"
+  const m = String(token).match(/^([A-Ha-h])([#b]?)(.*?)(?:\/([A-Ha-h])([#b]?)(.*))?$/);
+  if (!m) return token;
+
+  const rootIn = (m[1] || '') + (m[2] || '');
+  const rest1  = (m[3] || '');
+  const bassIn = m[4] ? ((m[4] || '') + (m[5] || '')) : null;
+  const rest2  = m[6] || '';
+
+  const rootT = transposeNote(rootIn, semi);
+  const bassT = bassIn ? transposeNote(bassIn, semi) : null;
+
+  return rootT + rest1 + (bassT ? ('/' + bassT) : '') + rest2;
+}
+
+const sectioner=globalThis.ZpjSongSections;
+const doc=document;
+const $=id=>doc.getElementById(id);
+if(!$("options"))return;
+const mk=(tag,cls='',text='')=>{const e=doc.createElement(tag);e.className=cls;e.textContent=text;return e};
+const collator=new Intl.Collator('cs',{numeric:true});
+const titleFor=label=>label.replace(/^Zpjěvníček/i,'Zpěvníček');
+const stored=(song,mode)=>{try{return mode==='saved'?(parseInt(localStorage.getItem('zpj_song_'+song.id+'_transpose')||'0',10)||0):0;}catch{return 0;}};
+const limit=()=>{
+ const page=probe('music-page'),style=getComputedStyle(page);
+ return page.getBoundingClientRect().height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+};
+const trimRows=rows=>{let start=0,end=rows.length;while(rows[start]?.kind==='gap')start++;while(end>start&&rows[end-1]?.kind==='gap')end--;return rows.slice(start,end);};
+const key=rows=>rows.join('\n').replace(/[ \t]+/g,' ').replace(/ *\n */g,'\n').trim().normalize('NFC');
+function chartSections(text){
+  const decoded=sectioner.splitChart(text);
+  const types=sectioner.chart(text).appearance.filter(x=>x?.start).map(x=>x.kind);
+  return {meta:decoded.meta,sections:decoded.sections.map((s,i)=>({...s,chorus: s.tag==='c'||types[i]==='chorus'}))};
+}
+function musicRows(sections,compress){
+  const rows=[];
+  for(let i=0;i<sections.length;){
+    const s=sections[i];
+    const raw=key(s.lines);
+    const marked=s.lines.some(l=>l.includes('/:')||l.includes(':/'));
+    // Keep every sung occurrence in place. Only collapse a contiguous run
+    // with an identical chord-and-word chart and no existing repeat signs.
+    let count=1;
+    if(compress&&s.chorus&&!marked){
+      while(sections[i+count]?.chorus&&key(sections[i+count].lines)===raw)count++;
+    }
+    if(i)rows.push({kind:'gap'});
+    if(s.chorus)rows.push({kind:'marker',text:count>1?'Refrén  /:':'Refrén'});
+    rows.push(...s.lines.map(text=>({kind:'lyric',text})));
+    if(count>1)rows.push({kind:'marker',text:count===2?':/':':/  '+count+'×'});
+    i+=count;
+  }
+  return trimRows(rows);
+}
+function lyric(row,shift){
+ const line=mk('div','lyric');
+ const pieces=row.text.match(/\[[^\]]+\]|[^\[]+|\[/g)||[];
+ if(!pieces.some(x=>/^\[[^\]]+\]$/.test(x))){line.textContent=row.text;return line;}
+ line.classList.add('has-chords');
+ let chord='';
+ const part=text=>{
+   const seg=mk('span','seg');
+   if(chord){const label=mk('b','',transposeChord(chord,shift));seg.append(label);
+     // Reserve a little space for very short syllables so neighboring chord names never overlap.
+     seg.style.minWidth=(Math.min(16,Math.max(1,label.textContent.length))*0.66+.20)+'em';
+   }
+   seg.append(doc.createTextNode(text||'\u00a0')); line.append(seg);chord='';
+ };
+ for(const p of pieces){
+   if(/^\[[^\]]+\]$/.test(p)){if(chord)part('');chord=p.slice(1,-1);}
+   else part(p);
+ }
+ if(chord)part('');
+ return line;
+}
+const endRepeat=r=>r?.kind==='marker'&&r.text.startsWith(':/');
+const lineCount=rows=>rows.reduce((n,r)=>n+(r.kind==='lyric'),0);
+function splitChoices(rows,maximum,balance){
+ const lines=lineCount(rows),minimum=Math.min(6,Math.floor(lines/2));
+ let first=0;const cuts=[];
+ for(let i=1;i<=maximum&&i<rows.length;i++){
+   first+=rows[i-1].kind==='lyric';
+   if(first<minimum||lines-first<minimum)continue;
+   // A heading stays with its following line; a closing repeat mark with its prior line.
+   const before=rows.slice(0,i).findLast(r=>r.kind!=='gap');
+   const after=rows.slice(i).find(r=>r.kind!=='gap');
+   if((before?.kind==='marker'&&!endRepeat(before))||endRepeat(after))continue;
+   const stanza=rows[i-1].kind==='gap'||rows[i].kind==='gap';
+   const penalty=balance?Math.abs(lines/2-first)-(stanza?2:0):(maximum-i)-(stanza?2:0);
+   cuts.push({i,penalty});
+ }
+ return cuts.sort((a,b)=>a.penalty-b.penalty||b.i-a.i).map(x=>x.i);
+}
+const rowElement=(row,shift)=>row.kind==='lyric'?lyric(row,shift):mk('div',row.kind,row.text);
+function songBlock(song,rows,opts={}){
+ const b=mk('article','song');
+ b.dataset.song=song.id;
+ if(!opts.cont)b.id='song-'+song.uid;
+ b.append(mk('h2','',song.title+(opts.cont?' · pokračování':'')));
+ const label=[song.author||'Neznámý interpret','č. '+song.bookNumber].join(' · ');
+ b.append(mk('div','detail',label));
+ if(!rows.length){
+   b.append(mk('p','missing',song.reason||'V aplikaci je pouze odkaz na externí zápis.'));
+   return b;
+ }
+ const music=mk('div','music'+(opts.density?' '+opts.density:''));
+ const two=rows.filter(r=>r.kind==='lyric').length>=4;
+ if(two){
+   const weights=rows.map(r=>r.kind==='gap'?.45:r.kind==='marker'?.9:/\[/.test(r.text)?1.8:1);
+   const midpoint=weights.reduce((a,x)=>a+x,0)/2;let first=0;let pick=1;let best=Infinity;
+   for(let i=1;i<rows.length;i++){
+     first+=weights[i-1];
+     if(rows[i-1].kind==='marker'||endRepeat(rows[i]))continue;
+     const cost=Math.abs(first-midpoint)-(rows[i-1].kind==='gap'?.9:0);
+     if(cost<best){best=cost;pick=i;}
+   }
+   for(const chunk of [trimRows(rows.slice(0,pick)),trimRows(rows.slice(pick))]){
+     const col=mk('div','column');
+     for(const r of chunk)col.append(rowElement(r,song.shift));
+     music.append(col);
+   }
+ }else{
+   const col=mk('div','column');
+   for(const r of rows)col.append(rowElement(r,song.shift));
+   music.append(col);
+ }
+ b.append(music);
+ return b;
+}
+function page(kind,n){
+ const p=mk('section','page '+kind+(n%2===0?' left':' right'));
+ p.dataset.page=String(n);
+ const content=mk('div','page-content');
+ p.append(content);
+ if(kind!=='blank'&&kind!=='cover')p.append(mk('div','page-footer',String(n)));
+ return p;
+}
+function probe(kind){const shell=page(kind,1);$('measure').replaceChildren(shell);return shell;}
+function measure(block){
+ const p=probe('music-page'); const c=p.firstChild;c.append(block);
+ return block.getBoundingClientRect().height;
+}
+function tocPage(rows,n){
+ const p=page('toc',n); const c=p.firstChild;
+ c.append(mk('h2','',n===3?'Obsah':'Obsah · pokračování'));
+ const table=mk('table','contents');
+ const top=mk('thead'),header=mk('tr');
+ for(const label of ['Píseň','Interpret','Číslo','Strana'])header.append(mk('th','',label));
+ top.append(header);table.append(top);
+ const body=mk('tbody');
+ for(const song of rows){
+   const tr=mk('tr'),first=mk('td'),a=mk('a','',song.title);
+   tr.dataset.song=song.id;
+   a.href='#song-'+song.uid;
+   first.append(a);tr.append(first,mk('td','',song.author||'–'),mk('td','',String(song.bookNumber)),mk('td','',String(song.page??'888')));
+   body.append(tr);
+ }
+ table.append(body);c.append(table);return p;
+}
+function makeContents(songs,height){
+ const groups=[];let current=[];
+ for(const s of songs){
+   const test=tocPage([...current,s],groups.length+3);
+   $('measure').replaceChildren(test);
+   const p=test.firstChild;
+   const last=p.querySelector('table');
+   const used=last.getBoundingClientRect().bottom-p.getBoundingClientRect().top;
+   if(used>height&&current.length){groups.push(current);current=[];}
+   current.push(s);
+ }
+ if(current.length)groups.push(current);
+ const last=groups.at(-1),prev=groups.at(-2);
+ if(prev&&last.length<5&&prev.length>=10)last.unshift(...prev.splice(-(5-last.length)));
+ return groups;
+}
+async function mapParallel(list,fn){
+ let at=0;const out=[];
+ await Promise.all(Array.from({length:Math.min(6,list.length)},async()=>{while(at<list.length){const i=at++;out[i]=await fn(list[i],i);}}));
+ return out;
+}
+const sources=new Map();
+async function loadEntry(song){
+ if(!/^(?:songs\/)[^/]+\.(?:pro|cho)$/i.test(song.file))return {...song,sections:[],reason:'Tento notový formát není součástí tiskového výpisu.'};
+ if(!sources.has(song.file)){
+   const r=await fetch(song.file);
+   if(!r.ok)throw new Error('Zápis „'+song.title+'“ se nepodařilo načíst.');
+   sources.set(song.file,chartSections(await r.text()));
+ }
+ return {...song,...sources.get(song.file)};
+}
+function paginate(songs,start,height){
+ const sheets=[];
+ const next=()=>{const p=page('music-page',start+sheets.length);sheets.push(p);return p;};
+ const room={current:null,used:0};
+ const gap=20;
+ function get(){if(!room.current){room.current=next();room.used=0;}return room.current;}
+ function add(b,h){
+   const p=get();p.firstChild.append(b);room.used+=h+(room.used?gap:0);return Number(p.dataset.page);
+ }
+ const leave=()=>{room.current=null;room.used=0;};
+ const remaining=()=>room.current?height-room.used-gap:height;
+ for(const s of songs){
+   const short=musicRows(s.sections,true);
+   const stages=['','snug','compact','dense'].map(density=>[short,density]);
+   let chosen;
+   for(const [rows,density] of stages){
+     const block=songBlock(s,rows,{density}),h=measure(block);
+     if(h<=height){chosen={block,h};break;}
+   }
+   if(chosen){
+     if(chosen.h>remaining())leave();
+     s.page=add(chosen.block,chosen.h);
+     continue;
+   }
+   // A truly long song gets readable type again; only the one-page fit uses the densest setting.
+   const density='snug';
+   let left=short,cont=false;
+   const block=(rows)=>songBlock(s,trimRows(rows),{density,cont});
+   const fits=(rows,space)=>measure(block(rows))<=space;
+   // Use an already open left page if it has genuine room. Never add a
+   // blank page in the music just to make the next page even.
+   if(room.current&&(Number(room.current.dataset.page)%2!==0||remaining()<height*.44))leave();
+   while(left.length){
+     const space=remaining();
+     if(cont&&fits(left,space)){const last=block(left);add(last,measure(last));break;}
+     let lo=1,hi=left.length,maximum=0;
+     while(lo<=hi){
+       const mid=(lo+hi)>>1;
+       if(fits(left.slice(0,mid),space)){maximum=mid;lo=mid+1;}else hi=mid-1;
+     }
+     const tailBlock=rows=>songBlock(s,trimRows(rows),{density,cont:true});
+     let size=maximum;
+     if(maximum<left.length){
+       const twoPages=maximum>0&&measure(tailBlock(left.slice(maximum)))<=height;
+       const balanced=twoPages?splitChoices(left,maximum,true).filter(i=>measure(tailBlock(left.slice(i)))<=height):[];
+       size=balanced.find(i=>fits(left.slice(0,i),space))??
+         splitChoices(left,maximum,false).find(i=>fits(left.slice(0,i),space))??maximum;
+     }
+     if(room.current&&(!size||lineCount(left.slice(0,size))<6)){leave();continue;}
+     if(!size)throw new Error('Zápis „'+s.title+'“ se nevejde na A5.');
+     const segment=block(left.slice(0,size));
+     const n=add(segment,measure(segment));
+     if(!cont)s.page=n;
+     left=trimRows(left.slice(size));cont=true;
+     if(left.length)leave();
+   }
+ }
+ return sheets;
+}
+let catalog=[];
+function status(text,error=false){const s=$('status');s.setAttribute('role',error?'alert':'status');s.textContent=text;}
+function setDirty(){$('pages').replaceChildren();$('print').disabled=$('download').disabled=true;}
+async function prepare(e){
+ e.preventDefault();setDirty();
+ const book=$('book-choice').value,mode=$('pitch-choice').value;
+ doc.body.classList.toggle('no-binding',!$('binding').checked);
+ const ctrls=[...$('options').querySelectorAll('select,button,input')];ctrls.forEach(c=>c.disabled=true);
+ status('Připravuji náhled…');
+ try{
+   const chosen=catalog.filter(s=>Object.hasOwn(s.books||{},book)).sort((a,b)=>a.books[book]-b.books[book]||collator.compare(a.title,b.title));
+   if(!chosen.length)throw new Error('Tento zpěvník neobsahuje žádné písně.');
+   const songs=await mapParallel(chosen,(row,i)=>loadEntry({...row,uid:i+1,bookNumber:row.books[book],shift:stored(row,mode)}));
+   await Promise.all([doc.fonts.load('400 10pt SongPrint'),doc.fonts.load('700 10pt SongPrint')]);
+   const height=limit()-2;
+   const ordered=[...songs].sort((a,b)=>collator.compare(a.title,b.title)||collator.compare(a.author||'',b.author||'')||a.bookNumber-b.bookNumber);
+   const parts=makeContents(ordered,height);
+   const start=3+parts.length+(parts.length%2);
+   const cover=page('cover',1);cover.firstChild.append(mk('h2','',titleFor(book)));
+   const sheetList=paginate(songs,start,height);
+   const front=[cover,page('blank',2),...parts.map((p,i)=>tocPage(p,i+3))];
+   if(parts.length%2)front.push(page('blank',start-1));
+   $('pages').replaceChildren(...front,...sheetList);
+   const missing=songs.filter(s=>!s.sections.length).length;
+   status(`${songs.length} písní · ${front.length+sheetList.length} stran A5.`+(missing?` U ${missing} písní nemá aplikace samotný zápis. V náhledu jsou označené.`:''));
+ }catch(err){status(err.message||'Náhled se nepodařilo připravit.',true);}
+ finally{ctrls.forEach(c=>c.disabled=false);$('print').disabled=$('download').disabled=!$('pages').childElementCount;$('measure').replaceChildren();}
+}
+$('options').addEventListener('submit',prepare);
+$('book-choice').addEventListener('change',setDirty);
+$('pitch-choice').addEventListener('change',setDirty);
+$('binding').addEventListener('change',setDirty);
+function fitPreview(){
+ doc.documentElement.style.setProperty('--preview-zoom',Math.min(1,(window.innerWidth-24)/(148*96/25.4)));
+}
+window.addEventListener('resize',fitPreview);
+fitPreview();
+$('download').addEventListener('click',async()=>{
+ if($('download').disabled)return;
+ const title=titleFor($('book-choice').value);
+ const buttons=[...$('options').querySelectorAll('button,select,input')];
+ buttons.forEach(x=>x.disabled=true);
+ const text=$('status').textContent;
+ status('Vytvářím PDF…');
+ try{
+   // Freeze scale for reading the exact A5 page coordinates; the preview remains on screen.
+   $('pages').classList.add('pdf-measure');
+   await Promise.all([doc.fonts.load('400 10pt SongPrint'),doc.fonts.load('700 10pt SongPrint')]);
+   const data=await ZpjBookPDF.make([...$('pages').children],title);
+   const url=URL.createObjectURL(new Blob([data],{type:'application/pdf'}));
+   const a=mk('a');
+   a.href=url;
+   a.download=title.replace(/[^\p{L}\p{N} _.-]/gu,'')+'-A5.pdf';
+   doc.body.append(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),120000);
+   status(text);
+ }catch(e){status(e.message||'PDF se nepodařilo vytvořit. Zkus tlačítko Tisknout.',true);}
+ finally{$('pages').classList.remove('pdf-measure');buttons.forEach(x=>x.disabled=false);}
+});
+$('print').addEventListener('click',()=>{if(!$('print').disabled)window.print();});
+fetch('data/songs.json').then(r=>{if(!r.ok)throw Error('Zpěvníky se nepodařilo načíst.');return r.json();}).then(rows=>{
+ catalog=rows;
+ const unique=[...new Set(rows.flatMap(r=>Object.keys(r.books||{})))].sort(collator.compare);
+ for(const label of unique){const o=mk('option','',titleFor(label));o.value=label;$('book-choice').append(o);}
+ const selected=new URLSearchParams(location.search).get('book');
+ if(unique.includes(selected))$('book-choice').value=selected;
+ $('preview').disabled=$('book-choice').disabled=!unique.length;
+ if(!unique.length)status('V katalogu nejsou žádné zpěvníky.',true);
+}).catch(err=>status(err.message,true));
+})();
