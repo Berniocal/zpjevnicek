@@ -15,7 +15,7 @@ body{margin:0}
 .hint{font-size:.875rem}
 #status[role=alert]{color:#8e2424}
 #pages{display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px;overflow-x:auto}
-.page{position:relative;background:white;color:#111;flex:none;width:148mm;height:210mm;padding:9mm var(--outer,8mm) 11mm var(--inner,14mm);box-shadow:0 2px 8px #0002;font-family:SongPrint,Arial,sans-serif;}
+.page{-webkit-text-size-adjust:none;text-size-adjust:none;position:relative;background:white;color:#111;flex:none;width:148mm;height:210mm;padding:9mm var(--outer,8mm) 11mm var(--inner,14mm);box-shadow:0 2px 8px #0002;font-family:SongPrint,Arial,sans-serif;}
 .page.left{padding-right:var(--inner,14mm);padding-left:var(--outer,8mm)}
 body.no-binding{--inner:11mm;--outer:11mm}
 .page-content{height:100%;display:flow-root}
@@ -51,7 +51,14 @@ body.no-binding{--inner:11mm;--outer:11mm}
 .missing{font-size:9pt;color:#444;margin:0}
 #measure{position:absolute;top:0;left:-2000px;visibility:hidden;width:126mm}
 #measure .page-content{height:auto}
-@media screen{#pages:not(.pdf-measure) .page{zoom:var(--preview-zoom,1)}}
+@media screen{
+ #pages{overflow-x:hidden}
+ #pages:not(.pdf-measure) .page{
+   transform:scale(var(--preview-zoom,1));
+   transform-origin:top center;
+   margin-bottom:calc(210mm * (var(--preview-zoom,1) - 1));
+ }
+}
 @page{size:A5 portrait;margin:0}
 @media print{
  html,body{background:white;margin:0;padding:0}
