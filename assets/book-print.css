@@ -35,7 +35,12 @@ body.no-binding{--inner:11mm;--outer:11mm}
 .song h2{margin:0;font-size:13pt;line-height:1.13}
 .song .detail{font-size:8.5pt;margin:1mm 0 2mm;color:#333}
 .song .music{display:flex;gap:3mm;align-items:start;font-size:10pt;line-height:1.14;}
-.song .music.compact{font-size:9pt}
+.song .music.snug,.song .music.compact,.song .music.dense{line-height:1.04}
+.song .music.compact{font-size:9.5pt}
+.song .music.dense{font-size:9pt}
+.music:is(.snug,.compact,.dense) .lyric{min-height:1.04em}
+.music:is(.snug,.compact,.dense) .gap{height:1.1mm}
+.music:is(.snug,.compact,.dense) .lyric.has-chords .seg{padding-top:.84em}
 .music .column{min-width:0;flex:1}
 .lyric{min-height:1.14em;overflow-wrap:anywhere;white-space:pre-wrap}
 .lyric .seg{position:relative;display:inline}
