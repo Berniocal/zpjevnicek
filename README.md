@@ -47,3 +47,7 @@ V dialogu **Sdílení** na stránce písně může hlavní zařízení zapnout *
 ### Kytarová ladička
 
 Ikonka ladičky na konci lišty u transpozice a velikosti písma otevře měření přes mikrofon. Ladička ukazuje okamžitou frekvenci v Hz, cílovou frekvenci a pokyn, zda strunu přitáhnout nebo povolit. Umí automaticky vybrat nejbližší strunu ve standardním ladění E–A–D–G–H–e, nebo lze strunu zvolit ručně. Zvuk zpracovává v zařízení, bez nahrávání a stahování modelu. Po otevření ladičky se posuv pozastaví; po zavření se dříve aktivní posuv obnoví podle uložených nastavení.
+
+## Tisk zpěvníku
+
+Tlačítko **Export do PDF** na úvodní stránce otevře výběr knihy a výchozích nebo uložených transpozic. Export nemění původní zápisy ani uživatelské nastavení. Náhled má pevný formát A5 na výšku. Tlačítko **Stáhnout PDF** vytvoří skutečný soubor A5 přímo na zařízení. Pro tištěnou knihu použij oboustranný tisk po delším okraji; volba kroužkové vazby přidá prostor u vnitřní hrany. Obsah je abecední, skladby ponechávají pořadí zpěvníku. Chybějící místní zápis se zřetelně uvede. Opakování shodných refrénů se zkracují jen u skladeb, které by jinak přesáhly stránku.

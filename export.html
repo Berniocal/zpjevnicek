@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="cs" style="display:none">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export zpěvníku do PDF</title>
+<link rel="stylesheet" href="assets/book-print.css">
+<script defer src="assets/song-sections-catalog.js"></script>
+<script defer src="assets/song-sections.js"></script>
+<script defer src="assets/book-pdf/render.js"></script>
+<script defer src="assets/book-print.js"></script>
+</head>
+<body>
+<script src="assets/book-access.js"></script>
+<header id="setup">
+<a href="./">← Zpěvníček</a>
+<h1>Export do PDF</h1>
+<p>Formát A5 na výšku. Vytiskni oboustranně s otáčením po delší straně.</p>
+<form id="options">
+<label>Zpěvník <select id="book-choice" required aria-label="Zpěvník" disabled></select></label>
+<label>Transpozice <select id="pitch-choice"><option value="original">Výchozí</option><option value="saved">Moje uložené transpozice</option></select></label>
+<label class="binding-choice"><input id="binding" type="checkbox" checked> Okraj pro kroužkovou vazbu</label>
+<button id="preview" type="submit" disabled>Připravit náhled</button>
+<button id="download" type="button" disabled>Stáhnout PDF</button>
+<button id="print" type="button" disabled>Tisknout</button>
+</form>
+<p class="hint">Pokud tiskový dialog nabízí nastavení, ponech měřítko 100 % a vypni záhlaví a zápatí prohlížeče.</p>
+<p id="status" role="status" aria-live="polite"></p>
+</header>
+<main id="pages" aria-label="Náhled stránek"></main>
+<div id="measure" aria-hidden="true"></div>
+</body>
+</html>
