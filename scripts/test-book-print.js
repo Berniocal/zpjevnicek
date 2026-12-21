@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-const js=readFileSync('assets/book-print-a5-v5.js','utf8');
+const js=readFileSync('assets/book-print-a5-v6.js','utf8');
 const range=(start,end)=>js.slice(js.indexOf(start),js.indexOf(end));
 const source=readFileSync('song.html','utf8');
 const context={};
@@ -10,7 +10,7 @@ vm.createContext(context);
 vm.runInContext(range('const NOTE_TO_PC','const sectioner')+
  range('const trimRows','function chartSections')+
  range('function musicRows','function lyric')+
- range('const endRepeat','const rowElement')+
+ range('const endRepeat','function rowElement')+
  'globalThis.rules={transposeChord,musicRows,splitChoices};',context);
 const original={};vm.createContext(original);
 vm.runInContext(source.slice(source.indexOf('const NOTE_TO_PC'),source.indexOf('/* --- Parser + render --- */'))+';globalThis.shift=transposeChord;',original);
@@ -39,10 +39,10 @@ test('nenahrazuje refrén odkazem a zkrátí jen sousední identické refrény',
 });
 test('offline balík obsahuje tisk a PDF knihovny, nepoužívá cizí CDN',()=>{
  const sw=readFileSync('sw.js','utf8');
- for(const key of ['export.html','assets/book-access.js','assets/book-print-a5-v5.js','assets/book-print-a5-v4.css','assets/book-editor-a5-v5.js','assets/book-editor-a5-v5.css','assets/book-pdf/render-a5-v5.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
+ for(const key of ['export.html','assets/book-access.js','assets/book-print-a5-v6.js','assets/book-print-a5-v4.css','assets/book-editor-a5-v5.js','assets/book-editor-a5-v5.css','assets/book-section-style-a5-v6.css','assets/book-pdf/render-a5-v6.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
    assert(sw.includes(key)&&readFileSync(key).length>0);
  const html=readFileSync('export.html','utf8');
- for(const path of ['book-print-a5-v5.js','book-print-a5-v4.css','book-pdf/render-a5-v5.js'])assert(html.includes(path));
+ for(const path of ['book-print-a5-v6.js','book-print-a5-v4.css','book-pdf/render-a5-v6.js'])assert(html.includes(path));
  assert(!html.includes('assets/book-print.js'));
  assert.match(readFileSync('assets/book-print-a5-v4.css','utf8'),/@page\{size:A5 portrait/);
 });
@@ -68,4 +68,14 @@ test('už označený refrén nedostane dvojité /: a :/',()=>{
  assert.equal(rows.filter(x=>x.kind==='marker').length,0);
  assert(plainNoHeading());
  function plainNoHeading(){return context.rules.musicRows([{chorus:true,lines:['[C]Ahoj']}],true).every(x=>x.kind!=='marker');}
+});
+
+test('části drží podbarvení i přes rozdělení do sloupců a shodný opakovaný oddíl má jeden odstín',()=>{
+ const verse={part:'verse',lines:['[C]Verse']};
+ const chorus={part:'chorus',chorus:true,lines:['[G]Repeated']};
+ const bridge={part:'bridge',lines:['[D]Transition']};
+ const rows=context.rules.musicRows([verse,chorus,chorus,bridge],true);
+ assert.deepEqual(Array.from(rows.filter(x=>x.kind!=='gap'),x=>[x.kind,x.part,x.section]),[
+  ['lyric','verse',0],['marker','chorus',1],['lyric','chorus',1],['marker','chorus',1],['lyric','bridge',2]
+ ]);
 });
