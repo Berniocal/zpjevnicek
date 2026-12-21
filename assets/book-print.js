@@ -88,10 +88,11 @@ function musicRows(sections,compress){
     const k=key(s.lines);
     const isRepeat=compress&&s.chorus&&freq.get(k)>1;
     if(isRepeat&&labels.has(k))return [...rows,{kind:'marker',text:labels.get(k)}];
-    if(isRepeat){const label='Refrén'+(num>1?' '+(labels.size+1):'');labels.set(k,label);rows.push({kind:'marker',text:label+'  /:'});}
+    const marked=s.lines.some(l=>l.includes('/:')||l.includes(':/'));
+    if(isRepeat){const label='Refrén'+(num>1?' '+(labels.size+1):'');labels.set(k,label);rows.push({kind:'marker',text:label+(marked?'':'  /:')});}
     else if(s.chorus)rows.push({kind:'marker',text:'Refrén'});
     rows.push(...s.lines.map(text=>({kind:'lyric',text})));
-    if(isRepeat)rows.push({kind:'marker',text:':/'});
+    if(isRepeat&&!marked)rows.push({kind:'marker',text:':/'});
     return rows;
   }));
 }
@@ -116,6 +117,23 @@ function lyric(row,shift){
  if(chord)part('');
  return line;
 }
+const lineCount=rows=>rows.reduce((n,r)=>n+(r.kind==='lyric'),0);
+function splitChoices(rows,maximum,balance){
+ const lines=lineCount(rows),minimum=Math.min(6,Math.floor(lines/2));
+ let first=0;const cuts=[];
+ for(let i=1;i<=maximum&&i<rows.length;i++){
+   first+=rows[i-1].kind==='lyric';
+   if(first<minimum||lines-first<minimum)continue;
+   // A heading stays with its following line; a closing repeat mark with its prior line.
+   const before=rows.slice(0,i).findLast(r=>r.kind!=='gap');
+   const after=rows.slice(i).find(r=>r.kind!=='gap');
+   if((before?.kind==='marker'&&before.text!==':/')||after?.text===':/')continue;
+   const stanza=rows[i-1].kind==='gap'||rows[i].kind==='gap';
+   const penalty=balance?Math.abs(lines/2-first)-(stanza?2:0):(maximum-i)-(stanza?2:0);
+   cuts.push({i,penalty});
+ }
+ return cuts.sort((a,b)=>a.penalty-b.penalty||b.i-a.i).map(x=>x.i);
+}
 const rowElement=(row,shift)=>row.kind==='lyric'?lyric(row,shift):mk('div',row.kind,row.text);
 function songBlock(song,rows,opts={}){
  const b=mk('article','song');
@@ -128,7 +146,7 @@ function songBlock(song,rows,opts={}){
    b.append(mk('p','missing',song.reason||'V aplikaci je pouze odkaz na externí zápis.'));
    return b;
  }
- const music=mk('div','music'+(opts.compact?' compact':''));
+ const music=mk('div','music'+(opts.density?' '+opts.density:''));
  const two=rows.filter(r=>r.kind==='lyric').length>=4;
  if(two){
    const weights=rows.map(r=>r.kind==='gap'?.45:r.kind==='marker'?.9:/\[/.test(r.text)?1.8:1);
@@ -194,6 +212,8 @@ function makeContents(songs,height){
    current.push(s);
  }
  if(current.length)groups.push(current);
+ const last=groups.at(-1),prev=groups.at(-2);
+ if(prev&&last.length<5&&prev.length>=10)last.unshift(...prev.splice(-(5-last.length)));
  return groups;
 }
 async function mapParallel(list,fn){
@@ -215,44 +235,61 @@ function paginate(songs,start,height){
  const sheets=[];
  const next=()=>{const p=page('music-page',start+sheets.length);sheets.push(p);return p;};
  const room={current:null,used:0};
+ const gap=20;
  function get(){if(!room.current){room.current=next();room.used=0;}return room.current;}
  function add(b,h){
-   const p=get();p.firstChild.append(b);room.used+=h+(room.used?20:0);return Number(p.dataset.page);
+   const p=get();p.firstChild.append(b);room.used+=h+(room.used?gap:0);return Number(p.dataset.page);
  }
- const leave=()=>room.current=null;
+ const leave=()=>{room.current=null;room.used=0;};
+ const remaining=()=>room.current?height-room.used-gap:height;
  for(const s of songs){
-   let rows=musicRows(s.sections,false);
-   let compact=false,b=songBlock(s,rows),h=measure(b);
-   if(h>height){
-     const shortened=musicRows(s.sections,true);
-     if(shortened.length<rows.length){rows=shortened;b=songBlock(s,rows);h=measure(b);}
+   const original=musicRows(s.sections,false);
+   const condensed=musicRows(s.sections,true);
+   const stages=[[original,''],[original,'snug']];
+   if(condensed.length<original.length)stages.push([condensed,''],[condensed,'snug']);
+   const short=condensed.length<original.length?condensed:original;
+   stages.push([short,'compact'],[short,'dense']);
+   let chosen;
+   for(const [rows,density] of stages){
+     const block=songBlock(s,rows,{density}),h=measure(block);
+     if(h<=height){chosen={block,h};break;}
    }
-   if(h>height){compact=true;b=songBlock(s,rows,{compact});h=measure(b);}
-   if(h<=height){
-     if(room.current&&room.used+20+h>height)leave();
-     s.page=add(b,h);
+   if(chosen){
+     if(chosen.h>remaining())leave();
+     s.page=add(chosen.block,chosen.h);
      continue;
    }
-   leave();
-   // A two-page song normally starts on the left of an open spread.
-   // Preserve the very first song on the right, even if it is an outlier.
-   if(sheets.length&&(start+sheets.length)%2===1)sheets.push(page('blank',start+sheets.length));
-   let left=rows,cont=false;
+   // A truly long song gets readable type again; only the one-page fit uses the densest setting.
+   const density='snug';
+   let left=short,cont=false;
+   const block=(rows)=>songBlock(s,trimRows(rows),{density,cont});
+   const fits=(rows,space)=>measure(block(rows))<=space;
+   // Use an already open left page if it has genuine room. Never add a
+   // blank page in the music just to make the next page even.
+   if(room.current&&(Number(room.current.dataset.page)%2!==0||remaining()<height*.44))leave();
    while(left.length){
-     let lo=1,hi=left.length,size=1;
+     const space=remaining();
+     if(cont&&fits(left,space)){const last=block(left);add(last,measure(last));break;}
+     let lo=1,hi=left.length,maximum=0;
      while(lo<=hi){
        const mid=(lo+hi)>>1;
-       if(measure(songBlock(s,trimRows(left.slice(0,mid)),{compact,cont}))<=height){size=mid;lo=mid+1;}
-       else hi=mid-1;
+       if(fits(left.slice(0,mid),space)){maximum=mid;lo=mid+1;}else hi=mid-1;
      }
-     if(size<left.length){
-       const safe=left.slice(0,size).findLastIndex((r,i)=>i>size*.72&&r.kind==='gap');
-       if(safe>0)size=safe+1;
+     const tailBlock=rows=>songBlock(s,trimRows(rows),{density,cont:true});
+     let size=maximum;
+     if(maximum<left.length){
+       const twoPages=maximum>0&&measure(tailBlock(left.slice(maximum)))<=height;
+       const balanced=twoPages?splitChoices(left,maximum,true).filter(i=>measure(tailBlock(left.slice(i)))<=height):[];
+       size=balanced.find(i=>fits(left.slice(0,i),space))??
+         splitChoices(left,maximum,false).find(i=>fits(left.slice(0,i),space))??maximum;
      }
-     const segment=songBlock(s,trimRows(left.slice(0,size)),{compact,cont});
+     if(room.current&&(!size||lineCount(left.slice(0,size))<6)){leave();continue;}
+     if(!size)throw new Error('Zápis „'+s.title+'“ se nevejde na A5.');
+     const segment=block(left.slice(0,size));
      const n=add(segment,measure(segment));
      if(!cont)s.page=n;
-     left=trimRows(left.slice(size));cont=true;leave();
+     left=trimRows(left.slice(size));cont=true;
+     if(left.length)leave();
    }
  }
  return sheets;

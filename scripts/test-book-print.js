@@ -10,7 +10,8 @@ vm.createContext(context);
 vm.runInContext(range('const NOTE_TO_PC','const sectioner')+
  range('const trimRows','function chartSections')+
  range('function musicRows','function lyric')+
- 'globalThis.rules={transposeChord,musicRows};',context);
+ range('const lineCount','const rowElement')+
+ 'globalThis.rules={transposeChord,musicRows,splitChoices};',context);
 const original={};vm.createContext(original);
 vm.runInContext(source.slice(source.indexOf('const NOTE_TO_PC'),source.indexOf('/* --- Parser + render --- */'))+';globalThis.shift=transposeChord;',original);
 test('tisk používá české akordy a stejnou transpozici jako otevřená píseň',()=>{
@@ -35,4 +36,25 @@ test('offline balík obsahuje tisk a PDF knihovny, nepoužívá cizí CDN',()=>{
  for(const key of ['export.html','assets/book-access.js','assets/book-print.js','assets/book-print.css','assets/book-pdf/render.js','assets/book-pdf/pdf-lib-1.17.1.min.js','assets/book-pdf/fontkit-1.1.1.min.js','assets/book-pdf/OpenSans-Regular.ttf','assets/book-pdf/OpenSans-Bold.ttf'])
    assert(sw.includes(key)&&readFileSync(key).length>0);
  assert.match(readFileSync('assets/book-print.css','utf8'),/@page\{size:A5 portrait/);
+});
+test('zlom netrhá označení refrénu a nenechá osamocený zbytek',()=>{
+ const rows=Array.from({length:25},(_,i)=>({kind:'lyric',text:String(i)}));
+ rows.splice(10,0,{kind:'gap'},{kind:'marker',text:'Refrén  /:'});
+ rows.splice(20,0,{kind:'marker',text:':/'});
+ const cuts=Array.from(context.rules.splitChoices(rows,rows.length-1,true));
+ assert(cuts.length);
+ assert(!cuts.includes(12),'do not separate the heading from the lyric');
+ assert(!cuts.includes(20),'do not leave the closing repeat marker on the next page');
+ for(const cut of cuts){
+   assert(rows.slice(0,cut).filter(x=>x.kind==='lyric').length>=6);
+   assert(rows.slice(cut).filter(x=>x.kind==='lyric').length>=6);
+ }
+ assert(Math.abs(rows.slice(0,cuts[0]).filter(x=>x.kind==='lyric').length-12.5)<=1);
+});
+test('už označený refrén nedostane dvojité /: a :/',()=>{
+ const chorus={chorus:true,lines:['/:[C]Ahoj','[G]Znovu:/']};
+ const rows=context.rules.musicRows([chorus,{lines:['[Am]Sloka']},chorus],true);
+ assert.equal(rows.filter(x=>x.text?.includes('/:')).length,1);
+ assert.equal(rows.filter(x=>x.text?.includes(':/')).length,1);
+ assert.equal(rows.filter(x=>x.text==='Refrén').length,2);
 });
