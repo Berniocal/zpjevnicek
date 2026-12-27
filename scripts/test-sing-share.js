@@ -32,16 +32,17 @@ function events(){
   dispatchEvent(e){for(const fn of listeners.get(e.type)??[])fn(e);}
  };
 }
-function device({host=false,approved=true}={}){
+function device({host=false,approved=true,skew=0}={}){
  const els=new Map(),storage=new Map(),listeners=new Map(),renders=[],writes=[],nav=[];
  const element=id=>{
   if(!els.has(id))els.set(id,{...events(),checked:false,hidden:false,style:{}});
   return els.get(id);
  };
  const window=events();
+ const fakeDate=class extends Date{static now(){return Date.now()+skew}};
  window.addEventListener('zpj-share-lyric',e=>renders.push(e.detail));
  const sandbox=vm.createContext({
-  window,document:{getElementById:element},URL,URLSearchParams,console,
+  window,document:{getElementById:element},URL,URLSearchParams,console,Date:fakeDate,
   location:new URL(base),
   sessionStorage:{getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
   CustomEvent:class {constructor(type,{detail}){Object.assign(this,{type,detail});}},
@@ -55,6 +56,7 @@ function device({host=false,approved=true}={}){
  listenCurrent('${code}'); listenMe('${code}','${host?'host':'viewer'}');`,sandbox);
  return {window,element,writes,renders,nav,
   fromHost(cur){listeners.get('rooms/'+code+'/current')?.({val:()=>cur});},
+  clock(offset){listeners.get('.info/serverTimeOffset')?.({val:()=>offset});},
   member(status){listeners.get('rooms/'+code+'/members/viewer')?.({exists:()=>status!==null,val:()=>({status})});},
   choice(id,checked){element(id).checked=checked;element(id).dispatchEvent({type:'change'});}
  };
@@ -114,3 +116,21 @@ assert.deepEqual(captureViewAnchor(mockView,100),{row:3,offset:.5,top:false});
 applyViewAnchor(mockView,100,{row:3,offset:1,top:false});assert.equal(mockView.scrollTop,120);
 applyViewAnchor(mockView,100,{row:3,offset:0,top:true});assert.equal(mockView.scrollTop,0);
 console.log('Validated display settings, independent transposition, approved room and semantic scroll anchors: OK');
+
+// Actual dialog receive path: verify late clock calibration also rechecks the
+// last packet; stale/future/foreign markers remain blocked after calibration.
+for(const skew of [180_000,-180_000]){
+ const d=device({skew});let now=Date.now();
+ const fresh=lyricMessage(song,5,false,'host',now);
+ d.choice('clientFollowLyrics',true);d.fromHost({...current,lyric:fresh});
+ assert.deepEqual(d.renders,[],'before calibration a badly skewed clock cannot validate');
+ d.clock(-skew);assert.equal(d.renders.at(-1).row,5,'late server offset rechecks fresh marker');
+ d.fromHost({...current,lyric:{...fresh,at:now-121_000}});assert.equal(d.renders.at(-1),null,'truly stale despite skew');
+ d.fromHost({...current,lyric:{...fresh,at:now+121_000}});assert.equal(d.renders.at(-1),null,'truly future despite skew');
+ d.fromHost({...current,lyric:fresh});assert.equal(d.renders.at(-1).row,5);
+ d.choice('clientFollowLyrics',false);assert.equal(d.renders.at(-1),null);
+ d.choice('clientFollowLyrics',true);assert.equal(d.renders.at(-1).row,5);
+ d.member(null);assert.equal(d.renders.at(-1),null);
+ d.clock(-skew);d.fromHost({...current,lyric:fresh});assert.equal(d.renders.at(-1),null);
+}
+console.log('Server-time offset: fresh markers accepted with device clock ±3 minutes, stale/future and revoked markers blocked: OK');
