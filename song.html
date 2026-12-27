@@ -1442,6 +1442,9 @@ function memberRef(code, clientId){ return ref(db, `rooms/${code}/members/${clie
 
 const shareSong=new URLSearchParams(location.search).get('id');
 let latestLocalLyric=null,latestRemoteCurrent=null,renderedLyricKey='';
+// Firebase markers carry server timestamps; only an active participant needs
+// to subscribe to the estimated difference from their device clock.
+let serverClockOffset=0;
 let remoteView=null,remoteViewKey='',viewApplyFrame=0,lastViewKey='',lastViewSent=0;
 const sharedViewElement=document.getElementById('view');
 const topOfView=()=>Math.max(sharedViewElement.getBoundingClientRect().top,
@@ -1501,7 +1504,7 @@ function readShareOption(kind,code){
  try{return kind==='host'?sessionStorage.getItem(shareOptionKey(kind,code))!=='0':sessionStorage.getItem(shareOptionKey(kind,code))==='1';}catch{return false;}
 }
 function listenToHostLyrics(){
- const context={following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong};
+ const context={following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong,now:Date.now()+serverClockOffset};
  const viewport=receivedView(latestRemoteCurrent,context);
  setRemoteView(viewport);
  const mark=viewport?null:receivedLyric(latestRemoteCurrent,context);
@@ -1659,6 +1662,18 @@ function setLastAppliedTs(ts){
 
 function listenCurrent(code){
   const c = currentRef(code);
+  const clockRef = ref(db,'.info/serverTimeOffset');
+  let active=true;
+  const clockCb = (snap)=>{
+    if(!active||state.isHost||state.meStatus!=='active'||state.code!==code)return;
+    const value=snap.val();
+    if(typeof value==='number'&&Number.isFinite(value)&&Number.isSafeInteger(Math.round(Date.now()+value))){
+      serverClockOffset=value;
+      // A packet may have arrived before the server clock estimate.
+      listenToHostLyrics();
+    }
+  };
+  onValue(clockRef,clockCb);
   const cb = (snap)=>{
     if(state.isHost||state.meStatus!=='active'||state.code!==code)return;
     const cur = snap.val();
@@ -1688,7 +1703,7 @@ function listenCurrent(code){
 
   };
   onValue(c, cb);
-  return ()=> off(c, 'value', cb);
+  return ()=>{active=false;off(clockRef,'value',clockCb);off(c,'value',cb);serverClockOffset=0;};
 }
 
 function renderMembersList(code, membersObj){
