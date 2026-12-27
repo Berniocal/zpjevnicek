@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {lyricMessage,receivedLyric,sharePath} from '../assets/sing-share.js';
+import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from '../assets/sing-share-v2.js';
 
 const code='98765',song='songs/test.pro',other='songs/another.pro';
 const page='/zpjevnicek/song.html?id=songs%2Ftest.pro&share='+code;
@@ -48,7 +48,7 @@ function device({host=false,approved=true}={}){
   initializeApp:()=>({}),getDatabase:()=>({}),ref:(_,path)=>path,
   update:async(path,data)=>{writes.push({path,data});},
   serverTimestamp:()=>Date.now(),onValue:(path,fn)=>listeners.set(path,fn),off:path=>listeners.delete(path),
-  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath
+  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor
  });
  vm.runInContext(codeBlock,sandbox);
  vm.runInContext(`Object.assign(state,{attached:true,code:'${code}',hostId:'host',clientId:'${host?'host':'viewer'}',isHost:${host},meStatus:'${approved?'active':'pending'}'});
@@ -64,23 +64,23 @@ const current={path:page,ts:123,lyric:null};
 const local=(row)=>host.window.dispatchEvent({type:'zpj-local-lyric',detail:row===null?null:{row,estimated:false}});
 local(1); assert.equal(host.writes.length,0,'host starts opted out');
 host.choice('hostShareLyrics',true);
-assert.equal(host.writes.at(-1).data.lyric.row,1,'enable sends current anchor without waiting for a change');
+assert.equal(host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric.row,1,'enable sends current anchor without waiting for a change');
 follower.choice('clientFollowLyrics',true);
 pending.choice('clientFollowLyrics',true);
-const activeMark=host.writes.at(-1).data.lyric;
+const activeMark=host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric;
 for(const client of [follower,regular,pending])client.fromHost({...current,lyric:activeMark});
 assert.equal(follower.renders.at(-1).row,1);
 assert.deepEqual(regular.renders,[]);
 assert.deepEqual(pending.renders,[]);
-local(2);follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+local(2);follower.fromHost({...current,lyric:host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric});
 assert.equal(follower.renders.at(-1).row,2,'lyric-only update despite unchanged navigation time');
 assert.deepEqual(follower.nav,[]);
 follower.choice('clientFollowLyrics',false);assert.equal(follower.renders.at(-1),null);
 follower.choice('clientFollowLyrics',true);assert.equal(follower.renders.at(-1).row,2);
 host.choice('hostShareLyrics',false);
-assert.equal(host.writes.at(-1).data.lyric,null);
+assert.equal(host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric,null);
 follower.fromHost(current);assert.equal(follower.renders.at(-1),null);
-host.choice('hostShareLyrics',true);follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+host.choice('hostShareLyrics',true);follower.fromHost({...current,lyric:host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric});
 follower.member(null);assert.equal(follower.renders.at(-1),null,'revoking approval clears remote highlight');
 for(const client of [regular,pending])client.fromHost({path:next,ts:124,lyric:activeMark});
 assert.deepEqual(regular.nav,[next],'clients without text following still switch songs');
@@ -90,8 +90,27 @@ host.choice('hostShareLyrics',true);
 follower.member('active');
 follower.choice('clientFollowLyrics',true);
 local(4);
-follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+follower.fromHost({...current,lyric:host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric});
 host.window.dispatchEvent({type:'zpj-local-lyric',detail:{row:4,estimated:false,visit:1}});
-follower.fromHost({...current,lyric:host.writes.at(-1).data.lyric});
+follower.fromHost({...current,lyric:host.writes.filter(w=>Object.hasOwn(w.data,"lyric")).at(-1).data.lyric});
 assert.deepEqual(follower.renders.at(-1),{song,row:4,estimated:false,visit:1},'a second pass on the same printed lyric is a new share event');
 assert.equal(lyricMessage(song,4,false,'host',1000,-5).visit,undefined);
+
+const settings={row:7,offset:.34791,top:false,scale:1.4,hideChords:true,cols:1,chordScale:1.2};
+const viewport=viewMessage(song,settings,'host',1000);
+assert.deepEqual(receivedView({view:viewport},context),{song,...settings,offset:.348});
+assert.equal(Object.hasOwn(viewport,'transpose'),false);
+for(const override of [{approved:false},{following:false},{song:other},{host:'someone'},{now:130000}]){
+ assert.equal(receivedView({view:viewport},{...context,...override}),null);
+}
+for(const patch of [{row:-1},{scale:99},{cols:3},{offset:Infinity},{hideChords:'true'},{chordScale:5}]){
+ assert.equal(viewMessage(song,{...settings,...patch},'host',1000),null);
+}
+const nodes=[{dataset:{singRow:'3'},getBoundingClientRect:()=>({top:80,height:40,left:10})},
+ {dataset:{singRow:'4'},getBoundingClientRect:()=>({top:120,height:40,left:10})},
+ {dataset:{singRow:'8'},getBoundingClientRect:()=>({top:80,height:40,left:150})}];
+const mockView={scrollTop:100,querySelectorAll:()=>nodes,querySelector:()=>nodes[0]};
+assert.deepEqual(captureViewAnchor(mockView,100),{row:3,offset:.5,top:false});
+applyViewAnchor(mockView,100,{row:3,offset:1,top:false});assert.equal(mockView.scrollTop,120);
+applyViewAnchor(mockView,100,{row:3,offset:0,top:true});assert.equal(mockView.scrollTop,0);
+console.log('Validated display settings, independent transposition, approved room and semantic scroll anchors: OK');

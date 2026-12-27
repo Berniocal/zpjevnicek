@@ -16,7 +16,7 @@ cache.clear();
 
 const list=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 assert.doesNotMatch(list,/sing-controls\.js|sing-list\.js|getUserMedia|AudioContext/,'lists and playlists do not start capture');
-const controls=readFileSync(new URL('../assets/sing-controls.js',import.meta.url),'utf8').replace(/^import.*\n/gm,'').replaceAll('import.meta.url','location.href');
+const controls=readFileSync(new URL('../assets/sing-controls-v2.js',import.meta.url),'utf8').replace(/^import.*\n/gm,'').replaceAll('import.meta.url','location.href');
 const connections={started:0,stopped:0,live:0};
 let permissionState='granted',permissionWait=null;
 const flush=()=>new Promise(resolve=>setImmediate(resolve));

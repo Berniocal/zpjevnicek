@@ -155,7 +155,7 @@
      space after the text lets even the last line scroll above the dock. */
   body.song-video-visible #view{padding-bottom:calc(var(--song-pad-bottom) + var(--song-video-height,0px) + env(safe-area-inset-bottom,0px) + 12px)}
   #sing-floating:not([hidden]){bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--song-video-height,0px))}
-  #view.sing-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
+  #view.sing-active,#view.shared-view-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
   /* Tři tlumené odstíny; auto-posuv si ponechává vlastní zvýraznění. */
   #view .cp [data-section="verse"]{background-color:#111a2a}
@@ -431,14 +431,14 @@
           <button id="hostStop">Zrušit sdílení (odpojit všechny)</button>
           <button id="hostRefresh">Obnovit seznam</button>
         </div>
-        <label style="display:block;margin:10px 0"><input type="checkbox" id="hostShareLyrics"> Sdílet i posuv textu</label>
+        <label style="display:block;margin:10px 0"><input type="checkbox" id="hostShareLyrics" checked> Nabízet sdílený posuv textu</label>
         <div style="font-weight:600;margin:6px 0">Připojení</div>
         <ul id="hostMembers" style="list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto"></ul>
       </div>
 
       <div id="clientPanel" style="display:none">
         <div id="clientState" class="badge" style="margin-bottom:10px"></div>
-        <label id="clientFollowLyricsLabel" hidden style="margin:10px 0"><input type="checkbox" id="clientFollowLyrics"> Posouvat text podle hlavního</label>
+        <label id="clientFollowLyricsLabel" hidden style="margin:10px 0"><input type="checkbox" id="clientFollowLyrics"> Sledovat posuv, velikost písma a akordy hlavního</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button id="clientLeave" style="background:#b91c1c;color:#fff;border-color:rgba(255,255,255,0.25)">Odpojit se</button>
         </div>
@@ -1097,6 +1097,41 @@ document.getElementById('toggleChords').onclick = ()=>{
     updateChromeHeight();
   }
 };
+// Temporary display overrides for this shared song. Transposition and every
+// saved setting remain local. The existing render pipeline keeps row IDs.
+let personalView=null;
+const viewSettings=()=>({scale:CURRENT_SCALE,hideChords:HIDE_CHORDS,cols:COLS,chordScale:CHORD_SCALE});
+function applyViewSettings(next){
+ const rerender=HIDE_CHORDS!==next.hideChords;
+ const changedScale=CURRENT_SCALE!==next.scale||CHORD_SCALE!==next.chordScale;
+ const changedCols=COLS!==next.cols;
+ scale=next.scale; HIDE_CHORDS=next.hideChords; COLS=next.cols; CHORD_SCALE=next.chordScale;
+ document.documentElement.style.setProperty('--chordScale',String(CHORD_SCALE));
+ document.getElementById('chordScaleInput').value=String(CHORD_SCALE);
+ if(changedScale)setScale(scale);
+ if(changedCols)applyColumns();
+ document.getElementById('fontValue').textContent=scale.toFixed(2);
+ if(rerender)render();
+}
+window.zpjSongView={
+ settings:viewSettings,
+ follow(next){
+  const wasFollowing=!!personalView;
+  if(next){
+   if(!personalView)personalView=viewSettings();
+   applyViewSettings(next);
+  }else if(personalView){
+   const saved=personalView;personalView=null;applyViewSettings(saved);
+  }
+  if(wasFollowing!==!!next){
+   for(const key of ['fontUp','fontDown','toggleChords','toggleCols','settingsModeBtn','btnSettings']){
+    const el=document.getElementById(key);if(el)el.disabled=!!next;
+   }
+   if(next)document.getElementById('settingsPanel').style.display='none';
+  }
+ }
+};
+
     }
 
   } else {
@@ -1239,7 +1274,7 @@ import {
   getDatabase, ref, set, update, onValue, onDisconnect, off, get, remove, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
 
-import {lyricMessage,receivedLyric,sharePath} from './assets/sing-share.js';
+import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from './assets/sing-share-v2.js';
 
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
   apiKey: "AIzaSyCwukp1IylOurKvEsKc7uCnyUJLoCtWI2o",
@@ -1407,18 +1442,69 @@ function memberRef(code, clientId){ return ref(db, `rooms/${code}/members/${clie
 
 const shareSong=new URLSearchParams(location.search).get('id');
 let latestLocalLyric=null,latestRemoteCurrent=null,renderedLyricKey='';
+let remoteView=null,remoteViewKey='',viewApplyFrame=0,lastViewKey='',lastViewSent=0;
+const sharedViewElement=document.getElementById('view');
+const topOfView=()=>Math.max(sharedViewElement.getBoundingClientRect().top,
+ document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome').getBoundingClientRect().bottom);
+function alignRemoteView(){
+ if(!remoteView||!window.zpjSongView)return;
+ cancelAnimationFrame(viewApplyFrame);
+ // Wait for font/chord wrapping and overlap repair after any re-render.
+ viewApplyFrame=requestAnimationFrame(()=>{viewApplyFrame=requestAnimationFrame(()=>{
+  if(remoteView)applyViewAnchor(sharedViewElement,topOfView(),remoteView);
+ });});
+}
+function setRemoteView(mark){
+ const key=mark?JSON.stringify(mark):'';
+ if(key===remoteViewKey)return;
+ const wasFollowing=!!remoteView;
+ const previous=wasFollowing&&!mark&&window.zpjSongView?captureViewAnchor(sharedViewElement,topOfView()):null;
+ remoteView=mark;remoteViewKey=key;
+ if(wasFollowing!==!!mark){
+  sharedViewElement.classList.toggle('shared-view-active',!!mark);
+  window.dispatchEvent(new CustomEvent('zpj-share-viewport',{detail:!!mark}));
+ }
+ window.zpjSongView?.follow(mark);
+ if(mark)alignRemoteView();
+ else if(previous)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  if(!remoteView)applyViewAnchor(sharedViewElement,topOfView(),previous);
+ }));
+}
+function publishView(forceClear=false,force=false){
+ if(!db||!state.attached||!state.isHost||!state.code||(!forceClear&&!hostShareLyrics.checked))return;
+ if(!forceClear&&!window.zpjSongView)return;
+ const position=!forceClear&&captureViewAnchor(sharedViewElement,topOfView());
+ const mark=position?viewMessage(shareSong,{...position,...window.zpjSongView.settings()},state.clientId,serverTimestamp()):null;
+ const key=mark?JSON.stringify({...mark,at:0}):'';
+ const now=Date.now();
+ if(!force&&!forceClear&&key===lastViewKey&&now-lastViewSent<20000)return;
+ lastViewKey=key;lastViewSent=now;
+ update(currentRef(state.code),{view:mark}).catch(err=>console.warn('Sdílení zobrazení není dostupné.',err));
+}
+if(typeof setInterval==='function'){
+ setInterval(()=>{publishView();if(remoteView||latestRemoteCurrent)listenToHostLyrics();},125);
+ new MutationObserver(()=>{if(remoteView)alignRemoteView();}).observe(sharedViewElement,{childList:true});
+ window.addEventListener('resize',alignRemoteView);
+ sharedViewElement.addEventListener('zpj-toolbar-double-tap',alignRemoteView);
+ window.addEventListener('zpj-song-loaded',()=>{
+  if(remoteView){window.zpjSongView?.follow(remoteView);alignRemoteView();}
+  publishView(false,true);
+ });
+}
+
 function shareOptionKey(kind,code){return 'zpj-share-lyrics-'+kind+'-'+code;}
 function storeShareOption(kind,code,value){
  if(!code)return;
- try{if(value)sessionStorage.setItem(shareOptionKey(kind,code),'1');else sessionStorage.removeItem(shareOptionKey(kind,code));}catch{}
+ try{sessionStorage.setItem(shareOptionKey(kind,code),value?'1':'0');}catch{}
 }
 function readShareOption(kind,code){
- try{return sessionStorage.getItem(shareOptionKey(kind,code))==='1';}catch{return false;}
+ try{return kind==='host'?sessionStorage.getItem(shareOptionKey(kind,code))!=='0':sessionStorage.getItem(shareOptionKey(kind,code))==='1';}catch{return false;}
 }
 function listenToHostLyrics(){
- const mark=receivedLyric(latestRemoteCurrent,{
-  following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong
- });
+ const context={following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong};
+ const viewport=receivedView(latestRemoteCurrent,context);
+ setRemoteView(viewport);
+ const mark=viewport?null:receivedLyric(latestRemoteCurrent,context);
  const key=mark?mark.row+':'+(mark.visit??0)+':'+Number(mark.estimated):'';
  if(key===renderedLyricKey)return;
  renderedLyricKey=key;
@@ -1443,6 +1529,7 @@ hostShareLyrics.addEventListener('change',()=>{
  if(!state.attached||!state.isHost)return;
  storeShareOption('host',state.code,hostShareLyrics.checked);
  publishLyric(!hostShareLyrics.checked);
+ publishView(!hostShareLyrics.checked,true);
 });
 clientFollowLyrics.addEventListener('change',()=>{
  if(state.isHost||state.meStatus!=='active')return;
@@ -1457,9 +1544,10 @@ function stopAllListeners(){
 }
 
 async function detach(alsoRemoveRoom=false){
- if(state.isHost&&!alsoRemoveRoom)publishLyric(true);
+ if(state.isHost&&!alsoRemoveRoom){publishLyric(true);publishView(true,true);}
  storeShareOption('host',state.code,false);
  storeShareOption('client',state.code,false);
+ try{sessionStorage.removeItem(LAST_APPLIED_TS_KEY+'-'+state.code);}catch{}
  clearHostLyrics();
   if (!db || !state.attached || !state.code) {
     stopAllListeners();
@@ -1561,12 +1649,12 @@ function listenMe(code, cid){
 
 const LAST_APPLIED_TS_KEY = 'zpjevnicek_share_lastAppliedTs_v1';
 function getLastAppliedTs(){
-  const v = sessionStorage.getItem(LAST_APPLIED_TS_KEY);
+  const v = sessionStorage.getItem(LAST_APPLIED_TS_KEY+'-'+state.code);
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
 function setLastAppliedTs(ts){
-  sessionStorage.setItem(LAST_APPLIED_TS_KEY, String(ts || 0));
+  sessionStorage.setItem(LAST_APPLIED_TS_KEY+'-'+state.code, String(ts || 0));
 }
 
 function listenCurrent(code){
@@ -1574,7 +1662,7 @@ function listenCurrent(code){
   const cb = (snap)=>{
     if(state.isHost||state.meStatus!=='active'||state.code!==code)return;
     const cur = snap.val();
-    if (!cur || !cur.path) return;
+    if (!cur || !cur.path) {clearHostLyrics();return;}
 
     const want = sharePath(cur.path,location.href,code);
     if(!want){clearHostLyrics();return;}
@@ -1594,7 +1682,7 @@ function listenCurrent(code){
 
     // Přepnutí písně zůstává stejné i s vypnutým posuvem.
     const last = getLastAppliedTs();
-    if (ts && ts <= last) return;
+    if (ts && ts < last) return;
     if (ts) setLastAppliedTs(ts);
     if (!samePage) replaceInSongbook(want);
 
@@ -1688,8 +1776,8 @@ async function ensureRoomAndJoin(code, nick){
   if (!rSnap.exists()){
     state.isHost = true;
     state.hostId=cid;
-    storeShareOption('host',code,false);
-    hostShareLyrics.checked=false;
+    storeShareOption('host',code,true);
+    hostShareLyrics.checked=true;
     await set(roomRef(code), {
       hostId: cid,
       createdAt: serverTimestamp(),
@@ -1730,7 +1818,7 @@ async function ensureRoomAndJoin(code, nick){
     // Já jsem host (už dříve)
     state.isHost = true;
     await update(memberRef(code, cid), { nick, role:'host', status:'active', lastSeen: serverTimestamp() });
-    await update(currentRef(code), { path: broadcastPath(code), ts: serverTimestamp(), lyric:null });
+    await update(currentRef(code), { path: broadcastPath(code), ts: serverTimestamp(), lyric:null, view:null });
   } else {
     // Jsem klient
     state.isHost = false;
@@ -1764,7 +1852,7 @@ async function ensureRoomAndJoin(code, nick){
 
 async function broadcastCurrentIfHost(){
   if (!db || !state.attached || !state.isHost || !state.code) return;
-  try { await update(currentRef(state.code), { path: broadcastPath(state.code), ts: serverTimestamp(), lyric:null }); publishLyric(); }
+  try { await update(currentRef(state.code), { path: broadcastPath(state.code), ts: serverTimestamp(), lyric:null, view:null }); publishLyric(); publishView(false,true); }
   catch(e){ console.warn('broadcastCurrent failed', e); }
 }
 
@@ -1791,6 +1879,7 @@ shareJoin?.addEventListener('click', async ()=>{
     setMsg('Připojuji…', 'info');
     await ensureRoomAndJoin(code, nick);
 
+    if(state.isHost)publishView(false,true);
     setMsg(state.isHost ? 'Vytvořeno – jsi host.' : 'Požádáno o připojení.', state.isHost?'ok':'info');
     paintShare(state.isHost ? 'host' : 'paused');
   } catch(e){
@@ -1857,7 +1946,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 
 
   
-<script type="module" src="/zpjevnicek/assets/sing-controls.js"></script>
+<script type="module" src="/zpjevnicek/assets/sing-controls-v2.js"></script>
 <script type="module" src="/zpjevnicek/assets/tuner.js"></script>
 <script type="module" src="/zpjevnicek/assets/song-awake.js"></script>
 <script type="module" src="/zpjevnicek/assets/song-youtube.js"></script>

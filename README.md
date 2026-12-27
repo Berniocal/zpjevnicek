@@ -41,7 +41,7 @@ Soubor v `songs/` může obsahovat pouze značky `{title: …}`, `{artist: …}`
 
 ### Sdílení posuvu s dalšími zařízeními
 
-V dialogu **Sdílení** na stránce písně může hlavní zařízení zapnout **Sdílet i posuv textu**. Každý schválený účastník se může nezávisle rozhodnout volbou **Posouvat text podle hlavního**. Bez zaškrtnutí se dál přepínají písničky, ale text si účastník posouvá sám. Sdílí se číslo aktuálního řádku, ne zvuk, přepis ani poloha v pixelech. To funguje pro celý automatický posuv; účastník nepotřebuje mikrofon ani stažený model.
+V dialogu **Sdílení** na stránce písně hlavní zařízení ve výchozím stavu nabízí sdílený posuv. Každý schválený účastník si samostatně zaškrtne **Sledovat posuv, velikost písma a akordy hlavního**. Bez zaškrtnutí se dál přepínají písničky, ale text a vzhled si účastník ovládá sám. Sdílí se ruční i automatický posun podle čísla vytištěného řádku a relativní polohy v něm, nikoli pixely, zvuk, přepis ani transpozice. Přizpůsobí se velikost písma, viditelnost a relativní velikost akordů i počet sloupců; odlišná šířka displeje může text jinak zalomit. Účastník může kdykoli transponovat akordy nezávisle, vlastní hodnoty se nepřepisují. Po vypnutí sledování nebo odpojení se obnoví jeho původní zobrazení. Volba účastníka se zachovává při přepínání písní v dané relaci. Mikrofon ani stažený model nejsou potřeba. Starší zařízení nadále přepínají písně, případně přijímají původní značku automatického posuvu.
 
 
 ### Kytarová ladička
