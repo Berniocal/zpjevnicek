@@ -55,3 +55,6 @@ Tlačítko **Export do PDF** na úvodní stránce otevře výběr knihy a výcho
 **Upravit písničky** uloží vlastní výběr a pořadí pro PDF do prohlížeče. Z katalogu lze přidávat písně, křížek je pouze vyřadí z výběru a ⋮ umožní tažení nebo zadání nové pozice. Čísla odpovídají pořadí v PDF; obsah zůstává řazený podle názvu. Původní zpěvník se nemění. Upravený výběr nebo vlastní obrázek přidá výchozí dodatek (upraveno); lze zadat jiný název na obálku. Obrázek se zpracuje a uloží jen v zařízení.
 
 Sdílený posuv: stáří serverového časového razítka se na připojeném zařízení ověřuje s korekcí hodin z Firebase (.info/serverTimeOffset). Limit 120 s zůstává; změny se týkají jen platných markerů v připojeném režimu.
+
+### Denní / noční vzhled
+V otevřené písni je v nastavení (⚙) volba **Noční / Denní**. Výchozí noční režim zachovává dosavadní vzhled; denní má bílé pozadí a tmavší výchozí akordy. Volba se aplikuje okamžitě a pamatuje se v zařízení i při návratu do seznamu, další písni a offline. Barva akordů se ukládá zvlášť pro každý režim (stávající vlastní noční barva zůstává). Sdílení ani PDF export režim nepřebírají.
