@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from '../assets/sing-share-v2.js';
 
+import {createShareNavigation} from '../assets/share-navigation-v1.js';
+
 const code='98765',song='songs/test.pro',other='songs/another.pro';
 const page='/zpjevnicek/song.html?id=songs%2Ftest.pro&share='+code;
 const next='/zpjevnicek/song.html?id=songs%2Fanother.pro&share='+code;
@@ -49,7 +51,7 @@ function device({host=false,approved=true,skew=0}={}){
   initializeApp:()=>({}),getDatabase:()=>({}),ref:(_,path)=>path,
   update:async(path,data)=>{writes.push({path,data});},
   serverTimestamp:()=>Date.now(),onValue:(path,fn)=>listeners.set(path,fn),off:path=>listeners.delete(path),
-  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor
+  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor,createShareNavigation
  });
  vm.runInContext(codeBlock,sandbox);
  vm.runInContext(`Object.assign(state,{attached:true,code:'${code}',hostId:'host',clientId:'${host?'host':'viewer'}',isHost:${host},meStatus:'${approved?'active':'pending'}'});

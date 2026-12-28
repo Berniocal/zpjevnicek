@@ -41,6 +41,8 @@ Soubor v `songs/` může obsahovat pouze značky `{title: …}`, `{artist: …}`
 
 ### Sdílení posuvu s dalšími zařízeními
 
+Připojený účastník si může otevřít vlastní píseň nebo seznam, aniž by opustil místnost. Vrátí se na píseň hlavního při jeho novém výběru; při zapnutém sledování i při skutečné změně posuvu či sdíleného vzhledu. Pravidelné obnovování stejné pozice přesměrování nevyvolá.
+
 V dialogu **Sdílení** na stránce písně hlavní zařízení ve výchozím stavu nabízí sdílený posuv. Každý schválený účastník si samostatně zaškrtne **Sledovat posuv, velikost písma a akordy hlavního**. Bez zaškrtnutí se dál přepínají písničky, ale text a vzhled si účastník ovládá sám. Sdílí se ruční i automatický posun podle čísla vytištěného řádku a relativní polohy v něm, nikoli pixely, zvuk, přepis ani transpozice. Přizpůsobí se velikost písma, viditelnost a relativní velikost akordů i počet sloupců; odlišná šířka displeje může text jinak zalomit. Účastník může kdykoli transponovat akordy nezávisle, vlastní hodnoty se nepřepisují. Po vypnutí sledování nebo odpojení se obnoví jeho původní zobrazení. Volba účastníka se zachovává při přepínání písní v dané relaci. Při otevření další písně se první zobrazení vykreslí přímo s ověřeným nastavením hlavního; bez dostupného spojení po krátkém čekání funguje vlastní zobrazení. Mikrofon ani stažený model nejsou potřeba. Starší zařízení nadále přepínají písně, případně přijímají původní značku automatického posuvu.
 
 

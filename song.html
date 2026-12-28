@@ -1325,6 +1325,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
 
 import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from './assets/sing-share-v2.js';
+import {createShareNavigation} from './assets/share-navigation-v1.js';
 
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
   apiKey: "AIzaSyCwukp1IylOurKvEsKc7uCnyUJLoCtWI2o",
@@ -1495,7 +1496,9 @@ let latestLocalLyric=null,latestRemoteCurrent=null,renderedLyricKey='';
 // Firebase markers carry server timestamps; only an active participant needs
 // to subscribe to the estimated difference from their device clock.
 let serverClockOffset=0;
-let remoteView=null,remoteViewKey='',viewApplyFrame=0,lastViewKey='',lastViewSent=0;
+let remoteView=null,remoteViewKey='',viewApplyFrame=0,lastViewKey='',lastViewSent=0,viewAction=null;
+const navigation=createShareNavigation(sessionStorage);
+let remoteDeparting=false;
 const sharedViewElement=document.getElementById('view');
 const topOfView=()=>Math.max(sharedViewElement.getBoundingClientRect().top,
  document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome').getBoundingClientRect().bottom);
@@ -1527,19 +1530,26 @@ function currentView(forceClear=false){
  const position=!forceClear&&window.zpjSongView&&captureViewAnchor(sharedViewElement,topOfView());
  return position?viewMessage(shareSong,{...position,...window.zpjSongView.settings()},state.clientId,serverTimestamp()):null;
 }
+function viewKey(mark){return mark?JSON.stringify({...mark,at:0}):'';}
+function rememberPublishedView(mark){
+ const key=viewKey(mark);
+ if(key!==lastViewKey)viewAction=mark?Date.now().toString(36)+'-'+Math.random().toString(36).slice(2):null;
+ lastViewKey=key;lastViewSent=Date.now();
+}
 function currentPacket(code){
  const view=currentView(!hostShareLyrics.checked);
- return {path:broadcastPath(code),ts:serverTimestamp(),lyric:null,view,viewEnabled:!!view};
+ rememberPublishedView(view);
+ return {path:broadcastPath(code),ts:serverTimestamp(),lyric:null,view,viewEnabled:!!view,viewAction};
 }
 function publishView(forceClear=false,force=false){
  if(!db||!state.attached||!state.isHost||!state.code||(!forceClear&&!hostShareLyrics.checked))return;
  if(!forceClear&&!window.zpjSongView)return;
  const mark=currentView(forceClear);
- const key=mark?JSON.stringify({...mark,at:0}):'';
+ const key=viewKey(mark);
  const now=Date.now();
  if(!force&&!forceClear&&key===lastViewKey&&now-lastViewSent<20000)return;
- lastViewKey=key;lastViewSent=now;
- update(currentRef(state.code),{view:mark,viewEnabled:!!mark}).catch(err=>console.warn('Sdílení zobrazení není dostupné.',err));
+ rememberPublishedView(mark);
+ update(currentRef(state.code),{view:mark,viewEnabled:!!mark,viewAction}).catch(err=>console.warn('Sdílení zobrazení není dostupné.',err));
 }
 if(typeof setInterval==='function'){
  setInterval(()=>{publishView();if(remoteView||latestRemoteCurrent)listenToHostLyrics();},125);
@@ -1563,7 +1573,8 @@ function readShareOption(kind,code){
 function listenToHostLyrics(){
  const context={following:clientFollowLyrics.checked,approved:!state.isHost&&state.meStatus==='active',host:state.hostId,song:shareSong,now:Date.now()+serverClockOffset};
  const viewport=receivedView(latestRemoteCurrent,context);
- window.zpjSharedStartup?.accept(viewport,!!viewport||!context.following||!context.approved||latestRemoteCurrent?.viewEnabled===false);
+ const hostSong=latestRemoteCurrent?.path?new URL(latestRemoteCurrent.path,location.href).searchParams.get('id'):null;
+ window.zpjSharedStartup?.accept(viewport,!!viewport||!context.following||!context.approved||latestRemoteCurrent?.viewEnabled===false||!!(hostSong&&hostSong!==shareSong));
  setRemoteView(viewport);
  const mark=viewport?null:receivedLyric(latestRemoteCurrent,context);
  const key=mark?mark.row+':'+(mark.visit??0)+':'+Number(mark.estimated):'';
@@ -1596,6 +1607,7 @@ hostShareLyrics.addEventListener('change',()=>{
 clientFollowLyrics.addEventListener('change',()=>{
  if(state.isHost||state.meStatus!=='active')return;
  storeShareOption('client',state.code,clientFollowLyrics.checked);
+ if(clientFollowLyrics.checked&&processRemoteCurrent(latestRemoteCurrent,true))return;
  listenToHostLyrics();
 });
 
@@ -1609,7 +1621,8 @@ async function detach(alsoRemoveRoom=false){
  if(state.isHost&&!alsoRemoveRoom){publishLyric(true);publishView(true,true);}
  storeShareOption('host',state.code,false);
  storeShareOption('client',state.code,false);
- try{sessionStorage.removeItem(LAST_APPLIED_TS_KEY+'-'+state.code);}catch{}
+ try{sessionStorage.removeItem('zpjevnicek_share_lastAppliedTs_v1-'+state.code);}catch{}
+ navigation.clear(state.code);
  clearHostLyrics();
   if (!db || !state.attached || !state.code) {
     stopAllListeners();
@@ -1685,7 +1698,7 @@ function listenMe(code, cid){
       }
       if (st === 'active') {
         paintShare('client');
-        clientState && (clientState.textContent = 'Připojeno (ovládá tě hlavní telefon).');
+        clientState && (clientState.textContent = 'Připojeno. Můžeš procházet písně; při nové změně hlavního se vrátíš k jeho písni.');
         setMsg('Připojeno.', 'ok');
         clientFollowLyricsLabel.hidden=false;
         if (!state.stopCurrent) state.stopCurrent = listenCurrent(code);
@@ -1709,57 +1722,47 @@ function listenMe(code, cid){
   return ()=> off(m, 'value', cb);
 }
 
-const LAST_APPLIED_TS_KEY = 'zpjevnicek_share_lastAppliedTs_v1';
-function getLastAppliedTs(){
-  const v = sessionStorage.getItem(LAST_APPLIED_TS_KEY+'-'+state.code);
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-}
-function setLastAppliedTs(ts){
-  sessionStorage.setItem(LAST_APPLIED_TS_KEY+'-'+state.code, String(ts || 0));
+function processRemoteCurrent(cur,force=false){
+ if(remoteDeparting||state.isHost||state.meStatus!=='active'||!state.code)return false;
+ const decision=navigation.receive(cur,{code:state.code,host:state.hostId,base:location.href,
+  following:clientFollowLyrics.checked,approved:true,now:Date.now()+serverClockOffset});
+ if(!decision)return false;
+ const here=new URL(location.href);
+ here.searchParams.set('share',state.code);
+ const samePage=sharePath(here.href,location.href,state.code)===decision.want;
+ if(!samePage&&(decision.action||force)){
+  // Record before navigation, so the first snapshot on the new page cannot
+  // replay the same action and an idle leader never traps a browsing client.
+  remoteDeparting=true;
+  replaceInSongbook(decision.want);
+  return true;
+ }
+ latestRemoteCurrent=cur;
+ clientFollowLyricsLabel.hidden=false;
+ listenToHostLyrics();
+ return false;
 }
 
 function listenCurrent(code){
-  const c = currentRef(code);
-  const clockRef = ref(db,'.info/serverTimeOffset');
+  const c=currentRef(code),clockRef=ref(db,'.info/serverTimeOffset');
   let active=true;
-  const clockCb = (snap)=>{
+  const clockCb=snap=>{
     if(!active||state.isHost||state.meStatus!=='active'||state.code!==code)return;
     const value=snap.val();
     if(typeof value==='number'&&Number.isFinite(value)&&Number.isSafeInteger(Math.round(Date.now()+value))){
       serverClockOffset=value;
-      // A packet may have arrived before the server clock estimate.
-      listenToHostLyrics();
+      if(latestRemoteCurrent)processRemoteCurrent(latestRemoteCurrent);
     }
   };
   onValue(clockRef,clockCb);
-  const cb = (snap)=>{
-    if(state.isHost||state.meStatus!=='active'||state.code!==code)return;
-    const cur = snap.val();
-    if (!cur || !cur.path) {clearHostLyrics();return;}
-
-    const want = sharePath(cur.path,location.href,code);
-    if(!want){clearHostLyrics();return;}
-    const ts = (typeof cur.ts === 'number') ? cur.ts : 0;
-
-    const here = new URL(location.href);
-    here.searchParams.set('share',code);
-    const samePage=sharePath(here.href,location.href,code)===want;
-    // Reject obsolete navigation before changing the current display.
-    const last = getLastAppliedTs();
-    if (ts && ts < last) return;
-    if (ts) setLastAppliedTs(ts);
-    if(!samePage){
-      // Do not restore the personal layout on the departing page.
-      replaceInSongbook(want);
-      return;
-    }
-    latestRemoteCurrent=cur;
-    clientFollowLyricsLabel.hidden=false;
-    listenToHostLyrics();
-
+  const cb=snap=>{
+    if(!active||state.isHost||state.meStatus!=='active'||state.code!==code)return;
+    const cur=snap.val();
+    if(!cur||!cur.path){clearHostLyrics();return;}
+    if(!sharePath(cur.path,location.href,code)){clearHostLyrics();return;}
+    processRemoteCurrent(cur);
   };
-  onValue(c, cb);
+  onValue(c,cb);
   return ()=>{active=false;off(clockRef,'value',clockCb);off(c,'value',cb);serverClockOffset=0;};
 }
 
@@ -1953,6 +1956,8 @@ shareJoin?.addEventListener('click', async ()=>{
     if (!code) { setMsg('Zadej pět číslic (např. 12345).', 'warn'); return; }
 
     if (state.attached) await detach(false);
+    navigation.clear(code);
+    remoteDeparting=false;
 
     setMsg('Připojuji…', 'info');
     await ensureRoomAndJoin(code, nick);
@@ -2012,8 +2017,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
     setMsg('', 'info');
     await ensureRoomAndJoin(normCode(s.code) || s.code, s.nick || 'Host');
     paintShare(state.isHost ? 'host' : 'paused');
-    // host po načtení vždy pošle current
-    if (state.isHost) await broadcastCurrentIfHost();
+    // ensureRoomAndJoin atomically published the host's current song.
   } catch(e){
     console.warn('auto-rejoin failed', e);
     clearSession();

@@ -24,5 +24,5 @@ d=device({session:false,url:'share=12345'});assert.ok(d.gate.pending(),'URL fall
 d=device();d.timeout();await d.gate.wait;assert.equal(d.gate.current(),null,'offline fallback restores local layout');d.gate.finish();d.frame();d.frame();d.frame();assert.equal(d.attrs.size,0);
 assert.ok(html.indexOf('await window.zpjSharedStartup.wait;')<html.indexOf('const firstView=incomingView||localView;'));
 assert.match(html,/let personalView=incomingView\?localView:null/);
-assert.match(html,/return \{path:broadcastPath\(code\),ts:serverTimestamp\(\),lyric:null,view,viewEnabled:!!view\}/);
+assert.match(html,/return \{path:broadcastPath\(code\),ts:serverTimestamp\(\),lyric:null,view,viewEnabled:!!view,viewAction\}/);
 console.log('Opt-in gate, verified initial viewport, explicit no-view, timeout, normal song and deferred reveal: OK');

@@ -1273,5 +1273,41 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 });
 </script>
 
+<script type="module">
+// Keep only a previously approved participant's room listener on the list.
+// No SDK or network request for ordinary visitors or when disconnected.
+let stopListShare=null, listGeneration=0;
+async function watchList(){
+ if(stopListShare)return;
+ const generation=++listGeneration;
+ try{
+  const session=JSON.parse(localStorage.getItem('zpjevnicek_share_session_v1')||'null');
+  if(!/^\d{5}$/.test(session?.code||'')||!localStorage.getItem('zpjevnicek_share_clientId_v1'))return;
+  const [{initializeApp},{getDatabase,ref,onValue,off},{watchListShare}]=await Promise.all([
+   import('https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js'),
+   import('https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js'),
+   import('./assets/share-navigation-v1.js')
+  ]);
+  if(generation!==listGeneration)return;
+  const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
+  apiKey: "AIzaSyCwukp1IylOurKvEsKc7uCnyUJLoCtWI2o",
+  authDomain: "zpjevnicek.firebaseapp.com",
+  projectId: "zpjevnicek",
+  databaseURL: "https://zpjevnicek-default-rtdb.europe-west1.firebasedatabase.app",
+  storageBucket: "zpjevnicek.firebasestorage.app",
+  messagingSenderId: "842022440214",
+  appId: "1:842022440214:web:0dbddb0a435c3cd9705437",
+  measurementId: "G-HJ5NNLMJKR"
+};
+  const db=getDatabase(initializeApp(FIREBASE_CONFIG));
+  stopListShare=watchListShare({db,ref,onValue,off,storage:localStorage,sessionStorage,base:location.href,
+   navigate:path=>location.replace(path)});
+ }catch(e){console.warn('Sdílení při procházení seznamu není dostupné.',e);}
+}
+window.addEventListener('pagehide',()=>{listGeneration++;stopListShare?.();stopListShare=null;});
+window.addEventListener('pageshow',()=>{if(!stopListShare)watchList();});
+watchList();
+</script>
+
 </body>
 </html>
