@@ -18,7 +18,7 @@
 a [Hmi]co sa mu [F#mi]přišlo [E]zdát:/
 [Hmi7]co sa mu [E]v noci [A]zdál[D]o, 
 Bože [Hmi]co sa mu [E]enem [A]zdál[D]o, 
-[Hmi]že už vjec [F#m]nechtěl [E]hrát?[Hm][F#m][E]
+[Hmi]že už viac [F#m]nechtěl [E]hrát?[Hm][F#m][E]
   
 /:[A]Zahrajte, husličky, [D]sa[A]my, 
 [Hmi]zahrajte [F#m]zvese[E]la:/

@@ -23,15 +23,15 @@ ej lebo dívča po méj vo[C]li.
 /:[C]Kač,kač,kač,kače[G]na, 
 nasypu ti zeleného jačme[C]ňa:/
 
-|: [C]Já jačmeňa nejidám, 
-[D]ošidit sa ti ne[G]dám :| 
-|: [C]falešné oči [G]máš, 
-za jinýma, za jinýma poze[C]ráš :|
+/: [C]Já jačmeňa nejidám, 
+[D]ošidit sa ti ne[G]dám :/ 
+/: [C]falešné oči [G]máš, 
+za jinýma, za jinýma poze[C]ráš :/
 
-|: [C]Za jinýma každý den, 
-[D]za mnú jednúc za tý[G]den :|
+/: [C]Za jinýma každý den, 
+[D]za mnú jednúc za tý[G]den :/
 /:a[C] eště v sobo[G]tu, 
-keď má dívča keď má dívča robo[C]tu:|
+keď má dívča keď má dívča robo[C]tu:/
 
 [C]Hopsa s ňú pod streš[G]ňu, 
 nech sa jí ty harafice roztře[C]sú 
