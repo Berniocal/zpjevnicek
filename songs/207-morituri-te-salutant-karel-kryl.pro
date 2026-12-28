@@ -4,16 +4,16 @@
 
 Cesta je [Ami]prach a [G]šterk a [Dmi]udusaná [Ami]hlína
 [C]a šedé [F]šmouhy [G7]kreslí do vla[C]sů.
-|: A z hvězdných [Dmi]drah má [G]šperk 
+/: A z hvězdných [Dmi]drah má [G]šperk 
 co [C]kamením se [E]spíná
-[Ami]a pírka [G]touhy [Emi]z křídel Pega[Ami]sů. :|
+[Ami]a pírka [G]touhy [Emi]z křídel Pega[Ami]sů. :/
 
 Cesta je [Ami]bič, je [G]zlá 
 jak [Dmi]pouliční [Ami]dáma, 
 [C]má v ruce [F]štítky [G7]v pase stani[C]ol.
-|: A z očí [Dmi]chtíč jí [G]plá, 
+/: A z očí [Dmi]chtíč jí [G]plá, 
 když [C]háže do ne[E]známa
-[Ami]dvě křehké [G]snítky [Emi]rudých gladi[Ami]ol. :|
+[Ami]dvě křehké [G]snítky [Emi]rudých gladi[Ami]ol. :/
 
 [Ami]Seržante [G]písek je bílý, 
 jak paže Daniely.

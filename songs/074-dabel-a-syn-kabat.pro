@@ -51,4 +51,4 @@ a [Ami]malinko chce se mi [G]spát
 [Dmi]Padá mi hlava, pak [C]cejtim, jak někdo 
 [Ami]lehce mě za ruku [G]vzal 
 [Dmi]Blázen či voják, jak [C]maškara divná,
-tam [Am]stál, já pozvem ho [Dm]dál[Dsus2][Dsus4][Dm]
+tam [Am]stál, tak pozvem ho [Dm]dál[Dsus2][Dsus4][Dm]
