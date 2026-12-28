@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/zpjevnicek/assets/style.css" />
 <link rel="manifest" href="/zpjevnicek/manifest.webmanifest" />
 <meta name="theme-color" content="#0f1729" />
+<script src="/zpjevnicek/assets/theme-v1.js"></script>
 <link rel="apple-touch-icon" href="/zpjevnicek/assets/icons/icon-192.png" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Zpjěvníček" />
@@ -208,6 +209,7 @@
   .tuner-strings [aria-pressed=true]{border-color:#84e4a8;color:#a6f1c7}
   #tuner-start[hidden]{display:none}
 </style>
+<link rel="stylesheet" href="/zpjevnicek/assets/theme-v1.css" />
 </head>
 <body>
   <script src="/zpjevnicek/assets/song-sections-catalog.js"></script>
@@ -274,6 +276,13 @@
           <div style="font-weight:600;margin-bottom:6px" id="settingsTitle">Nastavení</div>
 
           <div class="row">
+            <span id="themeLabel">Vzhled</span>
+            <div id="themeChoice" role="group" aria-labelledby="themeLabel">
+              <button type="button" data-theme-choice="dark" aria-pressed="true">Noční</button>
+              <button type="button" data-theme-choice="light" aria-pressed="false">Denní</button>
+            </div>
+          </div>
+          <div class="row">
             <label for="chordColorInput">Barva akordů</label>
             <input id="chordColorInput" type="color">
           </div>
@@ -282,7 +291,7 @@
             <input id="chordScaleInput" type="number" min="0.5" max="2.5" step="0.05">
           </div>
 
-          <div class="hint">Uložit uloží hodnoty do zařízení a ihned je použije.</div>
+          <div class="hint">Vzhled se uloží hned. Barvu akordů můžeš uložit zvlášť pro každý režim.</div>
           <div id="settingsActions">
             <button id="settingsReset" type="button">Původní nastavení</button>
             <button id="settingsSave">Uložit</button>
@@ -559,12 +568,10 @@ let CHROME_HIDDEN = localStorage.getItem('chromeHidden') === '1';
 if (CHROME_HIDDEN) document.body.classList.add('chrome-hidden');
 
 /* --- Klíče nastavení --- */
-const CHORD_COLOR_KEY='zpj_chordColor';
 const CHORD_SCALE_KEY='zpj_chordScale';
-const DEF_CHORD_COLOR = '#22c55e';
 const DEF_CHORD_SCALE = 1.05;
 
-let CHORD_COLOR = localStorage.getItem(CHORD_COLOR_KEY) || getComputedStyle(document.documentElement).getPropertyValue('--chordColor').trim() || '#22c55e';
+let CHORD_COLOR = window.ZPJTheme.chordColor;
 let CHORD_SCALE = parseFloat(localStorage.getItem(CHORD_SCALE_KEY));
 if (isNaN(CHORD_SCALE)) CHORD_SCALE = 1.05; // poměr
 
@@ -1159,7 +1166,15 @@ window.zpjSongView={
   const panel = document.getElementById('settingsPanel');
   const chordColorInput = document.getElementById('chordColorInput');
   const chordScaleInput = document.getElementById('chordScaleInput');
-  if (chordColorInput) chordColorInput.value = CHORD_COLOR;
+  const themeButtons = document.querySelectorAll('#themeChoice button');
+  function refreshThemeSettings(){
+    CHORD_COLOR = window.ZPJTheme.chordColor;
+    if (chordColorInput) chordColorInput.value = CHORD_COLOR;
+    themeButtons.forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.themeChoice===window.ZPJTheme.mode)));
+  }
+  for(const btn of themeButtons) btn.addEventListener('click',()=>window.ZPJTheme.setMode(btn.dataset.themeChoice));
+  window.addEventListener('zpj-theme-change',refreshThemeSettings);
+  refreshThemeSettings();
   if (chordScaleInput) chordScaleInput.value = String(CHORD_SCALE);
 
   if (btnSettings && panel){
@@ -1174,10 +1189,7 @@ window.zpjSongView={
   }
 
   document.getElementById('settingsSave')?.addEventListener('click', ()=>{
-    const col = chordColorInput.value || '#22c55e';
-    CHORD_COLOR = col;
-    document.documentElement.style.setProperty('--chordColor', col);
-    localStorage.setItem(CHORD_COLOR_KEY, col);
+    window.ZPJTheme.setChordColor(chordColorInput.value);
 
     let scl = parseFloat(chordScaleInput.value);
     if (isNaN(scl)) scl = 1.05;
@@ -1191,12 +1203,9 @@ window.zpjSongView={
   });
 
   document.getElementById('settingsReset')?.addEventListener('click', () => {
-    if (chordColorInput)  chordColorInput.value  = DEF_CHORD_COLOR;
     if (chordScaleInput)  chordScaleInput.value  = String(DEF_CHORD_SCALE);
 
-    CHORD_COLOR = DEF_CHORD_COLOR;
-    document.documentElement.style.setProperty('--chordColor', DEF_CHORD_COLOR);
-    localStorage.setItem(CHORD_COLOR_KEY, DEF_CHORD_COLOR);
+    window.ZPJTheme.reset();
 
     CHORD_SCALE = DEF_CHORD_SCALE;
     document.documentElement.style.setProperty('--chordScale', String(DEF_CHORD_SCALE));

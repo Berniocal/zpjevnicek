@@ -1,0 +1,55 @@
+/* Only the chosen light palette overrides existing colors. PDF output is independent. */
+html[data-zpj-theme="light"] {
+  color-scheme: light;
+  --bg:#ffffff; --card:#f5f7fb; --ink:#17243a;
+  --muted:#4b5c72; --accent:#1758a4; --line:#d3dce8;
+  --panel-bg:#f5f7fb; --panel-text:#17243a;
+  --panel-muted:#4b5c72; --panel-border:#d3dce8;
+}
+html[data-zpj-theme="light"] :is(button,input,select,textarea) {
+  background:#fff; color:var(--ink); border-color:#aab8ca;
+}
+html[data-zpj-theme="light"] :is(.btn,.btn-ghost) { color:var(--accent); border-color:#aab8ca; }
+html[data-zpj-theme="light"] :is(.btn,button.ghost,#btnSettings,#settingsSave):hover { background:#e4ebf4; }
+html[data-zpj-theme="light"] .logo .w { color:#17243a; }
+html[data-zpj-theme="light"] .logo .gray { color:#53657d; }
+html[data-zpj-theme="light"] .badge { background:#e8eef6; border-color:#c3d0e0; color:var(--muted); }
+html[data-zpj-theme="light"] :is(.item,.pl-item,.pl-song,#addResults li) { border-bottom-color:var(--line)!important; }
+html[data-zpj-theme="light"] :is(dialog,#chrome,#settingsPanel,#song-video-dock,.song-source,.fab) { border-color:#c3d0e0; }
+html[data-zpj-theme="light"] :is(#chrome,#settingsPanel,#song-video-dock) { background:var(--card); }
+html[data-zpj-theme="light"] #settingsPanel .hint { color:var(--muted); }
+html[data-zpj-theme="light"] #view { scrollbar-color:#aab8ca transparent; }
+html[data-zpj-theme="light"] #view::-webkit-scrollbar-thumb { background:#aab8ca; }
+html[data-zpj-theme="light"] #controls-cp { color:var(--ink); }
+html[data-zpj-theme="light"] #controls-cp :is(.cp-control,#sing-options>summary) { color:var(--chordColor); background:transparent; }
+html[data-zpj-theme="light"] #controls-cp #tuner-open { color:#166534; }
+html[data-zpj-theme="light"] #controls-cp #sing-options[data-error]>summary { color:#a51d35; }
+html[data-zpj-theme="light"] #song-video-dock :is(a,summary) { color:var(--accent); }
+html[data-zpj-theme="light"] #view .cp [data-section="verse"] { background-color:#f6f7f9; }
+html[data-zpj-theme="light"] #view .cp [data-section="chorus"] { background-color:#eaf1f9; }
+html[data-zpj-theme="light"] #view .cp [data-section="bridge"] { background-color:#f2ecf8; }
+html[data-zpj-theme="light"] #view .cp [data-section="instrumental"] { background-color:#f0f3f5; }
+html[data-zpj-theme="light"] #view .cp .line[data-section-start]::before,
+html[data-zpj-theme="light"] #view .cp .line[data-section-end]::after { background-color:#c4cfdd; }
+html[data-zpj-theme="light"] #view.sing-active:not(.sing-no-highlight) .line.sing-line { background-color:#c9e2ff; }
+html[data-zpj-theme="light"] #view.sing-active:not(.sing-no-highlight) .line.sing-next:not(.sing-line) { background-color:#e5f0ff; outline-color:#6484ae; }
+html[data-zpj-theme="light"] #sing-floating button { background:#ecf2fa; color:#17243a; border-color:#91abc8; }
+html[data-zpj-theme="light"] #sing-mic[aria-pressed=true] { background:#fce5e8; color:#8d2031; border-color:#d2838c; }
+html[data-zpj-theme="light"] #tuner-meter { background:#bac8da; }
+html[data-zpj-theme="light"] #tuner-meter::before { background:#83bf9e; }
+html[data-zpj-theme="light"] .tuner-strings [aria-pressed=true] { border-color:#39845a; color:#166534; background:#e5f6ea; }
+html[data-zpj-theme="light"] :is(.share-field input,.share-btn,.share-user,.share-user .u-actions button) { border-color:#c1cdde; background:#fff; color:var(--ink); }
+html[data-zpj-theme="light"] .share-btn.primary { background:#e1edff; }
+html[data-zpj-theme="light"] .share-btn.danger { background:#fde7e7; }
+html[data-zpj-theme="light"] #pwaInstallOffer .pwa-install-card { background:var(--card); color:var(--ink); border-color:var(--line); }
+html[data-zpj-theme="light"] #pwaInstallOffer p { color:var(--muted); }
+html[data-zpj-theme="light"] #pwaInstallOffer button.ghost { color:var(--ink); border-color:#aab8ca; }
+
+/* Compact, touch-friendly toggle in the existing settings row. */
+#settingsPanel { min-width:min(300px,calc(100vw - 24px)); max-width:calc(100vw - 24px); }
+#themeChoice { display:inline-flex; gap:0; border:1px solid #536781; border-radius:8px; overflow:hidden; }
+#themeChoice button { font:inherit; font-size:14px; min-height:36px; border:0; border-radius:0; padding:4px 10px; white-space:nowrap; }
+#themeChoice button+button { border-left:1px solid #536781; }
+#themeChoice button[aria-pressed="true"] { background:#38537a; color:#fff; font-weight:700; }
+html[data-zpj-theme="light"] #themeChoice button[aria-pressed="true"] { background:#d7e8ff; color:#143f77; }
+#themeChoice button:focus-visible { outline:2px solid currentColor; outline-offset:-3px; }
