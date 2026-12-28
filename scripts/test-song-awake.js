@@ -43,7 +43,7 @@ assert.equal(current.released,false);test.page('pagehide');assert.equal(current.
 const html=readFileSync(new URL('../song.html',import.meta.url),'utf8');
 const index=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const sw=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
-assert.match(html,/\nmarkSongPlayable\(\);\ndocument\.getElementById\('toggleChords'\)/);
+assert.match(html,/lockSharedControls\(!!incomingView\);\nmarkSongPlayable\(\);/);
 assert.match(html,/assets\/song-awake\.js/);
 assert.doesNotMatch(index,/song-awake\.js|zpj-playable-ready/);
 assert.match(sw,/assets\/song-awake\.js/);
