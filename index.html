@@ -1286,7 +1286,7 @@ async function watchList(){
   const [{initializeApp},{getDatabase,ref,onValue,off},{watchListShare}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js'),
    import('https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js'),
-   import('./assets/share-navigation-v1.js')
+   import('./assets/share-navigation-v2.js')
   ]);
   if(generation!==listGeneration)return;
   const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {

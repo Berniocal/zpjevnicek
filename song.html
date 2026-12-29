@@ -161,6 +161,7 @@
   body.song-video-visible #view{padding-bottom:calc(var(--song-pad-bottom) + var(--song-video-height,0px) + env(safe-area-inset-bottom,0px) + 12px)}
   #sing-floating:not([hidden]){bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--song-video-height,0px))}
   #view.sing-active,#view.shared-view-active{padding-bottom:max(calc(100vh - var(--chromeH, 0px)),calc(var(--song-pad-bottom) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
+  #view.shared-view-source:not(.sing-active){padding-bottom:max(calc(100vh - var(--chromeH, 0px) - var(--shared-source-tail,80px)),calc(var(--song-pad-bottom) + var(--song-video-height,0px) + env(safe-area-inset-bottom, 0px) + 12px));overflow-anchor:none}
   .sing-active .line{cursor:pointer}
   /* Tři tlumené odstíny; auto-posuv si ponechává vlastní zvýraznění. */
   #view .cp [data-section="verse"]{background-color:#111a2a}
@@ -1324,8 +1325,8 @@ import {
   getDatabase, ref, set, update, onValue, onDisconnect, off, get, remove, serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js";
 
-import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from './assets/sing-share-v2.js';
-import {createShareNavigation} from './assets/share-navigation-v1.js';
+import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from './assets/sing-share-v3.js';
+import {createShareNavigation} from './assets/share-navigation-v2.js';
 
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
   apiKey: "AIzaSyCwukp1IylOurKvEsKc7uCnyUJLoCtWI2o",
@@ -1474,6 +1475,7 @@ function setMsg(text, type='info'){
 }
 
 function paintShare(mode){
+  if(mode==='off'||mode==='paused'||mode==='client'||mode==='err')sharedViewElement?.classList?.remove('shared-view-source');
   if (!btnShare) return;
   const bg = {
     off:    '',
@@ -1502,12 +1504,18 @@ let remoteDeparting=false;
 const sharedViewElement=document.getElementById('view');
 const topOfView=()=>Math.max(sharedViewElement.getBoundingClientRect().top,
  document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome').getBoundingClientRect().bottom);
+const bottomOfView=()=>{
+ const viewBottom=sharedViewElement.getBoundingClientRect().top+sharedViewElement.clientHeight;
+ const dock=document.getElementById('song-video-dock');
+ const dockTop=document.body.classList.contains('song-video-visible')&&dock?.getBoundingClientRect().height>0?dock.getBoundingClientRect().top:Infinity;
+ return Math.min(viewBottom,window.innerHeight,dockTop);
+};
 function alignRemoteView(){
  if(!remoteView||!window.zpjSongView)return;
  cancelAnimationFrame(viewApplyFrame);
  // Wait for font/chord wrapping and overlap repair after any re-render.
  viewApplyFrame=requestAnimationFrame(()=>{viewApplyFrame=requestAnimationFrame(()=>{
-  if(remoteView)applyViewAnchor(sharedViewElement,topOfView(),remoteView);
+  if(remoteView)applyViewAnchor(sharedViewElement,topOfView(),remoteView,bottomOfView());
  });});
 }
 function setRemoteView(mark){
@@ -1523,10 +1531,22 @@ function setRemoteView(mark){
  window.zpjSongView?.follow(mark);
  if(mark)alignRemoteView();
  else if(previous)requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  if(!remoteView)applyViewAnchor(sharedViewElement,topOfView(),previous);
+  if(!remoteView)applyViewAnchor(sharedViewElement,topOfView(),previous,bottomOfView());
  }));
 }
 function currentView(forceClear=false){
+ // A larger tablet can otherwise hit its physical bottom before the
+ // smaller follower reaches the final verse. Let the leader advance
+ // every printed row, even when the entire song initially fits.
+ const source=!!(!forceClear&&state.isHost);
+ if(source&&sharedViewElement.querySelectorAll){
+  const heights=Array.from(sharedViewElement.querySelectorAll('.cp .line[data-sing-row]'))
+   .map(node=>node.getBoundingClientRect().height);
+  const tail=Math.ceil(Math.max(80,...heights.map(height=>height+12)))+'px';
+  if(sharedViewElement.style?.getPropertyValue('--shared-source-tail')!==tail)
+   sharedViewElement.style?.setProperty('--shared-source-tail',tail);
+ }
+ sharedViewElement.classList?.toggle('shared-view-source',source);
  const position=!forceClear&&window.zpjSongView&&captureViewAnchor(sharedViewElement,topOfView());
  return position?viewMessage(shareSong,{...position,...window.zpjSongView.settings()},state.clientId,serverTimestamp()):null;
 }

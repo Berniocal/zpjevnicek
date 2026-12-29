@@ -6,7 +6,7 @@
    - /songs/*.pro|*.cho: network-first + offline fallback; ostatní noty cache-first
    - Volitelně: hromadné stažení všech písní přes postMessage {type:'CACHE_ALL_SONGS'}
 */
-const VERSION = '2026-12-29-lada-phrases-v2';
+const VERSION = '2026-12-29-share-final-verse-v1';
 const CACHE_STATIC  = `zpj-static-${VERSION}`; // mění se při deployi
 const CACHE_DYNAMIC = `zpj-dyn-v1`;            // STÁLÉ, NEMĚNIT KVŮLI UDRŽENÍ OFFLINE OBSAHU
 const BASE = '/zpjevnicek';
@@ -54,7 +54,9 @@ const CORE_ASSETS = [
   `${BASE}/assets/sing-preferences.js`,
   `${BASE}/assets/sing-share.js`,
   `${BASE}/assets/sing-share-v2.js`,
+  `${BASE}/assets/sing-share-v3.js`,
   `${BASE}/assets/share-navigation-v1.js`,
+  `${BASE}/assets/share-navigation-v2.js`,
   `${BASE}/assets/sing-worker.js`,
   `${BASE}/assets/sing-audio.js`,
   `${BASE}/assets/sing-ctc.js`,
