@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {anchorTarget,lyricScroller,MIN_SPEED,MAX_SPEED} from '../assets/sing-scroll.js';
+import {anchorTarget,lyricScroller,MIN_SPEED,MAX_SPEED} from '../assets/sing-scroll-v2.js';
 let now=0,id=0,queue=new Map();
 const view={scrollTop:0,scrollHeight:1600,clientHeight:800,getBoundingClientRect:()=>({top:0,bottom:800,height:800})};
 const node=(top)=>({getBoundingClientRect:()=>({top:top-view.scrollTop})});
@@ -118,3 +118,35 @@ assert.equal(anchorTarget(view,firstEnd,150,[opening],firstPin,false,finalRows).
 view.scrollTop=542;
 assert.ok(anchorTarget(view,short[0],150,[],null,false,finalRows).stopAt<542,'a seek above the viewport can move back');
 console.log('Song end remains visible, including in columns and reduced motion, while highlighting can continue: OK');
+
+// iPhone browser controls can leave the layout viewport taller than the
+// visually usable one. A pinned first pass must never hide the active line.
+const {visibleSongBounds}=await import('../assets/sing-scroll-v2.js');
+const visualViewport={height:530,offsetTop:0,scale:1};
+const clipped={scrollTop:0,scrollHeight:2200,clientHeight:800,ownerDocument:{defaultView:{innerHeight:800,visualViewport}},getBoundingClientRect:()=>({top:0,bottom:800,height:800})};
+const rect=(a,b)=>({getBoundingClientRect:()=>({top:a-clipped.scrollTop,bottom:b-clipped.scrollTop})});
+const start=rect(400,450),last=rect(810,900),before=[rect(280,330),rect(340,390),rect(755,805)];
+const bounds=visibleSongBounds(clipped,0);
+assert.equal(bounds.bottom,522);
+const pin={start,end:last,contextRows:before.slice(0,2)};
+const hidden=anchorTarget(clipped,last,0,before,pin,false,[start,last],bounds);
+assert.equal(hidden.revealAt,378,'clip correction uses the visible bottom, not 100vh');
+assert.ok(hidden.stopAt>=378&&hidden.restAt>=378,'long repeat cannot cap the last active row above its visible range');
+essential=false;
+const clippedScroller=lyricScroller(clipped,{frame:f=>{queue.set(++id,f);return id;},cancelFrame:i=>queue.delete(i),reduced:()=>essential});
+clippedScroller.to(hidden);assert.equal(last.getBoundingClientRect().bottom,522,'new active lyric is immediately visible');
+for(let i=0;i<1800&&clippedScroller.moving();i++)step();
+assert.ok(last.getBoundingClientRect().bottom<=522);
+visualViewport.height=420;
+const shrink=anchorTarget(clipped,last,0,before,pin,false,[start,last],visibleSongBounds(clipped,0));
+clippedScroller.to(shrink);assert.ok(last.getBoundingClientRect().bottom<=412,'viewport shrink corrects a stopped final row');
+clippedScroller.stop();
+clipped.scrollTop=720;
+const again=anchorTarget(clipped,start,0,before,null,true,[start,last],visibleSongBounds(clipped,0));
+assert.ok(again.revealAt<720,'rewind only if the repeat opening is offscreen');
+clippedScroller.to(again);assert.ok(start.getBoundingClientRect().top>=6,'repeat beginning is visible again');
+clippedScroller.stop();
+essential=true;clipped.scrollTop=0;
+clippedScroller.to(anchorTarget(clipped,last,0,before,pin,false,[start,last],visibleSongBounds(clipped,0)));
+assert.ok(last.getBoundingClientRect().bottom<=412,'reduced motion also reveals active row');
+console.log('Dynamic mobile visual viewport, long repeat, end correction, viewport shrink and reduced motion: OK');

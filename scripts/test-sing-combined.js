@@ -26,7 +26,7 @@ function tick(by){
  for(const [id,t] of timers)if(t.at<=ms){timers.delete(id);t.fn();}
 }
 view.querySelectorAll=s=>s==='.cp .line'?nodes:nodes.filter(n=>n.classList.contains('sing-line')||n.classList.contains('sing-next'));
-const session={...guitar,...windowing,...repeats,...songTempo,words,anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
+const session={...guitar,...windowing,...repeats,...songTempo,words,requestAnimationFrame:fn=>{fn();return 0;},visibleSongBounds:()=>({top:0,bottom:600}),anchorTarget:(...args)=>{geometry.push(args);return {};},lyricScroller:()=>({to(){retargets++;},stop(){stops++;},moving:()=>true}),
  Date:{now:()=>ms},setTimeout:(fn,delay)=>{timers.set(++tid,{fn,at:ms+delay});return tid;},clearTimeout:id=>timers.delete(id),
  justSwipedTs:0,setChromeHidden:b=>{hidden=b;session.document.body.classList[b?'add':'remove']('chrome-hidden');},
  URL,URLSearchParams,Float32Array,navigator:{mediaDevices:{getUserMedia(){}}},location:new URL('https://bernio.cz/zpjevnicek/song.html?id=005-1-signalni-chinaski'),
@@ -39,7 +39,7 @@ const html=readFileSync(new URL('../song.html',import.meta.url),'utf8');
 assert.match(html,/id="sing-label">Automatický posuv<\/span>/);
 assert.match(html,/id="sing-toggle"[^>]*aria-labelledby="sing-label"/);
 assert.doesNotMatch(html,/sing-guitar-mode|sing-combined-mode/,'there is no mode chooser');
-const load=readFileSync(new URL('../assets/sing-controls-v2.js',import.meta.url),'utf8').replaceAll('import.meta.url','location.href').replace(/^import.*\n/gm,'');
+const load=readFileSync(new URL('../assets/sing-controls-v3.js',import.meta.url),'utf8').replaceAll('import.meta.url','location.href').replace(/^import.*\n/gm,'');
 vm.createContext(session);
 vm.runInContext(load,session);
 vm.runInContext(`
