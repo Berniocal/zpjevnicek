@@ -146,7 +146,11 @@
   .item .meta .title{ display:block; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .item > .badge{ max-width:40%; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-  .controls{ margin:8px 0 10px; display:flex; gap:10px; flex-wrap:wrap; }
+  .controls{ margin:8px 0 10px; display:flex; gap:10px; flex-wrap:wrap;
+    position:sticky; top:0; z-index:3; background:var(--bg); padding-block:4px;
+    transition:transform .16s ease; }
+  .controls.list-scrolled-away{transform:translateY(calc(-100% - 12px));pointer-events:none}
+  @media (prefers-reduced-motion: reduce){.controls{transition:none}}
   .search-field{ position:relative; min-width:0; }
   .controls .search-field{ flex:1 1 220px; }
   .search-field input{ width:100%; min-width:0; min-height:44px; box-sizing:border-box; padding-right:48px; }
@@ -323,6 +327,107 @@ const V_DETAIL = document.getElementById('vPlDetail');
 const HEADER = document.querySelector('.header');
 const CTRLS  = document.querySelector('.controls');
 
+// Preserve the exact list entry across both a real browser Back and the
+// song page's replace-to-list link. This is tab-local, not a global preference.
+const RETURN_KEY='zpj-list-return-v1';
+const returnRoute=()=>location.hash.startsWith('#pl:')?location.hash:
+  ['', '#'].includes(location.hash)?'':null;
+let lastListY=window.scrollY, listTravel=0, controlsHidden=false, listReady=false, lyricsSettled=false;
+function setListControls(hidden){
+  controlsHidden=!!hidden;
+  CTRLS.classList.toggle('list-scrolled-away',controlsHidden);
+}
+function syncListControls(){
+  const y=Math.max(0,window.scrollY),delta=y-lastListY;
+  if(V_MAIN.classList.contains('active')){
+    // The toolbar is part of the list and is not duplicated as an overlay.
+    // On even a small upward gesture it slides back into view.
+    if(delta)listTravel=Math.sign(delta)===Math.sign(listTravel)?listTravel+delta:delta;
+    if(y<16||listTravel<=-4){setListControls(false);listTravel=0;}
+    else if(listTravel>=4&&y>HEADER.offsetHeight+12){setListControls(true);listTravel=0;}
+  }
+  lastListY=y;
+}
+window.addEventListener('scroll',syncListControls,{passive:true});
+CTRLS.addEventListener('focusin',()=>setListControls(false));
+function validReturn(r){
+  return r&&r.route===returnRoute()&&typeof r.id==='string'&&r.id.length<1024&&
+    typeof r.q==='string'&&r.q.length<2048&&typeof r.book==='string'&&r.book.length<512&&
+    ['number','title','author'].includes(r.sort)&&Number.isFinite(r.y)&&Number.isFinite(r.offset)&&
+    Number.isFinite(r.at)&&Date.now()-r.at>=0&&Date.now()-r.at<86400000;
+}
+function readListReturn(){
+  try{const r=JSON.parse(sessionStorage.getItem(RETURN_KEY)||'null');if(validReturn(r))return r;}catch{}
+  const r=history.state?.zpjListReturn;
+  return validReturn(r)?r:null;
+}
+function clearListReturn(){
+  try{
+    const r=JSON.parse(sessionStorage.getItem(RETURN_KEY)||'null');
+    if(r?.route===returnRoute())sessionStorage.removeItem(RETURN_KEY);
+  }catch{}
+  try{
+    if(history.state?.zpjListReturn){
+      const {...other}=history.state;delete other.zpjListReturn;history.replaceState(other,'',location.href);
+    }
+  }catch{}
+}
+let pendingListReturn=readListReturn();
+try{history.scrollRestoration='manual';}catch{}
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const a=e.target.closest?.('#list a.title,#plDetailList a.title');
+  if(!a||returnRoute()==null)return;
+  const id=new URL(a.href,location.href).searchParams.get('id');
+  const row=a.closest('li');
+  if(!id||!row)return;
+  const state={route:returnRoute(),id,q:q.value,book:bookSel.value,sort:sort.value,
+    y:window.scrollY,offset:row.getBoundingClientRect().top,hidden:controlsHidden,at:Date.now()};
+  try{sessionStorage.setItem(RETURN_KEY,JSON.stringify(state));}catch{}
+  try{history.replaceState({...history.state,zpjListReturn:state},'',location.href);}catch{}
+});
+function restoreListFilters(){
+  if(!pendingListReturn)return;
+  q.value=pendingListReturn.q;
+  document.getElementById('qClear').hidden=!q.value;
+  sort.value=pendingListReturn.sort;
+  if(Array.from(bookSel.options).some(o=>o.value===pendingListReturn.book))bookSel.value=pendingListReturn.book;
+}
+function applyListReturn(){
+  const r=pendingListReturn;
+  if(!listReady||!r||!validReturn(r))return;
+  const playlist=returnRoute().startsWith('#pl:');
+  const targetList=playlist?document.getElementById('plDetailList'):list;
+  if(!(playlist?V_DETAIL:V_MAIN).classList.contains('active'))return;
+  const a=[...targetList.querySelectorAll('a.title')].find(link=>new URL(link.href,location.href).searchParams.get('id')===r.id);
+  // Lyrics results can arrive after the initial title-only search. Restore
+  // again after that render, rather than losing a lyric-only result.
+  const wait=!playlist&&q.value.trim()&&!lyricsReady&&!lyricsSettled;
+  if(!a&&wait)return;
+  const row=a?.closest('li');
+  const y=row?window.scrollY+row.getBoundingClientRect().top-Math.max(0,Math.min(r.offset,window.innerHeight-64)):r.y;
+  window.scrollTo({top:Math.max(0,y),behavior:'instant'});
+  lastListY=window.scrollY;listTravel=0;
+  setListControls(lastListY>16&&r.hidden);
+  if(!wait){pendingListReturn=null;clearListReturn();}
+}
+window.addEventListener('pageshow',e=>{
+  if(!e.persisted)return;
+  pendingListReturn=readListReturn();
+  if(pendingListReturn){
+    restoreListFilters();
+    renderMain();
+    handleHash();
+    applyListReturn();
+  }
+});
+function cancelPendingListReturn(){
+  if(!pendingListReturn)return;
+  pendingListReturn=null;clearListReturn();
+}
+window.addEventListener('wheel',cancelPendingListReturn,{passive:true});
+window.addEventListener('touchstart',cancelPendingListReturn,{passive:true});
+
 
 let songs = [];
 let lyrics = new Map(), lyricsRequest = null, lyricsReady = false;
@@ -336,13 +441,13 @@ function findSongs(term,options={}){
         lyrics=asLyricsIndex(entries);lyricsReady=true;
         if(q.value.trim())renderMain();
         if(dlgAdd.open&&addQuery.value.trim())renderAddResults(addQuery.value);
-      }).catch(()=>{});
+      }).catch(()=>{}).finally(()=>{lyricsSettled=true;applyListReturn();});
   }
   return searchSongs(songs,term,{lyrics,...options});
 }
 window.addEventListener('online',()=>{
   if(lyricsReady)return;
-  lyricsRequest=null;
+  lyricsRequest=null;lyricsSettled=false;
   if(q.value.trim())renderMain();
   if(dlgAdd.open&&addQuery.value.trim())renderAddResults(addQuery.value);
 });
@@ -357,6 +462,8 @@ function show(v){
   const onMain = (v === V_MAIN);
   if (HEADER) HEADER.style.display = onMain ? '' : 'none';
   if (CTRLS)  CTRLS.style.display  = onMain ? '' : 'none';
+  if(onMain&&window.scrollY<16)setListControls(false);
+  lastListY=window.scrollY;listTravel=0;
 }
 function savePlaylists(){ localStorage.setItem('zpj_playlists', JSON.stringify(playlists)); }
 function loadPlaylists(){ playlists = JSON.parse(localStorage.getItem('zpj_playlists')||'[]'); }
@@ -429,13 +536,16 @@ async function load(){
     if (savedBook && !hasSavedBook) localStorage.removeItem('zpj_lastBook');
   }
 
+  restoreListFilters();
   renderMain();
+  listReady=true;
 
   // 1) import přes odkaz
   if (tryImportFromHash()) return;
 
   // 2) vyhodnoť hash (hlavní / playlists / pl:<id>)
   handleHash();
+  applyListReturn();
 }
 
 /* ------- naplnění selectu „Zpěvníky“ ------- */
@@ -670,14 +780,18 @@ document.getElementById('backToMain').onclick = ()=> history.back();        // s
 document.getElementById('backToPlaylists').onclick = ()=> history.back();   // detail -> seznam playlistů
 
 /* ------- filtry ------- */
-bindSearchClear(q,document.getElementById('qClear'),renderMain);
+function refreshMainFilters(){
+  cancelPendingListReturn();renderMain();
+  window.scrollTo({top:0,behavior:'instant'});lastListY=0;listTravel=0;setListControls(false);
+}
+bindSearchClear(q,document.getElementById('qClear'),refreshMainFilters);
 sort.addEventListener('change', () => {
   localStorage.setItem('zpj_sort', sort.value);
-  renderMain();
+  refreshMainFilters();
 });
 bookSel?.addEventListener('change', () => {
   localStorage.setItem('zpj_lastBook', bookSel.value);
-  renderMain();
+  refreshMainFilters();
 });
 
 /* ------- SW + auto-update ------- */
