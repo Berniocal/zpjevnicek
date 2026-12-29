@@ -2753,6 +2753,17 @@
     }
   },
   {
+    "id": "251-lada-kabat",
+    "number": 251,
+    "title": "Láďa",
+    "author": "Kabát",
+    "file": "songs/251-lada-kabat.pro",
+    "type": "chordpro",
+    "books": {
+      "Zpjěvníček 2": 100
+    }
+  },
+  {
     "id": "songs/400-cas-tomas-klus.pro",
     "number": 400,
     "title": "Čas",
