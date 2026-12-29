@@ -1,0 +1,22 @@
+/* Shared floating controls, independent of the scrolling song/list. */
+#shareActions[hidden],#shareActions [hidden]{display:none!important}
+#shareActions{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(max(12px,env(safe-area-inset-bottom,0px)) + var(--song-video-height,0px));z-index:8;color:var(--ink,#e6eef8);}
+#shareActionsToggle{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;border:1px solid #89adcd;background:var(--card,#182942);color:var(--chordColor,#22c55e);box-shadow:0 2px 8px #0006;touch-action:manipulation;cursor:pointer;}
+#shareActionsToggle svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#shareActionsBadge{position:absolute;right:-4px;top:-4px;background:#b91c1c;color:white;border:1px solid white;min-width:20px;height:20px;padding:0 3px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:700;}
+#shareActionsPanel{position:absolute;right:0;bottom:57px;width:min(310px,calc(100vw - 24px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:65vh;max-height:min(65dvh,410px);overflow:auto;padding:10px;border:1px solid #536781;border-radius:12px;background:var(--card,#182942);box-shadow:0 6px 20px #0007;font-size:15px;}
+#shareActionsPanel h3{margin:0 0 8px;font-size:1rem}
+#shareActionsClient{display:grid;gap:7px}
+#shareActionsPanel button{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:1px solid #536781;border-radius:8px;min-height:44px;padding:8px 10px;font:inherit;cursor:pointer;}
+#shareActionsPanel button:disabled{opacity:.5;cursor:default}
+#shareActionsPanel label{display:flex;align-items:flex-start;gap:10px;padding:9px 8px;min-height:44px;border:1px solid #536781;border-radius:8px;line-height:1.32;cursor:pointer;}
+#shareActionsPanel input[type=checkbox]{width:19px;height:19px;flex:none;accent-color:var(--chordColor,#22c55e);margin-top:2px;}
+#shareActionsStatus{font-size:.84rem;margin-top:8px;overflow-wrap:anywhere;}
+#shareActionsStatus:empty{display:none}
+#shareProposalList{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+#shareProposalList li{border:1px solid #536781;border-radius:8px;padding:8px;overflow-wrap:anywhere;}
+#shareProposalList strong,#shareProposalList small{display:block}
+.share-proposal-buttons{display:flex;gap:6px;margin-top:6px}.share-proposal-buttons button{flex:1;text-align:center!important}
+body.has-share-actions #sing-floating{right:calc(max(12px,env(safe-area-inset-right,0px)) + 58px)}
+body.has-share-actions #view:not(.sing-active):not(.shared-view-active):not(.shared-view-source){padding-bottom:calc(var(--song-pad-bottom,24px) + var(--song-video-height,0px) + 60px + env(safe-area-inset-bottom,0px));}
+html[data-zpj-theme="light"] #shareActionsToggle,html[data-zpj-theme="light"] #shareActionsPanel{background:#fff;color:#20354b;border-color:#94a3b8;}

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createShareNavigation,watchListShare} from '../assets/share-navigation-v2.js';
+import {createShareNavigation,watchListShare} from '../assets/share-navigation-v3.js';
 import {viewMessage,lyricMessage} from '../assets/sing-share-v3.js';
 const code='12345', host='leader', now=1_000_000;
 const path=id=>'/zpjevnicek/song.html?id='+id+'&share='+code;
