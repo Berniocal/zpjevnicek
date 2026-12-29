@@ -4,6 +4,7 @@ import vm from 'node:vm';
 import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from '../assets/sing-share-v3.js';
 
 import {createShareNavigation} from '../assets/share-navigation-v2.js';
+import {roomProposals,activeProposals,hostSongPath} from '../assets/share-actions-v1.js';
 
 const code='98765',song='songs/test.pro',other='songs/another.pro';
 const page='/zpjevnicek/song.html?id=songs%2Ftest.pro&share='+code;
@@ -51,7 +52,7 @@ function device({host=false,approved=true,skew=0}={}){
   initializeApp:()=>({}),getDatabase:()=>({}),ref:(_,path)=>path,
   update:async(path,data)=>{writes.push({path,data});},
   serverTimestamp:()=>Date.now(),onValue:(path,fn)=>listeners.set(path,fn),off:path=>listeners.delete(path),
-  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor,createShareNavigation
+  replaceInSongbook:path=>nav.push(path),lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor,createShareNavigation,roomProposals,activeProposals,hostSongPath,createShareActions:()=>({setRole(){}})
  });
  vm.runInContext(codeBlock,sandbox);
  vm.runInContext(`Object.assign(state,{attached:true,code:'${code}',hostId:'host',clientId:'${host?'host':'viewer'}',isHost:${host},meStatus:'${approved?'active':'pending'}'});

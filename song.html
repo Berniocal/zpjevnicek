@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/zpjevnicek/assets/icons/maskable-192.png" />
 
 <link rel="stylesheet" href="/zpjevnicek/assets/style.css" />
+<link rel="stylesheet" href="/zpjevnicek/assets/share-actions-v1.css" />
 <link rel="manifest" href="/zpjevnicek/manifest.webmanifest" />
 <meta name="theme-color" content="#0f1729" />
 <script src="/zpjevnicek/assets/theme-v1.js"></script>
@@ -423,6 +424,20 @@
   </dialog>
 
   <!-- Dialog pro SDÍLENÍ (host/připojit) – stejné jako na hlavní stránce -->
+<div id="shareActions" hidden>
+ <button type="button" id="shareActionsToggle" aria-label="Ovládání sdílení" aria-expanded="false" aria-controls="shareActionsPanel" title="Ovládání sdílení"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 8v7m14-7v7M2 19h6m8 0h6M8 11h8m-3-3 3 3-3 3"/></svg><span id="shareActionsBadge" hidden></span></button>
+ <div id="shareActionsPanel" hidden>
+  <div id="shareActionsClient" hidden>
+   <h3>Sdílení písní</h3>
+   <button type="button" id="shareSuggest">Navrhnout píseň hlavnímu</button>
+   <button type="button" id="shareReturn" disabled>Vrátit se k písni hlavního</button>
+   <label id="clientFollowLyricsLabel"><input type="checkbox" id="clientFollowLyrics"> Sledovat posuv, velikost písma a akordy hlavního</label>
+  </div>
+  <div id="shareActionsHost" hidden><h3>Návrhy písní</h3><ul id="shareProposalList"></ul></div>
+  <div id="shareActionsStatus" role="status" aria-live="polite"></div>
+ </div>
+</div>
+
   <dialog id="dlgShare">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px">
       <strong id="shareTitle">Sdílení</strong>
@@ -456,7 +471,6 @@
 
       <div id="clientPanel" style="display:none">
         <div id="clientState" class="badge" style="margin-bottom:10px"></div>
-        <label id="clientFollowLyricsLabel" hidden style="margin:10px 0"><input type="checkbox" id="clientFollowLyrics"> Sledovat posuv, velikost písma a akordy hlavního</label>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button id="clientLeave" style="background:#b91c1c;color:#fff;border-color:rgba(255,255,255,0.25)">Odpojit se</button>
         </div>
@@ -1344,6 +1358,7 @@ import {
 
 import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from './assets/sing-share-v3.js';
 import {createShareNavigation} from './assets/share-navigation-v2.js';
+import {createShareActions,roomProposals,activeProposals,hostSongPath} from './assets/share-actions-v1.js';
 
 const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
   apiKey: "AIzaSyCwukp1IylOurKvEsKc7uCnyUJLoCtWI2o",
@@ -1376,7 +1391,6 @@ const hostStop      = document.getElementById('hostStop');
 const hostRefresh   = document.getElementById('hostRefresh');
 const hostShareLyrics = document.getElementById('hostShareLyrics');
 const clientFollowLyrics = document.getElementById('clientFollowLyrics');
-const clientFollowLyricsLabel = document.getElementById('clientFollowLyricsLabel');
 
 const clientPanel   = document.getElementById('clientPanel');
 const clientState   = document.getElementById('clientState');
@@ -1517,7 +1531,34 @@ let latestLocalLyric=null,latestRemoteCurrent=null,renderedLyricKey='';
 let serverClockOffset=0;
 let remoteView=null,remoteViewKey='',viewApplyFrame=0,lastViewKey='',lastViewSent=0,viewAction=null;
 const navigation=createShareNavigation(sessionStorage);
-let remoteDeparting=false;
+let remoteDeparting=false,latestHostProposals=[];
+const proposalsAPI=()=>roomProposals({db,ref,get,update,serverTimestamp,code:state.code,cid:state.clientId});
+function syncShareActions(){
+ if(!state.attached||state.meStatus!=='active'){shareActions.setRole(null);return;}
+ if(state.isHost){shareActions.setRole('host',{proposals:latestHostProposals});return;}
+ shareActions.setRole('client',{following:clientFollowLyrics.checked,canReturn:!!hostSongPath(latestRemoteCurrent,location.href,state.code),canSuggest:!!shareSong});
+}
+const shareActions=createShareActions(document,{
+ onSuggest:async()=>{
+  if(!state.attached||state.isHost||state.meStatus!=='active')throw Error('Nejsi připojený účastník.');
+  const code=state.code,cid=state.clientId;
+  await window.zpjSongReady;
+  if(!window.zpjSongLoaded)throw Error('Píseň ještě není načtená.');
+  if(code!==state.code||cid!==state.clientId||state.meStatus!=='active'||state.isHost)throw Error('Sdílení už není připojené.');
+  await proposalsAPI().suggest(shareSong,document.getElementById('title').textContent);
+  return 'Návrh odeslán hlavnímu.';
+ },
+ onReturn:()=>{if(hostSongPath(latestRemoteCurrent,location.href,state.code))processRemoteCurrent(latestRemoteCurrent,true);},
+ onHostAction:async(proposal,accept)=>{
+  if(!state.attached||!state.isHost||state.meStatus!=='active')throw Error('Nejsi hlavní.');
+  const code=state.code,cid=state.clientId;
+  const path=await proposalsAPI().handle(proposal);
+  if(accept&&state.code===code&&state.clientId===cid&&state.isHost&&state.meStatus==='active'){
+   if(proposal.id===shareSong)await broadcastCurrentIfHost();
+   else replaceInSongbook(path);
+  }
+ }
+});
 const sharedViewElement=document.getElementById('view');
 const topOfView=()=>Math.max(sharedViewElement.getBoundingClientRect().top,
  document.body.classList.contains('chrome-hidden')?0:document.getElementById('chrome').getBoundingClientRect().bottom);
@@ -1525,7 +1566,10 @@ const bottomOfView=()=>{
  const viewBottom=sharedViewElement.getBoundingClientRect().top+sharedViewElement.clientHeight;
  const dock=document.getElementById('song-video-dock');
  const dockTop=document.body.classList.contains('song-video-visible')&&dock?.getBoundingClientRect().height>0?dock.getBoundingClientRect().top:Infinity;
- return Math.min(viewBottom,window.innerHeight,dockTop);
+ const actions=document.getElementById('shareActionsToggle');
+ const actionTop=document.body.classList.contains('has-share-actions')&&actions?.getBoundingClientRect().height>0?actions.getBoundingClientRect().top-4:Infinity;
+ const bottom=Math.min(viewBottom,window.innerHeight,dockTop);
+ return actionTop-topOfView()>100?Math.min(bottom,actionTop):bottom;
 };
 function alignRemoteView(){
  if(!remoteView||!window.zpjSongView)return;
@@ -1621,7 +1665,7 @@ function listenToHostLyrics(){
 }
 function clearHostLyrics(){
  latestRemoteCurrent=null;
- clientFollowLyricsLabel.hidden=true;
+ syncShareActions();
  window.zpjSharedStartup?.accept(null,true);
  listenToHostLyrics();
 }
@@ -1644,6 +1688,7 @@ hostShareLyrics.addEventListener('change',()=>{
 clientFollowLyrics.addEventListener('change',()=>{
  if(state.isHost||state.meStatus!=='active')return;
  storeShareOption('client',state.code,clientFollowLyrics.checked);
+ syncShareActions();
  if(clientFollowLyrics.checked&&processRemoteCurrent(latestRemoteCurrent,true))return;
  listenToHostLyrics();
 });
@@ -1660,7 +1705,9 @@ async function detach(alsoRemoveRoom=false){
  storeShareOption('client',state.code,false);
  try{sessionStorage.removeItem('zpjevnicek_share_lastAppliedTs_v1-'+state.code);}catch{}
  navigation.clear(state.code);
+ latestHostProposals=[];
  clearHostLyrics();
+ shareActions.setRole(null);
   if (!db || !state.attached || !state.code) {
     stopAllListeners();
     state = {...state, code:null, isHost:false, attached:false, meStatus:'off'};
@@ -1737,7 +1784,7 @@ function listenMe(code, cid){
         paintShare('client');
         clientState && (clientState.textContent = 'Připojeno. Můžeš procházet písně; při nové změně hlavního se vrátíš k jeho písni.');
         setMsg('Připojeno.', 'ok');
-        clientFollowLyricsLabel.hidden=false;
+        syncShareActions();
         if (!state.stopCurrent) state.stopCurrent = listenCurrent(code);
         return;
       }
@@ -1753,6 +1800,7 @@ function listenMe(code, cid){
       hostPanel && (hostPanel.style.display='');
       clientPanel && (clientPanel.style.display='none');
       paintShare('host');
+      syncShareActions();
     }
   };
   onValue(m, cb);
@@ -1775,7 +1823,7 @@ function processRemoteCurrent(cur,force=false){
   return true;
  }
  latestRemoteCurrent=cur;
- clientFollowLyricsLabel.hidden=false;
+ syncShareActions();
  listenToHostLyrics();
  return false;
 }
@@ -1871,7 +1919,12 @@ function renderMembersList(code, membersObj){
 
 function listenMembersForHost(code){
   const m = membersRef(code);
-  const cb = (snap)=> renderMembersList(code, snap.val() || {});
+  const cb = (snap)=>{
+   const members=snap.val()||{};
+   renderMembersList(code,members);
+   latestHostProposals=activeProposals(members,state.clientId);
+   syncShareActions();
+  };
   onValue(m, cb);
   return ()=> off(m, 'value', cb);
 }

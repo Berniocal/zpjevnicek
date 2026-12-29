@@ -7,6 +7,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/zpjevnicek/assets/icons/maskable-192.png" />
 
 <link rel="stylesheet" href="/zpjevnicek/assets/style.css" />
+<link rel="stylesheet" href="/zpjevnicek/assets/share-actions-v1.css" />
 <link rel="manifest" href="/zpjevnicek/manifest.webmanifest" />
 <meta name="theme-color" content="#0f1729" />
 <script src="/zpjevnicek/assets/theme-v1.js"></script>
@@ -272,6 +273,20 @@
 </dialog>
 
 <!-- Dialog pro SDÍLENÍ (host/připojit) -->
+<div id="shareActions" hidden>
+ <button type="button" id="shareActionsToggle" aria-label="Ovládání sdílení" aria-expanded="false" aria-controls="shareActionsPanel" title="Ovládání sdílení"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><path d="M5 8v7m14-7v7M2 19h6m8 0h6M8 11h8m-3-3 3 3-3 3"/></svg><span id="shareActionsBadge" hidden></span></button>
+ <div id="shareActionsPanel" hidden>
+  <div id="shareActionsClient" hidden>
+   <h3>Sdílení písní</h3>
+   <button type="button" id="shareSuggest">Navrhnout píseň hlavnímu</button>
+   <button type="button" id="shareReturn" disabled>Vrátit se k písni hlavního</button>
+   <label id="clientFollowLyricsLabel"><input type="checkbox" id="clientFollowLyrics"> Sledovat posuv, velikost písma a akordy hlavního</label>
+  </div>
+  <div id="shareActionsHost" hidden><h3>Návrhy písní</h3><ul id="shareProposalList"></ul></div>
+  <div id="shareActionsStatus" role="status" aria-live="polite"></div>
+ </div>
+</div>
+
 <dialog id="dlgShare">
   <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px">
     <strong id="shareTitle">Sdílení</strong>
@@ -1390,17 +1405,28 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 <script type="module">
 // Keep only a previously approved participant's room listener on the list.
 // No SDK or network request for ordinary visitors or when disconnected.
-let stopListShare=null, listGeneration=0;
+let stopListShare=null, listGeneration=0, listMenu=null, choosingProposal=false;
+document.addEventListener('click',async e=>{
+ if(!choosingProposal)return;
+ const a=e.target.closest?.('#list a.title,#plDetailList a.title');
+ if(!a)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ choosingProposal=false;
+ const id=new URL(a.href,location.href).searchParams.get('id');
+ try{if(!stopListShare?.suggest)throw Error('Sdílení už není připojené.');await stopListShare.suggest(id,a.textContent);listMenu?.setStatus('Návrh odeslán hlavnímu.');}
+ catch(err){listMenu?.setStatus(err.message||'Návrh nebyl odeslán.');}
+},true);
 async function watchList(){
  if(stopListShare)return;
  const generation=++listGeneration;
  try{
   const session=JSON.parse(localStorage.getItem('zpjevnicek_share_session_v1')||'null');
   if(!/^\d{5}$/.test(session?.code||'')||!localStorage.getItem('zpjevnicek_share_clientId_v1'))return;
-  const [{initializeApp},{getDatabase,ref,onValue,off},{watchListShare}]=await Promise.all([
+  const [{initializeApp},{getDatabase,ref,onValue,off,get,update,serverTimestamp},{watchListShare},{createShareActions,roomProposals}]=await Promise.all([
    import('https://www.gstatic.com/firebasejs/10.13.1/firebase-app.js'),
    import('https://www.gstatic.com/firebasejs/10.13.1/firebase-database.js'),
-   import('./assets/share-navigation-v2.js')
+   import('./assets/share-navigation-v3.js'),
+   import('./assets/share-actions-v1.js')
   ]);
   if(generation!==listGeneration)return;
   const FIREBASE_CONFIG = window.FIREBASE_CONFIG || window.__FIREBASE_CONFIG || {
@@ -1414,8 +1440,17 @@ async function watchList(){
   measurementId: "G-HJ5NNLMJKR"
 };
   const db=getDatabase(initializeApp(FIREBASE_CONFIG));
+  if(!listMenu)listMenu=createShareActions(document,{
+   onSuggest:()=>{choosingProposal=true;return 'Vyber píseň v seznamu, kterou chceš navrhnout.';},
+   onReturn:()=>stopListShare?.returnToHost(),
+   onFollow:value=>stopListShare?.follow(value),
+   onHostAction:(p,accept)=>stopListShare?.handle(p,accept),
+   onClose:()=>{choosingProposal=false;},onOutside:()=>!choosingProposal
+  });
+  const cid=localStorage.getItem('zpjevnicek_share_clientId_v1');
   stopListShare=watchListShare({db,ref,onValue,off,storage:localStorage,sessionStorage,base:location.href,
-   navigate:path=>location.replace(path)});
+   navigate:path=>location.replace(path),onState:(role,info)=>listMenu.setRole(role,info),
+   proposalsAPI:roomProposals({db,ref,get,update,serverTimestamp,code:session.code,cid})});
  }catch(e){console.warn('Sdílení při procházení seznamu není dostupné.',e);}
 }
 window.addEventListener('pagehide',()=>{listGeneration++;stopListShare?.();stopListShare=null;});
