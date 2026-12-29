@@ -8,8 +8,8 @@
 [Hm]vrabci se na plotě[A] háda[D]jí
 [G]kolik že [F#m]času jí [Hm]zbývá 
 
-[Gmaj7]Než vítr dostrká [Dm]aj7k útesu 
-[Gm]aj7tu její legrační [D]bár[F#7]ku
+[Gmaj7]Než vítr dostrká [Dmaj7]k útesu 
+[Gmaj7]tu její legrační [D]bár[F#7]ku
 a [Hm]Pámbu si ve svým [A]note[D]su 
 [G]udělá [F#m]jen další [Hm]čárku. 
 
