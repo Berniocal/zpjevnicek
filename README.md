@@ -60,3 +60,6 @@ Sdílený posuv: stáří serverového časového razítka se na připojeném za
 
 ### Denní / noční vzhled
 V otevřené písni je v nastavení (⚙) volba **Noční / Denní**. Výchozí noční režim zachovává dosavadní vzhled; denní má bílé pozadí a tmavší výchozí akordy. Volba se aplikuje okamžitě a pamatuje se v zařízení i při návratu do seznamu, další písni a offline. Barva akordů se ukládá zvlášť pro každý režim (stávající vlastní noční barva zůstává). Sdílení ani PDF export režim nepřebírají.
+
+### Zalomení textu písní
+Při přípravě zápisu zachovávej skutečné umístění akordů. Dlouhé řádky děl na přirozené významové nebo hudební fráze, ideálně před dalším akordem na začátku slov či věty. Limit 40 znaků textu je strop, nikoli cílová délka; preferuj vyvážené, kratší řádky před mechanickým dělením na poslední možné mezeře. Nenechávej na dalším řádku pouze krátký koncový fragment. Kvůli zalomení nepřesouvej změnu akordu na jinou slabiku.
