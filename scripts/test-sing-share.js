@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from '../assets/sing-share-v2.js';
+import {lyricMessage,receivedLyric,sharePath,viewMessage,receivedView,captureViewAnchor,applyViewAnchor} from '../assets/sing-share-v3.js';
 
-import {createShareNavigation} from '../assets/share-navigation-v1.js';
+import {createShareNavigation} from '../assets/share-navigation-v2.js';
 
 const code='98765',song='songs/test.pro',other='songs/another.pro';
 const page='/zpjevnicek/song.html?id=songs%2Ftest.pro&share='+code;
@@ -117,6 +117,20 @@ const mockView={scrollTop:100,querySelectorAll:()=>nodes,querySelector:()=>nodes
 assert.deepEqual(captureViewAnchor(mockView,100),{row:3,offset:.5,top:false});
 applyViewAnchor(mockView,100,{row:3,offset:1,top:false});assert.equal(mockView.scrollTop,120);
 applyViewAnchor(mockView,100,{row:3,offset:0,top:true});assert.equal(mockView.scrollTop,0);
+const ending=viewMessage(song,{...settings,end:true},'host',1000);
+assert.equal(ending.end,true);
+assert.equal(receivedView({view:ending},context).end,true);
+assert.equal(viewMessage(song,{...settings,end:'true'},'host',1000),null);
+assert.equal(viewMessage(song,{...settings,end:true,top:true},'host',1000).end,undefined);
+mockView.scrollTop=100;mockView.scrollHeight=220;mockView.clientHeight=120;
+assert.equal(captureViewAnchor(mockView,100).end,true);
+mockView.scrollTop=90;
+assert.equal(captureViewAnchor(mockView,100).end,undefined);
+mockView.scrollTop=0;mockView.scrollHeight=120;
+assert.equal(captureViewAnchor(mockView,100).end,undefined);
+mockView.scrollTop=100;
+applyViewAnchor(mockView,0,{end:true},130);
+assert.equal(mockView.scrollTop,138,'align the bottom-most real lyric, not artificial scroll padding');
 console.log('Validated display settings, independent transposition, approved room and semantic scroll anchors: OK');
 
 // Actual dialog receive path: verify late clock calibration also rechecks the

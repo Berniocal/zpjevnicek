@@ -6,7 +6,7 @@
 to nejsou [C]bubáci,
 [G]vždyť už jsi velikej, 
 to jsou jen [E]vojáci,
-[C]přijeli v hranatých 
+[F]přijeli v hranatých 
 železných maringot[E]kách.
 [Am]Se slzou na víčku hledíme [C]na sebe,
 [G]buď se mnou, bratříčku, 
@@ -30,4 +30,4 @@ bratříčku, v polobot[E]kách.
 [Am]tato [Em]noc [Am]nebu[Em]de [Am]krát[Em]ká,[Am][Em]
 [Am]Berán[Em]ka [C]vlku [Em]se [Am]zachtělo,
 [F]Bratříč[Em]ku, [F]zavírej [Am]vrátka, 
-[F]zavírej [Em]vrátka
+[F]zavírej [Am]vrátka
