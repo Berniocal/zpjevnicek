@@ -139,7 +139,7 @@
   #controls-cp .cp-stepper output{min-width:3ch;text-align:center;font-size:.88rem;font-variant-numeric:tabular-nums}
   #controls-cp #fontValue{min-width:4ch}
   .sing-controls{flex:1 0 100%;min-width:0;font-size:.88rem}
-  #controls-cp #sing-options>summary{display:grid;place-items:center;width:max-content;max-width:100%;cursor:pointer;list-style:none}
+  #controls-cp #sing-options-toggle{display:grid;place-items:center;width:max-content;max-width:100%;cursor:pointer}
   .sing-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:5px}
   .sing-note{margin:4px 0 0;opacity:.85}
   #song-video-toggle svg{width:20px;height:15px;display:block}
@@ -186,10 +186,12 @@
   .sing-active:not(.sing-no-highlight) .line.sing-next{background:rgba(81,175,255,.09);outline:1px dashed rgba(131,195,255,.72);outline-offset:-1px;border-radius:4px}
   .sing-active:not(.sing-no-highlight) .line.sing-estimated{background:rgba(32,143,242,.15);box-shadow:inset 3px 0 #77a6cf;outline:1px dotted #77a6cf;outline-offset:-1px}
   #sing-floating{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:6}
-  .sing-main{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  #sing-options>summary::-webkit-details-marker{display:none}
-  #controls-cp #sing-options[data-error]>summary{color:#ff858f}
-  #sing-options[open]{flex-basis:100%}
+  .sing-main{display:grid;grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:6px}
+  #controls-cp .sing-main:has(#sing-options[data-error]) #sing-options-toggle{color:#ff858f}
+  #sing-options{grid-column:1/-1;min-width:0}
+  #sing-options[hidden]{display:none}
+  .sing-capo-option{display:flex;align-items:center;gap:.45rem;min-height:34px}
+  #sing-capo{width:auto;min-width:62px;padding:4px 8px;font-size:inherit}
   .sing-highlight-option{display:flex;align-items:center;gap:.45rem;min-height:34px;cursor:pointer}
   #sing-highlight{accent-color:var(--chordColor);width:1.05rem;height:1.05rem;margin:0}
   #sing-delete svg,#sing-mic svg{width:21px;height:21px;display:block}
@@ -353,8 +355,8 @@
                   <span class="cp-toggle-icon" aria-hidden="true"></span>
                 </button>
               </span>
-              <details id="sing-options">
-                <summary title="Nastavení posunu" aria-label="Nastavení posunu">⚙</summary>
+              <button id="sing-options-toggle" class="cp-control" type="button" title="Nastavení posunu" aria-label="Nastavení posunu" aria-controls="sing-options" aria-expanded="false">⚙</button>
+              <div id="sing-options" hidden>
                 <div class="sing-actions">
                   <span>České sledování textu</span>
                   <button type="button" id="sing-delete" hidden aria-label="Smazat český model ze zařízení" title="Smazat český model ze zařízení">
@@ -365,9 +367,10 @@
                   <input id="sing-highlight" type="checkbox" checked>
                   Zvýrazňovat aktuální řádek
                 </label>
+                <label class="sing-capo-option" for="sing-capo">Kapodastr <select id="sing-capo" aria-label="Kapodastr, počet pražců"><option value="0">0 (bez)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></label>
                 <p class="sing-note" id="sing-storage"></p>
                 <p class="sing-note" id="sing-status" role="status" hidden></p>
-              </details>
+              </div>
             </div>
           </div>
         </div>
@@ -836,7 +839,10 @@ updateSongViewport();
 window.addEventListener('resize',updateSongViewport);
 window.visualViewport?.addEventListener('resize',updateSongViewport);
 function updateChromeHeight(){ const ch=document.getElementById('chrome'); const h=ch?ch.getBoundingClientRect().height:0; document.documentElement.style.setProperty('--chromeH',(h||0)+'px'); }
-document.getElementById('sing-options')?.addEventListener('toggle',updateChromeHeight);
+document.getElementById('sing-options-toggle')?.addEventListener('click',()=>{
+ const panel=document.getElementById('sing-options'),toggle=document.getElementById('sing-options-toggle');
+ panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));updateChromeHeight();
+});
 if ('ResizeObserver' in window) new ResizeObserver(updateChromeHeight).observe(document.getElementById('sing-controls'));
 function setChromeHidden(h){ CHROME_HIDDEN=!!h; document.body.classList.toggle('chrome-hidden', CHROME_HIDDEN); localStorage.setItem('chromeHidden', CHROME_HIDDEN?'1':'0'); updateChromeHeight(); }
 
@@ -2119,7 +2125,7 @@ window.addEventListener('DOMContentLoaded', async ()=>{
 
 
   
-<script type="module" src="/zpjevnicek/assets/sing-controls-v3.js"></script>
+<script type="module" src="/zpjevnicek/assets/sing-controls-v4.js"></script>
 <script type="module" src="/zpjevnicek/assets/tuner.js"></script>
 <script type="module" src="/zpjevnicek/assets/song-awake.js"></script>
 <script type="module" src="/zpjevnicek/assets/song-youtube.js"></script>
